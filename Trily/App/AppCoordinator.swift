@@ -32,9 +32,11 @@ final class AppCoordinator {
         session.currentUser = user
         try? postRepository.seedPostsIfNeeded(authorID: user.id)
         try? messageRepository.seedMessagesIfNeeded(currentUserID: user.id)
-
-        let controller = UIViewController()
-        controller.view.backgroundColor = .systemBackground
-        window.rootViewController = controller
+        window.rootViewController = MainContainerViewController(
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            messageRepository: messageRepository
+        )
     }
 }
