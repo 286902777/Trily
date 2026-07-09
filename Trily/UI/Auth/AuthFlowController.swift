@@ -90,10 +90,12 @@ final class AuthFlowController: UIViewController {
             self?.onAuthenticated?(user)
         }
         controller.onRegister = { [weak self] in
-            self?.push(self?.makeRegisterViewController() ?? UIViewController())
+            guard let self else { return }
+            self.push(self.makeRegisterViewController())
         }
         controller.onForgotPassword = { [weak self] in
-            self?.push(ForgotPasswordViewController(onBack: { [weak self] in self?.pop() }))
+            guard let self else { return }
+            self.push(ForgotPasswordViewController(onBack: { [weak self] in self?.pop() }))
         }
         return controller
     }
@@ -103,11 +105,13 @@ final class AuthFlowController: UIViewController {
             self?.pop()
         })
         controller.onRegistered = { [weak self] user in
-            self?.push(ProfileSetupViewController(user: user, userRepository: self?.userRepository, onBack: { [weak self] in
+            guard let self else { return }
+            let profileSetup = ProfileSetupViewController(user: user, userRepository: self.userRepository, onBack: { [weak self] in
                 self?.pop()
             }, onCompleted: { [weak self] user in
                 self?.onAuthenticated?(user)
-            }))
+            })
+            self.push(profileSetup)
         }
         return controller
     }
