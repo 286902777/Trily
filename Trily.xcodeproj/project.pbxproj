@@ -8,6 +8,7 @@
 
 /* Begin PBXFileReference section */
 		17631FF92FFF8DBC004601E6 /* Trily.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Trily.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000001 /* TrilyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TrilyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -29,10 +30,22 @@
 			path = Trily;
 			sourceTree = "<group>";
 		};
+		C0DE00000000000000000002 /* TrilyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TrilyTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		17631FF62FFF8DBC004601E6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -46,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				17631FFB2FFF8DBC004601E6 /* Trily */,
+				C0DE00000000000000000002 /* TrilyTests */,
 				17631FFA2FFF8DBC004601E6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -54,6 +68,7 @@
 			isa = PBXGroup;
 			children = (
 				17631FF92FFF8DBC004601E6 /* Trily.app */,
+				C0DE00000000000000000001 /* TrilyTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -83,6 +98,29 @@
 			productReference = 17631FF92FFF8DBC004601E6 /* Trily.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C0DE00000000000000000006 /* TrilyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000007 /* Build configuration list for PBXNativeTarget "TrilyTests" */;
+			buildPhases = (
+				C0DE00000000000000000005 /* Sources */,
+				C0DE00000000000000000003 /* Frameworks */,
+				C0DE00000000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DE0000000000000000000B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0DE00000000000000000002 /* TrilyTests */,
+			);
+			name = TrilyTests;
+			packageProductDependencies = (
+			);
+			productName = TrilyTests;
+			productReference = C0DE00000000000000000001 /* TrilyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -95,6 +133,10 @@
 				TargetAttributes = {
 					17631FF82FFF8DBC004601E6 = {
 						CreatedOnToolsVersion = 26.5;
+					};
+					C0DE00000000000000000006 = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 17631FF82FFF8DBC004601E6;
 					};
 				};
 			};
@@ -113,12 +155,20 @@
 			projectRoot = "";
 			targets = (
 				17631FF82FFF8DBC004601E6 /* Trily */,
+				C0DE00000000000000000006 /* TrilyTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		17631FF72FFF8DBC004601E6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -135,7 +185,32 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DE00000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		C0DE0000000000000000000A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17631FF12FFF8DBC004601E6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 17631FF82FFF8DBC004601E6;
+			remoteInfo = Trily;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		C0DE0000000000000000000B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 17631FF82FFF8DBC004601E6 /* Trily */;
+			targetProxy = C0DE0000000000000000000A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		1763200D2FFF8DBD004601E6 /* Debug */ = {
@@ -205,6 +280,50 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C0DE00000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kobeOwns.TrilyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Trily.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Trily";
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kobeOwns.TrilyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Trily.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Trily";
 			};
 			name = Release;
 		};
@@ -344,6 +463,15 @@
 			buildConfigurations = (
 				1763200D2FFF8DBD004601E6 /* Debug */,
 				1763200E2FFF8DBD004601E6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DE00000000000000000007 /* Build configuration list for PBXNativeTarget "TrilyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000008 /* Debug */,
+				C0DE00000000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="22600" systemVersion="24A335" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
+    <entity name="MessageEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isRead" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="receiverID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="senderID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="text" optional="NO" attributeType="String"/>
+        <attribute name="threadID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+    </entity>
+    <entity name="MessageThreadEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="lastMessageText" optional="YES" attributeType="String"/>
+        <attribute name="participantAID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="participantBID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="unreadCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+    </entity>
+    <entity name="PostEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+        <attribute name="authorID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="commentCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="content" optional="NO" attributeType="String"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="imageName" optional="YES" attributeType="String"/>
+        <attribute name="likeCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+    </entity>
+    <entity name="UserEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+        <attribute name="account" optional="YES" attributeType="String"/>
+        <attribute name="avatarName" optional="YES" attributeType="String"/>
+        <attribute name="bio" optional="YES" attributeType="String"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="displayName" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isGuest" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="passwordHash" optional="YES" attributeType="String"/>
+        <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+    </entity>
+    <entity name="UserRelationEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="sourceUserID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="targetUserID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="type" optional="NO" attributeType="String"/>
+    </entity>
+</model>
