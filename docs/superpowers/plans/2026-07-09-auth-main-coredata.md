@@ -114,7 +114,7 @@ Create `Trily/Data/TrilyDataModel.xcdatamodeld/TrilyDataModel.xcdatamodel/conten
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="22600" systemVersion="24A335" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
-    <entity name="UserEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+    <entity name="UserEntity" representedClassName="UserEntity" syncable="YES" codeGenerationType="class">
         <attribute name="account" optional="YES" attributeType="String"/>
         <attribute name="avatarName" optional="YES" attributeType="String"/>
         <attribute name="bio" optional="YES" attributeType="String"/>
@@ -125,14 +125,14 @@ Create `Trily/Data/TrilyDataModel.xcdatamodeld/TrilyDataModel.xcdatamodel/conten
         <attribute name="passwordHash" optional="YES" attributeType="String"/>
         <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
     </entity>
-    <entity name="UserRelationEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+    <entity name="UserRelationEntity" representedClassName="UserRelationEntity" syncable="YES" codeGenerationType="class">
         <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="sourceUserID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="targetUserID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="type" optional="NO" attributeType="String"/>
     </entity>
-    <entity name="PostEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+    <entity name="PostEntity" representedClassName="PostEntity" syncable="YES" codeGenerationType="class">
         <attribute name="authorID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="commentCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="content" optional="NO" attributeType="String"/>
@@ -142,7 +142,7 @@ Create `Trily/Data/TrilyDataModel.xcdatamodeld/TrilyDataModel.xcdatamodel/conten
         <attribute name="likeCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
     </entity>
-    <entity name="MessageThreadEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+    <entity name="MessageThreadEntity" representedClassName="MessageThreadEntity" syncable="YES" codeGenerationType="class">
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="lastMessageText" optional="YES" attributeType="String"/>
         <attribute name="participantAID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
@@ -150,7 +150,7 @@ Create `Trily/Data/TrilyDataModel.xcdatamodeld/TrilyDataModel.xcdatamodel/conten
         <attribute name="unreadCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
     </entity>
-    <entity name="MessageEntity" representedClassName="NSManagedObject" syncable="YES" codeGenerationType="manual/none">
+    <entity name="MessageEntity" representedClassName="MessageEntity" syncable="YES" codeGenerationType="class">
         <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isRead" optional="NO" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
