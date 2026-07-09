@@ -21,10 +21,11 @@ final class AppCoordinator {
     }
 
     func showAuth() {
-        let controller = UIViewController()
-        controller.view.backgroundColor = .systemBackground
-        window.rootViewController = controller
-        _ = authService
+        let flow = AuthFlowController(authService: authService, userRepository: userRepository)
+        flow.onAuthenticated = { [weak self] user in
+            self?.showMain(user: user)
+        }
+        window.rootViewController = flow
     }
 
     func showMain(user: UserRecord) {
