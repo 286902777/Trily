@@ -1,0 +1,53 @@
+import CoreData
+import Foundation
+
+final class PostRepository {
+    private let context: NSManagedObjectContext
+
+    init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+
+    func seedPostsIfNeeded(authorID: UUID) throws {
+        guard try fetchPosts().isEmpty else { return }
+
+        let samples = [
+            "今天也在认真打磨 Trily 的第一版体验。",
+            "用自定义 TabBar 做产品骨架，后续扩展空间会更舒服。",
+            "Core Data 本地表结构已经准备好，可以承接用户、动态和消息。"
+        ]
+
+        for (index, content) in samples.enumerated() {
+            let now = Date().addingTimeInterval(TimeInterval(-index * 3_600))
+            let object = NSEntityDescription.insertNewObject(forEntityName: "PostEntity", into: context)
+            object.setValue(UUID(), forKey: "id")
+            object.setValue(authorID, forKey: "authorID")
+            object.setValue(content, forKey: "content")
+            object.setValue("photo", forKey: "imageName")
+            object.setValue(Int64(12 + index * 5), forKey: "likeCount")
+            object.setValue(Int64(2 + index), forKey: "commentCount")
+            object.setValue(now, forKey: "createdAt")
+            object.setValue(now, forKey: "updatedAt")
+        }
+
+        try context.save()
+    }
+
+    func fetchPosts() throws -> [PostRecord] {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "PostEntity")
+        request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
+        return try context.fetch(request).map(record(from:))
+    }
+
+    private func record(from object: NSManagedObject) -> PostRecord {
+        PostRecord(
+            id: object.value(forKey: "id") as? UUID ?? UUID(),
+            authorID: object.value(forKey: "authorID") as? UUID ?? UUID(),
+            content: object.value(forKey: "content") as? String ?? "",
+            imageName: object.value(forKey: "imageName") as? String ?? "photo",
+            likeCount: object.value(forKey: "likeCount") as? Int64 ?? 0,
+            commentCount: object.value(forKey: "commentCount") as? Int64 ?? 0,
+            createdAt: object.value(forKey: "createdAt") as? Date ?? Date()
+        )
+    }
+}

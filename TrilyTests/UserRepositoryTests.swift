@@ -20,4 +20,18 @@ final class UserRepositoryTests: XCTestCase {
         XCTAssertEqual(stats.followerCount, 1)
         XCTAssertEqual(stats.blockedCount, 1)
     }
+
+    func testSeededPostsAndThreadsCanBeFetched() throws {
+        let stack = CoreDataStack(inMemory: true)
+        let userRepository = UserRepository(context: stack.viewContext)
+        let user = try userRepository.createUser(account: "main", passwordHash: "1", displayName: "Main", isGuest: false)
+        let postRepository = PostRepository(context: stack.viewContext)
+        let messageRepository = MessageRepository(context: stack.viewContext)
+
+        try postRepository.seedPostsIfNeeded(authorID: user.id)
+        try messageRepository.seedMessagesIfNeeded(currentUserID: user.id)
+
+        XCTAssertFalse(try postRepository.fetchPosts().isEmpty)
+        XCTAssertFalse(try messageRepository.fetchThreads().isEmpty)
+    }
 }
