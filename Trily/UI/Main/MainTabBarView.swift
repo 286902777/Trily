@@ -1,3 +1,4 @@
+import SnapKit
 import UIKit
 
 enum MainTab: CaseIterable, Hashable {
@@ -9,13 +10,13 @@ enum MainTab: CaseIterable, Hashable {
     var title: String {
         switch self {
         case .home:
-            return "首页"
+            return "Home"
         case .feed:
-            return "动态"
+            return "Feed"
         case .messages:
-            return "消息"
+            return "Messages"
         case .profile:
-            return "我的"
+            return "Profile"
         }
     }
 
@@ -44,10 +45,38 @@ enum MainTab: CaseIterable, Hashable {
             return "person.fill"
         }
     }
+
+    var imageName: String {
+        switch self {
+        case .home:
+            return "group_12"
+        case .feed:
+            return "group_19"
+        case .messages:
+            return "group_20"
+        case .profile:
+            return "group_21"
+        }
+    }
+
+    var selectedImageName: String {
+        switch self {
+        case .home:
+            return "group_18"
+        case .feed:
+            return "group_11"
+        case .messages:
+            return "group_13"
+        case .profile:
+            return "group_08"
+        }
+    }
 }
 
 final class MainTabBarView: UIView {
     private var buttons: [MainTab: UIButton] = [:]
+    private let backgroundImageView = UIImageView()
+    private let stackView = UIStackView()
     private let badgeLabel = UILabel()
     private var selectedTab: MainTab = .home
 
@@ -66,10 +95,8 @@ final class MainTabBarView: UIView {
     func select(tab: MainTab) {
         selectedTab = tab
         for (item, button) in buttons {
-            var configuration = button.configuration ?? .plain()
-            configuration.image = UIImage(systemName: item == tab ? item.selectedSymbolName : item.symbolName)
-            configuration.baseForegroundColor = item == tab ? .systemBlue : .secondaryLabel
-            button.configuration = configuration
+            let imageName = item == tab ? item.selectedImageName : item.imageName
+            button.setImage(UIImage(named: imageName), for: .normal)
         }
     }
 
@@ -79,22 +106,21 @@ final class MainTabBarView: UIView {
     }
 
     private func setupView() {
-        backgroundColor = .systemBackground
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.08
-        layer.shadowRadius = 12
-        layer.shadowOffset = CGSize(width: 0, height: -4)
-        translatesAutoresizingMaskIntoConstraints = false
+        backgroundColor = .clear
 
-        let stack = UIStackView()
-        stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        stack.translatesAutoresizingMaskIntoConstraints = false
+        backgroundImageView.image = UIImage(named: "rectangle_04")?.withRenderingMode(.alwaysTemplate)
+        backgroundImageView.tintColor = UIColor(red: 0.60, green: 0.62, blue: 0.56, alpha: 0.82)
+        backgroundImageView.contentMode = .scaleToFill
+        backgroundImageView.isUserInteractionEnabled = false
+
+        stackView.axis = .horizontal
+        stackView.alignment = .center
+        stackView.distribution = .equalSpacing
 
         for tab in MainTab.allCases {
             let button = makeButton(for: tab)
             buttons[tab] = button
-            stack.addArrangedSubview(button)
+            stackView.addArrangedSubview(button)
         }
 
         badgeLabel.backgroundColor = .systemRed
@@ -104,34 +130,50 @@ final class MainTabBarView: UIView {
         badgeLabel.layer.cornerRadius = 8
         badgeLabel.layer.masksToBounds = true
         badgeLabel.isHidden = true
-        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        addSubview(stack)
+        addSubview(backgroundImageView)
+        addSubview(stackView)
         addSubview(badgeLabel)
 
-        NSLayoutConstraint.activate([
-            heightAnchor.constraint(equalToConstant: 64),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+        snp.makeConstraints { make in
+            make.height.equalTo(92)
+        }
 
-            badgeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 16),
-            badgeLabel.heightAnchor.constraint(equalToConstant: 16),
-            badgeLabel.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            badgeLabel.centerXAnchor.constraint(equalTo: centerXAnchor, constant: 48)
-        ])
+        backgroundImageView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.bottom.equalToSuperview()
+            make.width.equalTo(335)
+            make.height.equalTo(72)
+            make.leading.greaterThanOrEqualToSuperview().offset(20)
+            make.trailing.lessThanOrEqualToSuperview().offset(-20)
+        }
+
+        stackView.snp.makeConstraints { make in
+            make.leading.trailing.equalTo(backgroundImageView).inset(1)
+            make.centerY.equalTo(backgroundImageView)
+            make.height.equalTo(68)
+        }
+
+        for button in buttons.values {
+            button.snp.makeConstraints { make in
+                make.width.height.equalTo(68)
+            }
+        }
+
+        badgeLabel.snp.makeConstraints { make in
+            make.width.greaterThanOrEqualTo(16)
+            make.height.equalTo(16)
+            make.top.equalTo(stackView).offset(8)
+            make.centerX.equalTo(buttons[.messages] ?? stackView).offset(18)
+        }
     }
 
     private func makeButton(for tab: MainTab) -> UIButton {
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = tab.title
-        configuration.image = UIImage(systemName: tab.symbolName)
-        configuration.imagePlacement = .top
-        configuration.imagePadding = 3
-        configuration.baseForegroundColor = .secondaryLabel
-
-        let button = UIButton(configuration: configuration)
+        let button = UIButton(type: .custom)
+        button.setImage(UIImage(named: tab.imageName), for: .normal)
+        button.imageView?.contentMode = .scaleAspectFit
+        button.adjustsImageWhenHighlighted = false
+        button.accessibilityLabel = tab.title
         button.tag = MainTab.allCases.firstIndex(of: tab) ?? 0
         button.addTarget(self, action: #selector(handleTap(_:)), for: .touchUpInside)
         return button

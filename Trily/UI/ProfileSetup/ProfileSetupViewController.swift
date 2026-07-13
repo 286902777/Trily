@@ -6,8 +6,8 @@ final class ProfileSetupViewController: UIViewController {
     private weak var userRepository: UserRepository?
     private let onBack: () -> Void
     private let onCompleted: (UserRecord) -> Void
-    private let nameField = FormControls.textField(placeholder: "昵称")
-    private let bioField = FormControls.textField(placeholder: "个人简介")
+    private let nameField = FormControls.textField(placeholder: "Display name")
+    private let bioField = FormControls.textField(placeholder: "Bio")
 
     init(
         user: UserRecord,
@@ -33,15 +33,15 @@ final class ProfileSetupViewController: UIViewController {
 
     private func setupView() {
         view.backgroundColor = .systemBackground
-        nameField.text = user.displayName == "新用户" ? "" : user.displayName
+        nameField.text = user.displayName == "New User" ? "" : user.displayName
         bioField.text = user.bio
 
         let navigationBar = AppNavigationBar()
-        navigationBar.configure(title: "个人资料", showsBackButton: true, onBack: onBack)
+        navigationBar.configure(title: "Profile", showsBackButton: true, onBack: onBack)
 
-        let title = FormControls.titleLabel("设置个人资料")
-        let subtitle = FormControls.bodyLabel("填写昵称和简介，让个人中心先有基础资料。")
-        let saveButton = FormControls.primaryButton(title: "保存并进入")
+        let title = FormControls.titleLabel("Set Up Profile")
+        let subtitle = FormControls.bodyLabel("Add a display name and bio before entering your profile.")
+        let saveButton = FormControls.primaryButton(title: "Save and Continue")
         saveButton.addTarget(self, action: #selector(handleSave), for: .touchUpInside)
 
         let stack = UIStackView(arrangedSubviews: [title, subtitle, nameField, bioField, saveButton])
@@ -66,7 +66,7 @@ final class ProfileSetupViewController: UIViewController {
     @objc private func handleSave() {
         let displayName = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !displayName.isEmpty else {
-            showAlert(title: "无法保存", message: "请输入昵称。")
+            showToast(title: "Unable to save", message: "Enter a display name.")
             return
         }
 
@@ -82,7 +82,7 @@ final class ProfileSetupViewController: UIViewController {
             )
             onCompleted(updated)
         } catch {
-            showAlert(title: "无法保存", message: "资料保存失败，请稍后再试。")
+            showToast(title: "Unable to save", message: "Profile save failed. Please try again later.")
         }
     }
 }

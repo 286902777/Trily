@@ -1,14 +1,21 @@
+import SnapKit
 import UIKit
 
 @MainActor
 final class LoginViewController: UIViewController {
     private let authService: AuthService
-    private let accountField = FormControls.textField(placeholder: "账号")
-    private let passwordField = FormControls.textField(placeholder: "密码", isSecure: true)
+    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let navigationBar = AppNavigationBar()
+    private let signInImageView = UIImageView(image: UIImage(named: "login_icon"))
+    private let accountField = UITextField()
+    private let passwordField = UITextField()
+    private let forgotButton = UIButton(type: .system)
+    private let signInButton = UIButton(type: .system)
 
     var onAuthenticated: ((UserRecord) -> Void)?
     var onRegister: (() -> Void)?
     var onForgotPassword: (() -> Void)?
+    var onBack: (() -> Void)?
 
     init(authService: AuthService) {
         self.authService = authService
@@ -25,64 +32,156 @@ final class LoginViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .black
+        setupBackground()
+        setupNavigationBar()
+        setupHeader()
+        setupForm()
+        setupSignInButton()
+    }
 
-        let scrollView = UIScrollView()
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
+    private func setupBackground() {
+        backgroundImageView.contentMode = .scaleAspectFill
+        backgroundImageView.clipsToBounds = true
 
-        let contentView = UIView()
-        contentView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+    }
 
-        let title = FormControls.titleLabel("欢迎来到 Trily")
-        let subtitle = FormControls.bodyLabel("登录、注册或以游客身份进入，先体验完整产品骨架。")
-        let loginButton = FormControls.primaryButton(title: "登录")
-        let guestButton = FormControls.secondaryButton(title: "游客登录", systemImage: "person.crop.circle")
-        let registerButton = FormControls.secondaryButton(title: "注册账号")
-        let forgotButton = FormControls.secondaryButton(title: "忘记密码")
+    private func setupNavigationBar() {
+        navigationBar.configure(
+            title: "",
+            showsBackButton: true,
+            style: .darkTransparent,
+            onBack: { [weak self] in
+                self?.onBack?()
+            }
+        )
 
-        loginButton.addTarget(self, action: #selector(handleLogin), for: .touchUpInside)
-        guestButton.addTarget(self, action: #selector(handleGuest), for: .touchUpInside)
-        registerButton.addTarget(self, action: #selector(handleRegister), for: .touchUpInside)
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(32)
+        }
+    }
+
+    private func setupHeader() {
+        signInImageView.contentMode = .scaleAspectFit
+
+        view.addSubview(signInImageView)
+        signInImageView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(112)
+            make.width.equalTo(148)
+            make.height.equalTo(66)
+        }
+    }
+
+    private func setupForm() {
+        let emailLabel = fieldLabel("Email")
+        let passwordLabel = fieldLabel("Password")
+
+        configureField(accountField, placeholder: "Enter email address", isSecure: false)
+        configureField(passwordField, placeholder: "Enter new password", isSecure: true)
+
+        forgotButton.setTitle("Forgot?", for: .normal)
+        forgotButton.setTitleColor(.white, for: .normal)
+        forgotButton.titleLabel?.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
         forgotButton.addTarget(self, action: #selector(handleForgot), for: .touchUpInside)
 
-        let linksStack = UIStackView(arrangedSubviews: [registerButton, forgotButton])
-        linksStack.axis = .horizontal
-        linksStack.distribution = .equalSpacing
+        view.addSubview(emailLabel)
+        view.addSubview(accountField)
+        view.addSubview(passwordLabel)
+        view.addSubview(passwordField)
+        view.addSubview(forgotButton)
 
-        let stack = UIStackView(arrangedSubviews: [
-            title,
-            subtitle,
-            accountField,
-            passwordField,
-            loginButton,
-            guestButton,
-            linksStack
-        ])
-        stack.axis = .vertical
-        stack.spacing = 18
-        stack.translatesAutoresizingMaskIntoConstraints = false
+        emailLabel.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.top.equalTo(signInImageView.snp.bottom).offset(50)
+        }
 
-        view.addSubview(scrollView)
-        scrollView.addSubview(contentView)
-        contentView.addSubview(stack)
+        accountField.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(emailLabel.snp.bottom).offset(14)
+            make.height.equalTo(62)
+        }
 
-        NSLayoutConstraint.activate([
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        passwordLabel.snp.makeConstraints { make in
+            make.leading.equalTo(accountField)
+            make.top.equalTo(accountField.snp.bottom).offset(38)
+        }
 
-            contentView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            contentView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+        passwordField.snp.makeConstraints { make in
+            make.leading.trailing.equalTo(accountField)
+            make.top.equalTo(passwordLabel.snp.bottom).offset(14)
+            make.height.equalTo(62)
+        }
 
-            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 88),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: contentView.bottomAnchor, constant: -24)
-        ])
+        forgotButton.snp.makeConstraints { make in
+            make.trailing.equalTo(passwordField).offset(-8)
+            make.top.equalTo(passwordField.snp.bottom).offset(18)
+            make.height.equalTo(32)
+        }
+    }
+
+    private func setupSignInButton() {
+        signInButton.setTitle("Sign in", for: .normal)
+        signInButton.setTitleColor(.black, for: .normal)
+        signInButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        signInButton.backgroundColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1)
+        signInButton.layer.cornerRadius = 31
+        signInButton.layer.borderWidth = 1
+        signInButton.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
+        signInButton.layer.shadowColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1).cgColor
+        signInButton.layer.shadowOpacity = 0.24
+        signInButton.layer.shadowOffset = CGSize(width: 0, height: 3)
+        signInButton.layer.shadowRadius = 8
+        signInButton.addTarget(self, action: #selector(handleLogin), for: .touchUpInside)
+
+        view.addSubview(signInButton)
+        signInButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.width.equalTo(230)
+            make.height.equalTo(62)
+            make.top.greaterThanOrEqualTo(forgotButton.snp.bottom).offset(88).priority(.low)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-123)
+        }
+    }
+
+    private func fieldLabel(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
+        label.textColor = UIColor(red: 0.75, green: 0.62, blue: 1.0, alpha: 1)
+        return label
+    }
+
+    private func configureField(_ field: UITextField, placeholder: String, isSecure: Bool) {
+        field.backgroundColor = UIColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 0.98)
+        field.layer.cornerRadius = 18
+        field.layer.masksToBounds = true
+        field.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+        field.textColor = .white
+        field.tintColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1)
+        field.isSecureTextEntry = isSecure
+        field.autocapitalizationType = .none
+        field.autocorrectionType = .no
+        field.clearButtonMode = .whileEditing
+        field.keyboardType = isSecure ? .default : .emailAddress
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [
+                .foregroundColor: UIColor.white.withAlphaComponent(0.42),
+                .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+            ]
+        )
+
+        let leftView = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 62))
+        field.leftView = leftView
+        field.leftViewMode = .always
     }
 
     @objc private func handleLogin() {
@@ -90,20 +189,8 @@ final class LoginViewController: UIViewController {
             let user = try authService.login(account: accountField.text ?? "", password: passwordField.text ?? "")
             onAuthenticated?(user)
         } catch {
-            showAlert(title: "无法登录", message: message(for: error))
+            showToast(title: "Sign in failed", message: message(for: error))
         }
-    }
-
-    @objc private func handleGuest() {
-        do {
-            onAuthenticated?(try authService.continueAsGuest())
-        } catch {
-            showAlert(title: "无法游客登录", message: "请稍后再试。")
-        }
-    }
-
-    @objc private func handleRegister() {
-        onRegister?()
     }
 
     @objc private func handleForgot() {
@@ -113,15 +200,15 @@ final class LoginViewController: UIViewController {
     private func message(for error: Error) -> String {
         switch error as? AuthService.AuthError {
         case .invalidInput:
-            return "请输入账号和密码。"
+            return "Enter your email and password."
         case .accountNotFound:
-            return "账号不存在，请先注册。"
+            return "Account not found. Please sign up first."
         case .wrongPassword:
-            return "密码不正确，请重新输入。"
+            return "Incorrect password. Please try again."
         case .accountAlreadyExists:
-            return "账号已存在。"
+            return "This account already exists."
         case nil:
-            return "请稍后再试。"
+            return "Please try again later."
         }
     }
 }

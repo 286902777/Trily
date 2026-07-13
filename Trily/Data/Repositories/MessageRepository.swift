@@ -18,7 +18,7 @@ final class MessageRepository {
         thread.setValue(threadID, forKey: "id")
         thread.setValue(currentUserID, forKey: "participantAID")
         thread.setValue(otherUserID, forKey: "participantBID")
-        thread.setValue("欢迎来到 Trily，消息列表已经准备好。", forKey: "lastMessageText")
+        thread.setValue("Welcome to Trily. Your message list is ready.", forKey: "lastMessageText")
         thread.setValue(Int64(1), forKey: "unreadCount")
         thread.setValue(now, forKey: "updatedAt")
 
@@ -27,7 +27,7 @@ final class MessageRepository {
         message.setValue(threadID, forKey: "threadID")
         message.setValue(otherUserID, forKey: "senderID")
         message.setValue(currentUserID, forKey: "receiverID")
-        message.setValue("欢迎来到 Trily，消息列表已经准备好。", forKey: "text")
+        message.setValue("Welcome to Trily. Your message list is ready.", forKey: "text")
         message.setValue(false, forKey: "isRead")
         message.setValue(now, forKey: "createdAt")
 

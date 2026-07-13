@@ -1,9 +1,16 @@
+import SnapKit
 import UIKit
 
 @MainActor
 final class ForgotPasswordViewController: UIViewController {
     private let onBack: () -> Void
-    private let accountField = FormControls.textField(placeholder: "账号")
+    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backButton = UIButton(type: .system)
+    private let titleImageView = UIImageView(image: UIImage(named: "forget_ps"))
+    private let emailField = UITextField()
+    private let passwordField = UITextField()
+    private let confirmPasswordField = UITextField()
+    private let saveButton = UIButton(type: .system)
 
     init(onBack: @escaping () -> Void) {
         self.onBack = onBack
@@ -20,40 +27,180 @@ final class ForgotPasswordViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .black
+        setupBackground()
+        setupBackButton()
+        setupHeader()
+        setupForm()
+        setupSaveButton()
+    }
 
-        let navigationBar = AppNavigationBar()
-        navigationBar.configure(title: "忘记密码", showsBackButton: true, onBack: onBack)
+    private func setupBackground() {
+        backgroundImageView.contentMode = .scaleAspectFill
+        backgroundImageView.clipsToBounds = true
 
-        let title = FormControls.titleLabel("找回密码")
-        let subtitle = FormControls.bodyLabel("当前版本先保留本地流程，后续可接入短信或邮箱验证码。")
-        let submitButton = FormControls.primaryButton(title: "提交")
-        submitButton.addTarget(self, action: #selector(handleSubmit), for: .touchUpInside)
+        view.addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+    }
 
-        let stack = UIStackView(arrangedSubviews: [title, subtitle, accountField, submitButton])
-        stack.axis = .vertical
-        stack.spacing = 18
-        stack.translatesAutoresizingMaskIntoConstraints = false
+    private func setupBackButton() {
+        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
+        backButton.tintColor = .white
+        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
+        backButton.layer.cornerRadius = 20
+        backButton.layer.borderWidth = 1
+        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
+        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
 
-        view.addSubview(navigationBar)
-        view.addSubview(stack)
+        view.addSubview(backButton)
+        backButton.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(9)
+            make.width.height.equalTo(40)
+        }
+    }
 
-        NSLayoutConstraint.activate([
-            navigationBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            navigationBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            navigationBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+    private func setupHeader() {
+        titleImageView.contentMode = .scaleAspectFit
 
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: navigationBar.bottomAnchor, constant: 36)
-        ])
+        view.addSubview(titleImageView)
+        titleImageView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(74)
+            make.width.equalTo(211)
+            make.height.equalTo(78)
+        }
+    }
+
+    private func setupForm() {
+        let emailLabel = fieldLabel("Email")
+        let passwordLabel = fieldLabel("Password")
+
+        configureField(emailField, placeholder: "Enter email address", isSecure: false)
+        configureField(passwordField, placeholder: "Enter new password", isSecure: true)
+        configureField(confirmPasswordField, placeholder: "Enter new password again", isSecure: true)
+
+        view.addSubview(emailLabel)
+        view.addSubview(emailField)
+        view.addSubview(passwordLabel)
+        view.addSubview(passwordField)
+        view.addSubview(confirmPasswordField)
+
+        emailLabel.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.top.equalTo(titleImageView.snp.bottom).offset(40)
+        }
+
+        emailField.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(emailLabel.snp.bottom).offset(16)
+            make.height.equalTo(62)
+        }
+
+        passwordLabel.snp.makeConstraints { make in
+            make.leading.equalTo(emailField)
+            make.top.equalTo(emailField.snp.bottom).offset(38)
+        }
+
+        passwordField.snp.makeConstraints { make in
+            make.leading.trailing.equalTo(emailField)
+            make.top.equalTo(passwordLabel.snp.bottom).offset(16)
+            make.height.equalTo(62)
+        }
+
+        confirmPasswordField.snp.makeConstraints { make in
+            make.leading.trailing.equalTo(emailField)
+            make.top.equalTo(passwordField.snp.bottom).offset(15)
+            make.height.equalTo(62)
+        }
+    }
+
+    private func setupSaveButton() {
+        saveButton.setTitle("Save", for: .normal)
+        saveButton.setTitleColor(.black, for: .normal)
+        saveButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        saveButton.backgroundColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1)
+        saveButton.layer.cornerRadius = 31
+        saveButton.layer.borderWidth = 1
+        saveButton.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
+        saveButton.layer.shadowColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1).cgColor
+        saveButton.layer.shadowOpacity = 0.24
+        saveButton.layer.shadowOffset = CGSize(width: 0, height: 3)
+        saveButton.layer.shadowRadius = 8
+        saveButton.addTarget(self, action: #selector(handleSubmit), for: .touchUpInside)
+
+        view.addSubview(saveButton)
+        saveButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.width.equalTo(230)
+            make.height.equalTo(62)
+            make.top.greaterThanOrEqualTo(confirmPasswordField.snp.bottom).offset(44)
+            make.top.equalTo(confirmPasswordField.snp.bottom).offset(90).priority(.medium)
+            make.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-34)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-89).priority(.high)
+        }
+    }
+
+    private func fieldLabel(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
+        label.textColor = UIColor(red: 0.75, green: 0.62, blue: 1.0, alpha: 1)
+        return label
+    }
+
+    private func configureField(_ field: UITextField, placeholder: String, isSecure: Bool) {
+        field.backgroundColor = UIColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 0.98)
+        field.layer.cornerRadius = 18
+        field.layer.masksToBounds = true
+        field.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+        field.textColor = .white
+        field.tintColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1)
+        field.isSecureTextEntry = isSecure
+        field.autocapitalizationType = .none
+        field.autocorrectionType = .no
+        field.clearButtonMode = .whileEditing
+        field.keyboardType = isSecure ? .default : .emailAddress
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [
+                .foregroundColor: UIColor.white.withAlphaComponent(0.42),
+                .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+            ]
+        )
+
+        let leftView = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 62))
+        field.leftView = leftView
+        field.leftViewMode = .always
+    }
+
+    @objc private func handleBack() {
+        onBack()
     }
 
     @objc private func handleSubmit() {
-        guard let account = accountField.text, !account.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            showAlert(title: "无法提交", message: "请输入账号。")
+        let email = emailField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let password = passwordField.text ?? ""
+        let confirmPassword = confirmPasswordField.text ?? ""
+
+        guard !email.isEmpty else {
+            showToast(title: "Unable to save", message: "Enter your email.")
             return
         }
-        showAlert(title: "已收到", message: "密码找回服务会在接入后继续完善。")
+
+        guard !password.isEmpty else {
+            showToast(title: "Unable to save", message: "Enter a new password.")
+            return
+        }
+
+        guard password == confirmPassword else {
+            showToast(title: "Unable to save", message: "The passwords do not match.")
+            return
+        }
+
+        showToast(title: "Saved", message: "Password reset support will be completed later.")
     }
 }

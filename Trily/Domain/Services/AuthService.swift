@@ -19,7 +19,7 @@ final class AuthService {
         return try userRepository.createUser(
             account: normalizedAccount,
             passwordHash: hash(password),
-            displayName: "新用户",
+            displayName: "New User",
             isGuest: false
         )
     }
@@ -39,7 +39,7 @@ final class AuthService {
         try userRepository.createUser(
             account: "guest-\(UUID().uuidString)",
             passwordHash: "",
-            displayName: "游客",
+            displayName: "Guest",
             isGuest: true
         )
     }

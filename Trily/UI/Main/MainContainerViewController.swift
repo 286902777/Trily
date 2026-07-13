@@ -1,3 +1,4 @@
+import SnapKit
 import UIKit
 
 @MainActor
@@ -10,6 +11,7 @@ final class MainContainerViewController: UIViewController {
     private let tabBarView = MainTabBarView()
     private var currentViewController: UIViewController?
     private var cachedViewControllers: [MainTab: UIViewController] = [:]
+    private var isTabBarHidden = false
 
     private(set) var selectedTab: MainTab = .home
 
@@ -37,12 +39,23 @@ final class MainContainerViewController: UIViewController {
         select(tab: .home)
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if !isTabBarHidden {
+            view.bringSubviewToFront(tabBarView)
+        }
+    }
+
     func select(tab: MainTab) {
         loadViewIfNeeded()
         selectedTab = tab
         tabBarView.select(tab: tab)
 
         let nextViewController = viewController(for: tab)
+        if let navigationController = nextViewController as? UINavigationController {
+            updateTabBarVisibility(for: navigationController, animated: false)
+        }
+
         guard currentViewController !== nextViewController else { return }
 
         if let currentViewController {
@@ -53,13 +66,9 @@ final class MainContainerViewController: UIViewController {
 
         addChild(nextViewController)
         contentView.addSubview(nextViewController.view)
-        nextViewController.view.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            nextViewController.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            nextViewController.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            nextViewController.view.topAnchor.constraint(equalTo: contentView.topAnchor),
-            nextViewController.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
-        ])
+        nextViewController.view.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
         nextViewController.didMove(toParent: self)
         currentViewController = nextViewController
     }
@@ -67,7 +76,6 @@ final class MainContainerViewController: UIViewController {
     private func setupView() {
         view.backgroundColor = .systemBackground
 
-        contentView.translatesAutoresizingMaskIntoConstraints = false
         tabBarView.onSelect = { [weak self] tab in
             self?.select(tab: tab)
         }
@@ -75,16 +83,14 @@ final class MainContainerViewController: UIViewController {
         view.addSubview(contentView)
         view.addSubview(tabBarView)
 
-        NSLayoutConstraint.activate([
-            contentView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            contentView.topAnchor.constraint(equalTo: view.topAnchor),
-            contentView.bottomAnchor.constraint(equalTo: tabBarView.topAnchor),
+        contentView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
 
-            tabBarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tabBarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tabBarView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
-        ])
+        tabBarView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.bottom.equalTo(view.safeAreaLayoutGuide)
+        }
     }
 
     private func viewController(for tab: MainTab) -> UIViewController {
@@ -92,23 +98,99 @@ final class MainContainerViewController: UIViewController {
             return cached
         }
 
-        let controller: UIViewController
+        let rootController: UIViewController
         switch tab {
         case .home:
-            controller = HomeViewController(session: session)
+            rootController = HomeViewController(session: session)
         case .feed:
-            controller = FeedViewController(postRepository: postRepository)
+            rootController = FeedViewController(postRepository: postRepository)
         case .messages:
-            controller = MessageListViewController(messageRepository: messageRepository)
+            rootController = MessageListViewController(messageRepository: messageRepository)
         case .profile:
-            controller = ProfileViewController(session: session, userRepository: userRepository)
+            rootController = ProfileViewController(session: session, userRepository: userRepository)
         }
-        cachedViewControllers[tab] = controller
-        return controller
+
+        let navigationController = UINavigationController(rootViewController: rootController)
+        navigationController.setNavigationBarHidden(true, animated: false)
+        navigationController.delegate = self
+        cachedViewControllers[tab] = navigationController
+        return navigationController
     }
 
     private func updateUnreadBadge() {
         let unread = (try? messageRepository.fetchThreads().reduce(Int64(0)) { $0 + $1.unreadCount }) ?? 0
         tabBarView.setUnreadCount(unread)
+    }
+
+    private func updateTabBarVisibility(for navigationController: UINavigationController, animated: Bool) {
+        let topViewController = navigationController.topViewController
+        let shouldHide = topViewController.map {
+            shouldHideTabBar(for: $0, in: navigationController)
+        } ?? false
+        setTabBarHidden(shouldHide, animated: animated)
+    }
+
+    private func shouldHideTabBar(
+        for viewController: UIViewController,
+        in navigationController: UINavigationController
+    ) -> Bool {
+        let isRootViewController = navigationController.viewControllers.first === viewController
+        return !isRootViewController || viewController.hidesBottomBarWhenPushed
+    }
+
+    private func setTabBarHidden(_ isHidden: Bool, animated: Bool = true) {
+        guard isHidden != isTabBarHidden else { return }
+        isTabBarHidden = isHidden
+
+        if !isHidden {
+            tabBarView.isHidden = false
+            view.bringSubviewToFront(tabBarView)
+        }
+
+        tabBarView.isUserInteractionEnabled = !isHidden
+        let duration: TimeInterval = animated ? (isHidden ? 0.12 : 0.2) : 0
+        let animations = {
+            self.tabBarView.alpha = isHidden ? 0 : 1
+            self.tabBarView.transform = isHidden
+                ? CGAffineTransform(translationX: 0, y: 18).scaledBy(x: 0.98, y: 0.98)
+                : .identity
+        }
+
+        guard duration > 0 else {
+            animations()
+            tabBarView.isHidden = isHidden
+            return
+        }
+
+        UIView.animate(
+            withDuration: duration,
+            delay: 0,
+            usingSpringWithDamping: isHidden ? 1 : 0.9,
+            initialSpringVelocity: isHidden ? 0 : 0.2,
+            options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut],
+            animations: animations,
+            completion: { _ in
+                self.tabBarView.isHidden = isHidden
+            }
+        )
+    }
+}
+
+extension MainContainerViewController: UINavigationControllerDelegate {
+    func navigationController(
+        _ navigationController: UINavigationController,
+        willShow viewController: UIViewController,
+        animated: Bool
+    ) {
+        let shouldHide = shouldHideTabBar(for: viewController, in: navigationController)
+        setTabBarHidden(shouldHide, animated: animated && !shouldHide)
+    }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        didShow viewController: UIViewController,
+        animated: Bool
+    ) {
+        updateTabBarVisibility(for: navigationController, animated: false)
     }
 }

@@ -12,9 +12,9 @@ final class PostRepository {
         guard try fetchPosts().isEmpty else { return }
 
         let samples = [
-            "今天也在认真打磨 Trily 的第一版体验。",
-            "用自定义 TabBar 做产品骨架，后续扩展空间会更舒服。",
-            "Core Data 本地表结构已经准备好，可以承接用户、动态和消息。"
+            "Polishing the first Trily experience today.",
+            "The custom tab bar gives the product room to grow.",
+            "The local Core Data schema is ready for users, posts, and messages."
         ]
 
         for (index, content) in samples.enumerated() {

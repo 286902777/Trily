@@ -10,17 +10,17 @@
 
 ## Global Constraints
 
-- 使用 UIKit 纯代码搭建所有业务 UI。
-- 不使用 `UITabBarController` 作为业务主界面容器。
-- 不使用 `UINavigationController` 作为业务导航容器。
-- 移除业务入口对 `Main.storyboard` 的依赖，由 `SceneDelegate` 代码创建窗口和根控制器。
-- 使用 Core Data 创建主要数据库实体：用户、用户关系、动态、消息会话、消息。
-- 游客权限本次不做限制，游客登录后可以直接进入主界面；后续再补权限控制。
-- 本次不接入真实后端、短信、邮箱或第三方登录。
-- 本次不新增第三方依赖管理工具。
-- 保留 `LaunchScreen.storyboard` 作为系统启动页，不在其中写业务 UI。
-- 不要提交 `xcuserdata/`、`*.xcuserstate` 或 DerivedData。
-- 不要修改 bundle identifier、签名设置、deployment target 或支持设备范围。
+- Build all business UI with pure-code UIKit.
+- Do not use `UITabBarController` as the business main container.
+- Do not use `UINavigationController` as the business navigation container.
+- Remove the business entry dependency on `Main.storyboard`; create the window and root controller in `SceneDelegate`.
+- Use Core Data for the main data entities: users, user relationships, posts, message threads, and messages.
+- Do not restrict guest permissions in this pass; guests can enter the main interface and permissions can be refined later.
+- Do not connect a real backend, SMS, email, or third-party login in this pass.
+- Do not add another dependency manager in this pass.
+- Keep `LaunchScreen.storyboard` as the system launch screen and do not put business UI there.
+- Do not submit `xcuserdata/`, `*.xcuserstate`, or DerivedData.
+- Do not modify the bundle identifier, signing settings, deployment target, or supported-device range.
 
 ---
 
@@ -283,7 +283,7 @@ final class AuthServiceTests: XCTestCase {
         let guest = try service.continueAsGuest()
 
         XCTAssertTrue(guest.isGuest)
-        XCTAssertTrue(guest.displayName.contains("游客"))
+        XCTAssertTrue(guest.displayName.contains("Guest"))
     }
 }
 ```
@@ -481,7 +481,7 @@ final class AuthService {
         return try userRepository.createUser(
             account: normalizedAccount,
             passwordHash: hash(password),
-            displayName: "新用户",
+            displayName: "New User",
             isGuest: false
         )
     }
@@ -502,7 +502,7 @@ final class AuthService {
         return try userRepository.createUser(
             account: account,
             passwordHash: "",
-            displayName: "游客",
+            displayName: "Guest",
             isGuest: true
         )
     }

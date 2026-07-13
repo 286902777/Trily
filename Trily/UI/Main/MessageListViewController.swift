@@ -22,7 +22,7 @@ final class MessageListViewController: UIViewController {
         view.backgroundColor = .systemBackground
 
         let navigationBar = AppNavigationBar()
-        navigationBar.configure(title: "消息")
+        navigationBar.configure(title: "Messages")
 
         let stack = UIStackView()
         stack.axis = .vertical
@@ -31,7 +31,7 @@ final class MessageListViewController: UIViewController {
 
         let threads = (try? messageRepository.fetchThreads()) ?? []
         if threads.isEmpty {
-            stack.addArrangedSubview(FormControls.bodyLabel("暂时没有消息。"))
+            stack.addArrangedSubview(FormControls.bodyLabel("No messages yet."))
         } else {
             threads.forEach { stack.addArrangedSubview(makeThreadView($0)) }
         }
@@ -52,7 +52,7 @@ final class MessageListViewController: UIViewController {
 
     private func makeThreadView(_ thread: MessageThreadRecord) -> UIView {
         let titleLabel = UILabel()
-        titleLabel.text = "系统消息"
+        titleLabel.text = "System Message"
         titleLabel.font = .systemFont(ofSize: 16, weight: .semibold)
         titleLabel.textColor = .label
 

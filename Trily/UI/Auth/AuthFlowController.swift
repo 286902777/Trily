@@ -1,14 +1,11 @@
 import UIKit
 
 @MainActor
-final class AuthFlowController: UIViewController {
+final class AuthFlowController: UINavigationController {
     private let authService: AuthService
     private let userRepository: UserRepository
-    private let containerView = UIView()
-    private var stack: [UIViewController] = []
 
     var onAuthenticated: ((UserRecord) -> Void)?
-    var visibleViewController: UIViewController? { stack.last }
 
     init(authService: AuthService, userRepository: UserRepository) {
         self.authService = authService
@@ -22,66 +19,53 @@ final class AuthFlowController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        setupView()
-        if stack.isEmpty {
-            setRoot(makeLoginViewController())
+        setNavigationBarHidden(true, animated: false)
+        interactivePopGestureRecognizer?.isEnabled = true
+
+        if viewControllers.isEmpty {
+            setViewControllers([makeAuthEntryViewController()], animated: false)
         }
     }
 
-    func setRoot(_ viewController: UIViewController) {
-        loadViewIfNeeded()
-        stack.forEach(removeChild)
-        stack = [viewController]
-        addChild(viewController, to: containerView)
-    }
-
-    func push(_ viewController: UIViewController) {
-        loadViewIfNeeded()
-        if let current = stack.last {
-            removeChild(current)
+    private func makeAuthEntryViewController() -> AuthEntryViewController {
+        let controller = AuthEntryViewController()
+        controller.onEULA = { [weak self, weak controller] in
+            guard let self, let controller else { return }
+            self.pushViewController(self.makeEULAViewController(acceptingAgreementFor: controller), animated: true)
         }
-        stack.append(viewController)
-        addChild(viewController, to: containerView)
-    }
-
-    func pop() {
-        guard stack.count > 1, let current = stack.popLast() else { return }
-        removeChild(current)
-        if let previous = stack.last {
-            addChild(previous, to: containerView)
+        controller.onLogin = { [weak self] in
+            guard let self else { return }
+            self.pushViewController(self.makeLoginViewController(), animated: true)
         }
+        controller.onContinueAsGuest = { [weak self, weak controller] in
+            guard let self else { return }
+            do {
+                let user = try self.authService.continueAsGuest()
+                self.onAuthenticated?(user)
+            } catch {
+                controller?.showToast(title: "Unable to continue", message: "Please try again later.")
+            }
+        }
+        controller.onRegister = { [weak self] in
+            guard let self else { return }
+            self.pushViewController(self.makeRegisterViewController(), animated: true)
+        }
+        return controller
     }
 
-    private func setupView() {
-        view.backgroundColor = .systemBackground
-        containerView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(containerView)
-
-        NSLayoutConstraint.activate([
-            containerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            containerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            containerView.topAnchor.constraint(equalTo: view.topAnchor),
-            containerView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-    }
-
-    private func addChild(_ child: UIViewController, to container: UIView) {
-        addChild(child)
-        container.addSubview(child.view)
-        child.view.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            child.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            child.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            child.view.topAnchor.constraint(equalTo: container.topAnchor),
-            child.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-        ])
-        child.didMove(toParent: self)
-    }
-
-    private func removeChild(_ child: UIViewController) {
-        child.willMove(toParent: nil)
-        child.view.removeFromSuperview()
-        child.removeFromParent()
+    private func makeEULAViewController(acceptingAgreementFor entryController: AuthEntryViewController) -> EULAViewController {
+        let controller = EULAViewController()
+        controller.onBack = { [weak self] in
+            self?.popViewController(animated: true)
+        }
+        controller.onCancel = { [weak self] in
+            self?.popViewController(animated: true)
+        }
+        controller.onAgree = { [weak self, weak entryController] in
+            entryController?.acceptAgreements()
+            self?.popViewController(animated: true)
+        }
+        return controller
     }
 
     private func makeLoginViewController() -> LoginViewController {
@@ -89,29 +73,34 @@ final class AuthFlowController: UIViewController {
         controller.onAuthenticated = { [weak self] user in
             self?.onAuthenticated?(user)
         }
+        controller.onBack = { [weak self] in
+            self?.popViewController(animated: true)
+        }
         controller.onRegister = { [weak self] in
             guard let self else { return }
-            self.push(self.makeRegisterViewController())
+            self.pushViewController(self.makeRegisterViewController(), animated: true)
         }
         controller.onForgotPassword = { [weak self] in
             guard let self else { return }
-            self.push(ForgotPasswordViewController(onBack: { [weak self] in self?.pop() }))
+            self.pushViewController(ForgotPasswordViewController(onBack: { [weak self] in
+                self?.popViewController(animated: true)
+            }), animated: true)
         }
         return controller
     }
 
     private func makeRegisterViewController() -> RegisterViewController {
         let controller = RegisterViewController(authService: authService, onBack: { [weak self] in
-            self?.pop()
+            self?.popViewController(animated: true)
         })
         controller.onRegistered = { [weak self] user in
             guard let self else { return }
             let profileSetup = ProfileSetupViewController(user: user, userRepository: self.userRepository, onBack: { [weak self] in
-                self?.pop()
+                self?.popViewController(animated: true)
             }, onCompleted: { [weak self] user in
                 self?.onAuthenticated?(user)
             })
-            self.push(profileSetup)
+            self.pushViewController(profileSetup, animated: true)
         }
         return controller
     }
