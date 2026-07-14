@@ -11,10 +11,10 @@ final class AuthEntryViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "s_bg"))
     private let logoView = UIImageView(image: UIImage(named: "logo_top"))
     private let eulaButton = UIButton(type: .custom)
-    private let loginButton = UIButton(type: .system)
-    private let newUserButton = UIButton(type: .system)
-    private let signUpButton = UIButton(type: .system)
-    private let agreementButton = UIButton(type: .system)
+    private let loginButton = UIButton(type: .custom)
+    private let newUserButton = UIButton(type: .custom)
+    private let signUpButton = UIButton(type: .custom)
+    private let agreementButton = UIButton(type: .custom)
     private let agreementLabel = UILabel()
     private var hasAgreed = true
 

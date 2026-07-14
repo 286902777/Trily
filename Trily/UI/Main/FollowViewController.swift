@@ -19,8 +19,7 @@ nonisolated private struct FollowUser: Hashable, Sendable {
 @MainActor
 final class FollowViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
-    private let backButton = UIButton(type: .system)
-    private let titleLabel = UILabel()
+    private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
     private var dataSource: UICollectionViewDiffableDataSource<Int, FollowUser>?
 
@@ -58,31 +57,20 @@ final class FollowViewController: UIViewController {
     }
 
     private func setupHeader() {
-        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
-        backButton.tintColor = .white
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
-        backButton.layer.cornerRadius = 35
-        backButton.layer.borderWidth = 1
-        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor
-        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
+        navigationBar.configure(
+            title: "Follow",
+            showsBackButton: true,
+            style: .darkTitle,
+            onBack: { [weak self] in
+                self?.handleBack()
+            }
+        )
 
-        titleLabel.text = "Follow"
-        titleLabel.font = .monospacedSystemFont(ofSize: 34, weight: .bold)
-        titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-
-        view.addSubview(backButton)
-        view.addSubview(titleLabel)
-
-        backButton.snp.makeConstraints { make in
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(27)
-            make.width.height.equalTo(70)
-        }
-
-        titleLabel.snp.makeConstraints { make in
-            make.leading.equalTo(backButton.snp.trailing).offset(41)
-            make.centerY.equalTo(backButton)
-            make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
 
@@ -111,7 +99,7 @@ final class FollowViewController: UIViewController {
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(backButton.snp.bottom).offset(50)
+            make.top.equalTo(navigationBar.snp.bottom).offset(16)
             make.bottom.equalToSuperview()
         }
     }
@@ -119,12 +107,12 @@ final class FollowViewController: UIViewController {
     private func makeLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(97)
+            heightDimension: .absolute(78)
         )
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
         let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 21
+        section.interGroupSpacing = 20
         section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 24, trailing: 20)
         return UICollectionViewCompositionalLayout(section: section)
     }
@@ -159,7 +147,7 @@ private final class FollowUserCell: UICollectionViewCell {
     private let avatarImageView = UIImageView()
     private let nameLabel = UILabel()
     private let bioLabel = UILabel()
-    private let cancelButton = UIButton(type: .system)
+    private let cancelButton = UIButton(type: .custom)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -184,36 +172,40 @@ private final class FollowUserCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 0.92)
-        cardView.layer.cornerRadius = 30
+        cardView.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.11, alpha: 0.92)
+        cardView.layer.cornerRadius = 20
         cardView.layer.borderWidth = 1
         cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
         cardView.layer.shadowColor = UIColor.white.cgColor
-        cardView.layer.shadowOpacity = 0.18
+        cardView.layer.shadowOpacity = 0.16
         cardView.layer.shadowOffset = CGSize(width: 0, height: 0)
         cardView.layer.shadowRadius = 8
 
+        avatarImageView.backgroundColor = UIColor(red: 0.38, green: 0.68, blue: 0.72, alpha: 1)
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
-        avatarImageView.layer.cornerRadius = 25
-        avatarImageView.layer.borderWidth = 2
+        avatarImageView.layer.cornerRadius = 16
+        avatarImageView.layer.borderWidth = 1.0
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
 
-        nameLabel.font = .monospacedSystemFont(ofSize: 23, weight: .bold)
+        nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .white
         nameLabel.adjustsFontSizeToFitWidth = true
-        nameLabel.minimumScaleFactor = 0.72
+        nameLabel.minimumScaleFactor = 0.78
 
-        bioLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        bioLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         bioLabel.textColor = .white
         bioLabel.adjustsFontSizeToFitWidth = true
         bioLabel.minimumScaleFactor = 0.72
 
         cancelButton.setTitle("Cancel", for: .normal)
         cancelButton.setTitleColor(.black, for: .normal)
-        cancelButton.titleLabel?.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        cancelButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        cancelButton.titleLabel?.adjustsFontSizeToFitWidth = true
+        cancelButton.titleLabel?.minimumScaleFactor = 0.72
         cancelButton.backgroundColor = .white
-        cancelButton.layer.cornerRadius = 25
+        cancelButton.layer.cornerRadius = 14
+        cancelButton.layer.masksToBounds = true
         cancelButton.addTarget(self, action: #selector(handleCancel), for: .touchUpInside)
 
         contentView.addSubview(cardView)
@@ -227,28 +219,28 @@ private final class FollowUserCell: UICollectionViewCell {
         }
 
         avatarImageView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(40)
-            make.top.equalToSuperview().offset(22)
-            make.width.height.equalTo(50)
+            make.leading.equalToSuperview().offset(16)
+            make.top.equalTo(10)
+            make.width.height.equalTo(32)
         }
 
         nameLabel.snp.makeConstraints { make in
-            make.leading.equalTo(avatarImageView.snp.trailing).offset(30)
-            make.top.equalToSuperview().offset(24)
+            make.leading.equalTo(avatarImageView.snp.trailing).offset(12)
+            make.centerY.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(cancelButton.snp.leading).offset(-16)
         }
 
         bioLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(41)
+            make.leading.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(cancelButton.snp.leading).offset(-16)
-            make.top.equalTo(nameLabel.snp.bottom).offset(12)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(12)
         }
 
         cancelButton.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-42)
+            make.trailing.equalToSuperview().offset(-16)
             make.centerY.equalToSuperview()
-            make.width.equalTo(94)
-            make.height.equalTo(50)
+            make.width.equalTo(64)
+            make.height.equalTo(28)
         }
     }
 

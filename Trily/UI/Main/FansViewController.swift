@@ -11,8 +11,7 @@ private struct FanItem: Hashable {
 @MainActor
 final class FansViewController: UIViewController, UICollectionViewDataSource {
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
-    private let backButton = UIButton(type: .system)
-    private let titleLabel = UILabel()
+    private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
     private lazy var collectionView = UICollectionView(
         frame: .zero,
@@ -50,37 +49,20 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func setupHeader() {
-        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
-        backButton.tintColor = .white
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
-        backButton.layer.cornerRadius = 26
-        backButton.layer.borderWidth = 1
-        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
-        backButton.layer.shadowColor = UIColor.black.cgColor
-        backButton.layer.shadowOpacity = 0.25
-        backButton.layer.shadowOffset = CGSize(width: 0, height: 4)
-        backButton.layer.shadowRadius = 10
-        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
+        navigationBar.configure(
+            title: "Fans",
+            showsBackButton: true,
+            style: .darkTitle,
+            onBack: { [weak self] in
+                self?.handleBack()
+            }
+        )
 
-        titleLabel.text = "Fans"
-        titleLabel.font = .monospacedSystemFont(ofSize: 34, weight: .bold)
-        titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-        titleLabel.adjustsFontSizeToFitWidth = true
-        titleLabel.minimumScaleFactor = 0.78
-
-        view.addSubview(backButton)
-        view.addSubview(titleLabel)
-
-        backButton.snp.makeConstraints { make in
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(48)
-            make.width.height.equalTo(52)
-        }
-
-        titleLabel.snp.makeConstraints { make in
-            make.leading.equalTo(backButton.snp.trailing).offset(40)
-            make.centerY.equalTo(backButton)
-            make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
 
@@ -94,7 +76,7 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.bottom.equalToSuperview()
-            make.top.equalTo(backButton.snp.bottom).offset(50)
+            make.top.equalTo(navigationBar.snp.bottom).offset(16)
         }
     }
 
@@ -110,7 +92,7 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
     private static func makeLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(96)
+            heightDimension: .absolute(78)
         )
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
@@ -201,7 +183,7 @@ private final class FanCell: UICollectionViewCell {
         contentView.backgroundColor = .clear
 
         cardView.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.11, alpha: 0.92)
-        cardView.layer.cornerRadius = 28
+        cardView.layer.cornerRadius = 20
         cardView.layer.borderWidth = 1
         cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
         cardView.layer.shadowColor = UIColor.white.cgColor
@@ -211,17 +193,17 @@ private final class FanCell: UICollectionViewCell {
 
         avatarImageView.backgroundColor = UIColor(red: 0.38, green: 0.68, blue: 0.72, alpha: 1)
         avatarImageView.contentMode = .scaleAspectFill
-        avatarImageView.layer.cornerRadius = 23
-        avatarImageView.layer.borderWidth = 1.5
+        avatarImageView.layer.cornerRadius = 16
+        avatarImageView.layer.borderWidth = 1.0
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         avatarImageView.clipsToBounds = true
 
-        nameLabel.font = .monospacedSystemFont(ofSize: 22, weight: .bold)
+        nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .white
         nameLabel.adjustsFontSizeToFitWidth = true
         nameLabel.minimumScaleFactor = 0.78
 
-        bioLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        bioLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         bioLabel.textColor = .white
         bioLabel.adjustsFontSizeToFitWidth = true
         bioLabel.minimumScaleFactor = 0.72
@@ -239,38 +221,38 @@ private final class FanCell: UICollectionViewCell {
         }
 
         avatarImageView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(40)
-            make.top.equalToSuperview().offset(24)
-            make.width.height.equalTo(46)
+            make.leading.equalToSuperview().offset(16)
+            make.top.equalTo(10)
+            make.width.height.equalTo(32)
         }
 
         nameLabel.snp.makeConstraints { make in
-            make.leading.equalTo(avatarImageView.snp.trailing).offset(22)
-            make.top.equalToSuperview().offset(26)
+            make.leading.equalTo(avatarImageView.snp.trailing).offset(12)
+            make.centerY.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(followButton.snp.leading).offset(-16)
         }
 
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(followButton.snp.leading).offset(-16)
-            make.bottom.equalToSuperview().offset(-20)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(12)
         }
 
         followButton.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-40)
+            make.trailing.equalToSuperview().offset(-16)
             make.centerY.equalToSuperview()
-            make.width.equalTo(100)
-            make.height.equalTo(48)
+            make.width.equalTo(64)
+            make.height.equalTo(28)
         }
     }
 
     private func configureFollowButton() {
         followButton.setTitleColor(.black, for: .normal)
-        followButton.titleLabel?.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        followButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         followButton.titleLabel?.adjustsFontSizeToFitWidth = true
         followButton.titleLabel?.minimumScaleFactor = 0.72
         followButton.backgroundColor = .white
-        followButton.layer.cornerRadius = 24
+        followButton.layer.cornerRadius = 14
         followButton.layer.masksToBounds = true
         followButton.addTarget(self, action: #selector(follow), for: .touchUpInside)
     }

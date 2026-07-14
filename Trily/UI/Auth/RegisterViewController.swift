@@ -11,7 +11,7 @@ final class RegisterViewController: UIViewController {
     private let accountField = UITextField()
     private let passwordField = UITextField()
     private let confirmPasswordField = UITextField()
-    private let signUpButton = UIButton(type: .system)
+    private let signUpButton = UIButton(type: .custom)
 
     var onRegistered: ((UserRecord) -> Void)?
 
@@ -60,7 +60,7 @@ final class RegisterViewController: UIViewController {
         view.addSubview(navigationBar)
         navigationBar.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(32)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
         }
     }
 

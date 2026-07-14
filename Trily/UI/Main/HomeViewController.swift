@@ -4,6 +4,7 @@ import UIKit
 @MainActor
 final class HomeViewController: UIViewController {
     private let session: AppSession
+    private let postRepository: PostRepository
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
@@ -13,21 +14,22 @@ final class HomeViewController: UIViewController {
     private let aiPersonImageView = UIImageView(image: UIImage(named: "pople_bg"))
     private let aiTitleLabel = UILabel()
     private let aiBodyLabel = UILabel()
-    private let beginButton = UIButton(type: .system)
+    private let beginButton = UIButton(type: .custom)
     private let sectionTitleLabel = UILabel()
-    private let addButton = UIButton(type: .system)
+    private let addButton = UIButton(type: .custom)
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeRecommendationsLayout())
     private var dataSource: UICollectionViewDiffableDataSource<Int, HomeRecommendation>?
 
-    private let recommendations: [HomeRecommendation] = [
+    private var recommendations: [HomeRecommendation] = [
         HomeRecommendation(imageName: "home_like_park", caption: "Setting out is always the most meaningful thing."),
         HomeRecommendation(imageName: "home_like_castle", caption: "Setting out is always the most meaningful thing."),
         HomeRecommendation(imageName: "home_like_pool", caption: "Setting out is always the most meaningful thing."),
         HomeRecommendation(imageName: "home_like_sunset", caption: "Setting out is always the most meaningful thing.")
     ]
 
-    init(session: AppSession) {
+    init(session: AppSession, postRepository: PostRepository) {
         self.session = session
+        self.postRepository = postRepository
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -38,6 +40,7 @@ final class HomeViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
+        reloadRecommendations()
         applyRecommendations()
     }
 
@@ -177,6 +180,7 @@ final class HomeViewController: UIViewController {
         addButton.layer.cornerRadius = 14
         addButton.layer.borderWidth = 2
         addButton.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
+        addButton.addTarget(self, action: #selector(openReleaseVideo), for: .touchUpInside)
 
         view.addSubview(sectionTitleLabel)
         view.addSubview(addButton)
@@ -198,6 +202,7 @@ final class HomeViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.showsVerticalScrollIndicator = false
         collectionView.contentInsetAdjustmentBehavior = .never
+        collectionView.delegate = self
         collectionView.register(HomeRecommendationCell.self, forCellWithReuseIdentifier: HomeRecommendationCell.reuseIdentifier)
 
         dataSource = UICollectionViewDiffableDataSource<Int, HomeRecommendation>(
@@ -228,6 +233,20 @@ final class HomeViewController: UIViewController {
         dataSource?.apply(snapshot, animatingDifferences: false)
     }
 
+    private func reloadRecommendations() {
+        let posts = (try? postRepository.fetchPosts()) ?? []
+        let postRecommendations = posts.map {
+            HomeRecommendation(imageName: $0.imageName, caption: $0.content)
+        }
+        guard !postRecommendations.isEmpty else { return }
+        recommendations = postRecommendations
+    }
+
+    private func refreshAfterPostCreated() {
+        reloadRecommendations()
+        applyRecommendations()
+    }
+
     private func makeRecommendationsLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1.0),
@@ -254,9 +273,40 @@ final class HomeViewController: UIViewController {
         }
         return name
     }
+
+    @objc private func openReleaseVideo() {
+        let controller = ReleaseVideoViewController(
+            session: session,
+            postRepository: postRepository,
+            onPostCreated: { [weak self] in
+                self?.refreshAfterPostCreated()
+            }
+        )
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func openVideoPlayer(for recommendation: HomeRecommendation) {
+        let controller = VideoPlaybackViewController(
+            videoURL: LocalVideoStore.localVideoURL(from: recommendation.imageName),
+            fallbackImageName: recommendation.imageName,
+            caption: recommendation.caption,
+            authorName: displayName()
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+}
+
+extension HomeViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        guard let recommendation = dataSource?.itemIdentifier(for: indexPath) else { return }
+        collectionView.deselectItem(at: indexPath, animated: true)
+        openVideoPlayer(for: recommendation)
+    }
 }
 
 nonisolated private struct HomeRecommendation: Hashable, Sendable {
+    let id = UUID()
     let imageName: String
     let caption: String
 }
@@ -283,7 +333,11 @@ private final class HomeRecommendationCell: UICollectionViewCell {
     }
 
     func configure(with recommendation: HomeRecommendation) {
-        imageView.image = UIImage(named: recommendation.imageName)
+        if let videoURL = LocalVideoStore.localVideoURL(from: recommendation.imageName) {
+            imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
+        } else {
+            imageView.image = UIImage(named: recommendation.imageName) ?? UIImage(named: "home_like_park")
+        }
         captionLabel.text = recommendation.caption
     }
 

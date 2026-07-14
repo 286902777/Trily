@@ -27,11 +27,10 @@ final class SettingsViewController: UIViewController {
     }
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
-    private let backButton = UIButton(type: .system)
-    private let titleLabel = UILabel()
+    private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
-    private let deleteAccountButton = UIButton(type: .system)
-    private let logOutButton = UIButton(type: .system)
+    private let deleteAccountButton = UIButton(type: .custom)
+    private let logOutButton = UIButton(type: .custom)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -57,31 +56,20 @@ final class SettingsViewController: UIViewController {
     }
 
     private func setupHeader() {
-        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
-        backButton.tintColor = .white
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
-        backButton.layer.cornerRadius = 26
-        backButton.layer.borderWidth = 1
-        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor
-        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
+        navigationBar.configure(
+            title: "Setting",
+            showsBackButton: true,
+            style: .darkTitle,
+            onBack: { [weak self] in
+                self?.handleBack()
+            }
+        )
 
-        titleLabel.text = "Setting"
-        titleLabel.font = .monospacedSystemFont(ofSize: 34, weight: .bold)
-        titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-
-        view.addSubview(backButton)
-        view.addSubview(titleLabel)
-
-        backButton.snp.makeConstraints { make in
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(27)
-            make.width.height.equalTo(52)
-        }
-
-        titleLabel.snp.makeConstraints { make in
-            make.leading.equalTo(backButton.snp.trailing).offset(38)
-            make.centerY.equalTo(backButton)
-            make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
 
@@ -97,9 +85,8 @@ final class SettingsViewController: UIViewController {
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(backButton.snp.bottom).offset(50)
-            make.height.equalTo(404).priority(.high)
-            make.bottom.lessThanOrEqualTo(deleteAccountButton.snp.top).offset(-32)
+            make.top.equalTo(navigationBar.snp.bottom).offset(32)
+            make.bottom.equalTo(deleteAccountButton.snp.top).offset(-32)
         }
     }
 
@@ -148,7 +135,7 @@ final class SettingsViewController: UIViewController {
         UICollectionViewCompositionalLayout { _, _ in
             let itemSize = NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .absolute(64)
+                heightDimension: .absolute(52)
             )
             let item = NSCollectionLayoutItem(layoutSize: itemSize)
             let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
@@ -167,7 +154,7 @@ final class SettingsViewController: UIViewController {
     ) {
         button.setTitle(title, for: .normal)
         button.setTitleColor(titleColor, for: .normal)
-        button.titleLabel?.font = .monospacedSystemFont(ofSize: 24, weight: .bold)
+        button.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         button.backgroundColor = backgroundColor
         button.layer.cornerRadius = 31
         button.layer.borderWidth = 1
@@ -251,10 +238,10 @@ private final class SettingsOptionCell: UICollectionViewCell {
 
     private func setupView() {
         contentView.backgroundColor = UIColor.white.withAlphaComponent(0.2)
-        contentView.layer.cornerRadius = 32
+        contentView.layer.cornerRadius = 26
         contentView.layer.masksToBounds = true
 
-        titleLabel.font = .monospacedSystemFont(ofSize: 24, weight: .regular)
+        titleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
         titleLabel.textColor = .white
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.72

@@ -8,16 +8,16 @@ final class EULAViewController: UIViewController {
     var onAgree: (() -> Void)?
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
-    private let backButton = UIButton(type: .system)
+    private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
     private let cardBackgroundImageView = UIImageView(image: UIImage(named: "eula_bg"))
     private let titleImageView = UIImageView(image: UIImage(named: "eula"))
     private let bodyScrollView = UIScrollView()
     private let bodyLabel = UILabel()
-    private let termsButton = UIButton(type: .system)
-    private let privacyButton = UIButton(type: .system)
-    private let cancelButton = UIButton(type: .system)
-    private let agreeButton = UIButton(type: .system)
+    private let termsButton = UIButton(type: .custom)
+    private let privacyButton = UIButton(type: .custom)
+    private let cancelButton = UIButton(type: .custom)
+    private let agreeButton = UIButton(type: .custom)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -46,19 +46,20 @@ final class EULAViewController: UIViewController {
     }
 
     private func setupBackButton() {
-        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
-        backButton.tintColor = .white
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
-        backButton.layer.cornerRadius = 20
-        backButton.layer.borderWidth = 1
-        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.22).cgColor
-        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
+        navigationBar.configure(
+            title: "",
+            showsBackButton: true,
+            style: .darkTitle,
+            onBack: { [weak self] in
+                self?.handleBack()
+            }
+        )
 
-        view.addSubview(backButton)
-        backButton.snp.makeConstraints { make in
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(9)
-            make.width.height.equalTo(40)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
         }
     }
 
@@ -78,7 +79,7 @@ final class EULAViewController: UIViewController {
         cardView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.greaterThanOrEqualTo(backButton.snp.bottom).offset(16)
+            make.top.greaterThanOrEqualTo(navigationBar.snp.bottom).offset(16)
             make.top.equalTo(view.safeAreaLayoutGuide).offset(66).priority(.high)
             make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-17)
             make.height.lessThanOrEqualTo(659)

@@ -101,7 +101,7 @@ final class MainContainerViewController: UIViewController {
         let rootController: UIViewController
         switch tab {
         case .home:
-            rootController = HomeViewController(session: session)
+            rootController = HomeViewController(session: session, postRepository: postRepository)
         case .feed:
             rootController = FeedViewController(postRepository: postRepository)
         case .messages:

@@ -177,6 +177,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     private func setupWorksHeader() {
         worksHeaderView.axis = .horizontal
         worksHeaderView.alignment = .center
+        worksHeaderView.distribution = .fillEqually
         worksHeaderView.spacing = 18
 
         let leftLine = dottedLine()
@@ -185,8 +186,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         titleLabel.text = "Works"
         titleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         titleLabel.textColor = .white
-        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
-
+        titleLabel.textAlignment = .center
+        
         worksHeaderView.addArrangedSubview(leftLine)
         worksHeaderView.addArrangedSubview(titleLabel)
         worksHeaderView.addArrangedSubview(rightLine)
@@ -195,7 +196,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         worksHeaderView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(28)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-28)
-            make.top.equalTo(headerImageView.snp.bottom).offset(12)
+            make.top.equalTo(followLabel.snp.bottom).offset(32)
             make.height.equalTo(28)
         }
     }
@@ -243,6 +244,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         label.text = "................"
         label.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         label.textColor = .white
+        label.textAlignment = .center
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return label
     }

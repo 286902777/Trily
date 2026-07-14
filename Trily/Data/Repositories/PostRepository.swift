@@ -39,6 +39,21 @@ final class PostRepository {
         return try context.fetch(request).map(record(from:))
     }
 
+    func createPost(authorID: UUID, content: String, videoFileName: String?) throws -> PostRecord {
+        let now = Date()
+        let object = NSEntityDescription.insertNewObject(forEntityName: "PostEntity", into: context)
+        object.setValue(UUID(), forKey: "id")
+        object.setValue(authorID, forKey: "authorID")
+        object.setValue(content, forKey: "content")
+        object.setValue(videoFileName.map { "video:\($0)" } ?? "photo", forKey: "imageName")
+        object.setValue(Int64(0), forKey: "likeCount")
+        object.setValue(Int64(0), forKey: "commentCount")
+        object.setValue(now, forKey: "createdAt")
+        object.setValue(now, forKey: "updatedAt")
+        try context.save()
+        return record(from: object)
+    }
+
     private func record(from object: NSManagedObject) -> PostRecord {
         PostRecord(
             id: object.value(forKey: "id") as? UUID ?? UUID(),

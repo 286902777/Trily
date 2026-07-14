@@ -9,8 +9,7 @@ nonisolated private struct DiamondPackage: Hashable, Sendable {
 @MainActor
 final class MyDiamondsViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
-    private let backButton = UIButton(type: .system)
-    private let titleLabel = UILabel()
+    private let navigationBar = AppNavigationBar()
     private let balanceShadowView = UIView()
     private let balanceCardView = GradientView()
     private let balanceTitleLabel = UILabel()
@@ -18,7 +17,7 @@ final class MyDiamondsViewController: UIViewController {
     private let balanceValueLabel = UILabel()
     private let balanceArtImageView = UIImageView(image: UIImage(named: "image_01"))
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
-    private let rechargeButton = UIButton(type: .system)
+    private let rechargeButton = UIButton(type: .custom)
 
     private let packages: [DiamondPackage] = [
         DiamondPackage(amount: 400, price: "$0.99"),
@@ -64,33 +63,20 @@ final class MyDiamondsViewController: UIViewController {
     }
 
     private func setupHeader() {
-        backButton.setImage(UIImage(systemName: "arrow.left"), for: .normal)
-        backButton.tintColor = .white
-        backButton.backgroundColor = UIColor.white.withAlphaComponent(0.26)
-        backButton.layer.cornerRadius = 35
-        backButton.layer.borderWidth = 1
-        backButton.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor
-        backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
+        navigationBar.configure(
+            title: "My diamonds",
+            showsBackButton: true,
+            style: .darkTitle,
+            onBack: { [weak self] in
+                self?.handleBack()
+            }
+        )
 
-        titleLabel.text = "My diamonds"
-        titleLabel.font = .monospacedSystemFont(ofSize: 34, weight: .bold)
-        titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-        titleLabel.adjustsFontSizeToFitWidth = true
-        titleLabel.minimumScaleFactor = 0.72
-
-        view.addSubview(backButton)
-        view.addSubview(titleLabel)
-
-        backButton.snp.makeConstraints { make in
+        view.addSubview(navigationBar)
+        navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(27)
-            make.width.height.equalTo(70)
-        }
-
-        titleLabel.snp.makeConstraints { make in
-            make.leading.equalTo(backButton.snp.trailing).offset(41)
-            make.centerY.equalTo(backButton)
-            make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
 
@@ -130,7 +116,7 @@ final class MyDiamondsViewController: UIViewController {
         balanceShadowView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(backButton.snp.bottom).offset(39)
+            make.top.equalTo(navigationBar.snp.bottom).offset(39)
             make.height.equalTo(122)
         }
 

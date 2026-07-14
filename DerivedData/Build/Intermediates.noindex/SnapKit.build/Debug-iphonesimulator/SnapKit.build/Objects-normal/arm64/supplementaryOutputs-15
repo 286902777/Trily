@@ -1,0 +1,30 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData/SourcePackages/checkouts/SnapKit/Sources/ConstraintLayoutSupportDSL.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintLayoutSupportDSL.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintLayoutSupportDSL.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintLayoutSupportDSL.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintLayoutSupportDSL.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintLayoutSupportDSL.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData/SourcePackages/checkouts/SnapKit/Sources/ConstraintMaker.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMaker.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMaker.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMaker.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMaker.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMaker.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData/SourcePackages/checkouts/SnapKit/Sources/ConstraintMakerEditable.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerEditable.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerEditable.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerEditable.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerEditable.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerEditable.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData/SourcePackages/checkouts/SnapKit/Sources/ConstraintMakerExtendable.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerExtendable.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerExtendable.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerExtendable.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerExtendable.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData/Build/Intermediates.noindex/SnapKit.build/Debug-iphonesimulator/SnapKit.build/Objects-normal/arm64/ConstraintMakerExtendable.swiftdeps"
+  }
+}

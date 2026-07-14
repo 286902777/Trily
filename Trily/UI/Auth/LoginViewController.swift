@@ -9,8 +9,8 @@ final class LoginViewController: UIViewController {
     private let signInImageView = UIImageView(image: UIImage(named: "login_icon"))
     private let accountField = UITextField()
     private let passwordField = UITextField()
-    private let forgotButton = UIButton(type: .system)
-    private let signInButton = UIButton(type: .system)
+    private let forgotButton = UIButton(type: .custom)
+    private let signInButton = UIButton(type: .custom)
 
     var onAuthenticated: ((UserRecord) -> Void)?
     var onRegister: (() -> Void)?
@@ -63,7 +63,7 @@ final class LoginViewController: UIViewController {
         view.addSubview(navigationBar)
         navigationBar.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(32)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
         }
     }
 
