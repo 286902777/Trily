@@ -3,13 +3,13 @@ import UIKit
 @MainActor
 final class AuthFlowController: UINavigationController {
     private let authService: AuthService
-    private let userRepository: UserRepository
+    private let memberRepository: MemberRepository
 
-    var onAuthenticated: ((UserRecord) -> Void)?
+    var onAuthenticated: ((MemberRecord) -> Void)?
 
-    init(authService: AuthService, userRepository: UserRepository) {
+    init(authService: AuthService, memberRepository: MemberRepository) {
         self.authService = authService
-        self.userRepository = userRepository
+        self.memberRepository = memberRepository
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -33,32 +33,41 @@ final class AuthFlowController: UINavigationController {
             guard let self, let controller else { return }
             self.pushViewController(self.makeEULAViewController(acceptingAgreementFor: controller), animated: true)
         }
-        controller.onLogin = { [weak self] in
+        controller.onLogin = { [weak self, weak controller] in
             guard let self else { return }
+            guard self.ensureEULAAccepted(for: controller) else { return }
             self.pushViewController(self.makeLoginViewController(), animated: true)
         }
         controller.onContinueAsGuest = { [weak self, weak controller] in
             guard let self else { return }
+            guard self.ensureEULAAccepted(for: controller) else { return }
             do {
-                let user = try self.authService.continueAsGuest()
-                self.onAuthenticated?(user)
+                let member = try self.authService.continueAsGuest()
+                self.onAuthenticated?(member)
             } catch {
-                controller?.showToast(title: "Unable to continue", message: "Please try again later.")
+                controller?.showToast(title: "Unable to continue", note: "Please try again later.")
             }
         }
-        controller.onRegister = { [weak self] in
+        controller.onRegister = { [weak self, weak controller] in
             guard let self else { return }
+            guard self.ensureEULAAccepted(for: controller) else { return }
             self.pushViewController(self.makeRegisterViewController(), animated: true)
         }
         return controller
     }
 
+    private func ensureEULAAccepted(for entryController: AuthEntryViewController?) -> Bool {
+        guard EULAAgreementStore.isAccepted else {
+            guard let entryController else { return false }
+            pushViewController(makeEULAViewController(acceptingAgreementFor: entryController), animated: true)
+            return false
+        }
+        return true
+    }
+
     private func makeEULAViewController(acceptingAgreementFor entryController: AuthEntryViewController) -> EULAViewController {
         let controller = EULAViewController()
         controller.onBack = { [weak self] in
-            self?.popViewController(animated: true)
-        }
-        controller.onCancel = { [weak self] in
             self?.popViewController(animated: true)
         }
         controller.onAgree = { [weak self, weak entryController] in
@@ -70,8 +79,8 @@ final class AuthFlowController: UINavigationController {
 
     private func makeLoginViewController() -> LoginViewController {
         let controller = LoginViewController(authService: authService)
-        controller.onAuthenticated = { [weak self] user in
-            self?.onAuthenticated?(user)
+        controller.onAuthenticated = { [weak self] member in
+            self?.onAuthenticated?(member)
         }
         controller.onBack = { [weak self] in
             self?.popViewController(animated: true)
@@ -93,12 +102,12 @@ final class AuthFlowController: UINavigationController {
         let controller = RegisterViewController(authService: authService, onBack: { [weak self] in
             self?.popViewController(animated: true)
         })
-        controller.onRegistered = { [weak self] user in
+        controller.onRegistered = { [weak self] member in
             guard let self else { return }
-            let profileSetup = ProfileSetupViewController(user: user, userRepository: self.userRepository, onBack: { [weak self] in
+            let profileSetup = ProfileSetupViewController(member: member, memberRepository: self.memberRepository, onBack: { [weak self] in
                 self?.popViewController(animated: true)
-            }, onCompleted: { [weak self] user in
-                self?.onAuthenticated?(user)
+            }, onCompleted: { [weak self] member in
+                self?.onAuthenticated?(member)
             })
             self.pushViewController(profileSetup, animated: true)
         }

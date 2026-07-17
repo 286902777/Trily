@@ -193,30 +193,30 @@ final class ForgotPasswordViewController: UIViewController {
         let confirmPassword = confirmPasswordField.text ?? ""
 
         guard !email.isEmpty else {
-            showToast(title: "Unable to save", message: "Enter your email.")
+            showToast(title: "Unable to save", note: "Enter your email.")
             return
         }
 
         guard password.count >= 6 else {
-            showToast(title: "Unable to save", message: "Password must be at least 6 characters.")
+            showToast(title: "Unable to save", note: "Password must be at least 6 characters.")
             return
         }
 
         guard password == confirmPassword else {
-            showToast(title: "Unable to save", message: "The passwords do not match.")
+            showToast(title: "Unable to save", note: "The passwords are different.")
             return
         }
 
         do {
             try authService.resetPassword(email: email, newPassword: password)
-            showToast(title: "Saved", message: "Password reset successfully.")
+            showToast(title: "Saved", note: "Password reset successfully.")
             onBack()
         } catch {
-            showToast(title: "Unable to save", message: message(for: error))
+            showToast(title: "Unable to save", note: note(for: error))
         }
     }
 
-    private func message(for error: Error) -> String {
+    private func note(for error: Error) -> String {
         switch error as? AuthService.AuthError {
         case .accountNotFound:
             return "This account is not registered."

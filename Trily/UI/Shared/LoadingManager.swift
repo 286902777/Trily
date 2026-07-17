@@ -9,10 +9,10 @@ final class LoadingManager {
 
     private init() {}
 
-    func show(message: String? = nil, in view: UIView, blocksInteraction: Bool = true) {
+    func show(note: String? = nil, in view: UIView, blocksInteraction: Bool = true) {
         hide(animated: false)
 
-        let overlayView = LoadingOverlayView(message: message)
+        let overlayView = LoadingOverlayView(note: note)
         overlayView.isUserInteractionEnabled = blocksInteraction
         view.addSubview(overlayView)
         overlayView.snp.makeConstraints { make in
@@ -55,21 +55,21 @@ final class LoadingManager {
 private final class LoadingOverlayView: UIView {
     private let contentView = UIView()
     private let activityIndicator = UIActivityIndicatorView(style: .large)
-    private let messageLabel = UILabel()
+    private let noteLabel = UILabel()
 
-    init(message: String?) {
+    init(note: String?) {
         super.init(frame: .zero)
-        setupView(message: message)
+        setupView(note: note)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private func setupView(message: String?) {
+    private func setupView(note: String?) {
         backgroundColor = UIColor.black.withAlphaComponent(0.18)
         accessibilityViewIsModal = true
-        accessibilityLabel = message ?? "Loading"
+        accessibilityLabel = note ?? "Loading"
 
         contentView.backgroundColor = UIColor.secondarySystemBackground.withAlphaComponent(0.96)
         contentView.layer.cornerRadius = 16
@@ -87,13 +87,13 @@ private final class LoadingOverlayView: UIView {
         stackView.spacing = 12
         stackView.addArrangedSubview(activityIndicator)
 
-        if let message, !message.isEmpty {
-            messageLabel.text = message
-            messageLabel.font = .systemFont(ofSize: 15, weight: .medium)
-            messageLabel.textColor = .label
-            messageLabel.numberOfLines = 0
-            messageLabel.textAlignment = .center
-            stackView.addArrangedSubview(messageLabel)
+        if let note, !note.isEmpty {
+            noteLabel.text = note
+            noteLabel.font = .systemFont(ofSize: 15, weight: .medium)
+            noteLabel.textColor = .label
+            noteLabel.numberOfLines = 0
+            noteLabel.textAlignment = .center
+            stackView.addArrangedSubview(noteLabel)
         }
 
         addSubview(contentView)
@@ -114,11 +114,23 @@ private final class LoadingOverlayView: UIView {
 }
 
 extension UIViewController {
-    func showLoading(message: String? = nil, blocksInteraction: Bool = true) {
-        LoadingManager.shared.show(message: message, in: view, blocksInteraction: blocksInteraction)
+    func showLoading(note: String? = nil, blocksInteraction: Bool = true) {
+        LoadingManager.shared.show(note: note, in: view, blocksInteraction: blocksInteraction)
     }
 
     func hideLoading(animated: Bool = true) {
         LoadingManager.shared.hide(animated: animated)
+    }
+
+    func performLoadingOperation(
+        note: String,
+        operation: @escaping () -> Void
+    ) {
+        showLoading(note: note)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            operation()
+            self.hideLoading()
+        }
     }
 }

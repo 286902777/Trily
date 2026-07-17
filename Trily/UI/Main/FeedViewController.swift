@@ -4,9 +4,9 @@ import UIKit
 @MainActor
 final class FeedViewController: UIViewController, UICollectionViewDataSource {
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let titleLabel = UILabel()
@@ -17,22 +17,22 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
         frame: .zero,
         collectionViewLayout: Self.makeLayout()
     )
-    private var posts: [PostRecord] = []
-    private var postCreatedObserver: NSObjectProtocol?
-    private var postLikeObserver: NSObjectProtocol?
-    private var blockListObserver: NSObjectProtocol?
+    private var entries: [EntryRecord] = []
+    private var entryCreatedObserver: NSObjectProtocol?
+    private var entryReactionObserver: NSObjectProtocol?
+    private var restrictionListObserver: NSObjectProtocol?
 
     init(
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -43,28 +43,28 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        loadPosts()
+        loadEntries()
         setupView()
-        setupPostCreatedObserver()
-        setupPostLikeObserver()
-        setupBlockListObserver()
+        setupEntryCreatedObserver()
+        setupEntryReactionObserver()
+        setupRestrictionListObserver()
         updateEmptyState()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        refreshPosts()
+        refreshEntries()
     }
 
     deinit {
-        if let postCreatedObserver {
-            NotificationCenter.default.removeObserver(postCreatedObserver)
+        if let entryCreatedObserver {
+            NotificationCenter.default.removeObserver(entryCreatedObserver)
         }
-        if let postLikeObserver {
-            NotificationCenter.default.removeObserver(postLikeObserver)
+        if let entryReactionObserver {
+            NotificationCenter.default.removeObserver(entryReactionObserver)
         }
-        if let blockListObserver {
-            NotificationCenter.default.removeObserver(blockListObserver)
+        if let restrictionListObserver {
+            NotificationCenter.default.removeObserver(restrictionListObserver)
         }
     }
 
@@ -157,55 +157,55 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
         }
     }
 
-    private func loadPosts() {
-        guard let currentUserID = session.currentUser?.id else {
-            posts = []
+    private func loadEntries() {
+        guard let currentMemberID = session.currentMember?.id else {
+            entries = []
             return
         }
-        posts = (try? postRepository.fetchFeedDynamics(currentUserID: currentUserID)) ?? []
+        entries = (try? entryRepository.fetchFeedDynamics(currentMemberID: currentMemberID)) ?? []
     }
 
-    private func setupPostCreatedObserver() {
-        postCreatedObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostCreated,
+    private func setupEntryCreatedObserver() {
+        entryCreatedObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryCreated,
             object: nil,
             queue: .main
         ) { [weak self] notification in
             Task { @MainActor [weak self] in
-                if let post = notification.object as? PostRecord, post.type != .video {
+                if let entry = notification.object as? EntryRecord, entry.type != .video {
                     return
                 }
-                self?.refreshPosts()
+                self?.refreshEntries()
             }
         }
     }
 
-    private func setupPostLikeObserver() {
-        postLikeObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostLikeChanged,
+    private func setupEntryReactionObserver() {
+        entryReactionObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryReactionChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.refreshPosts()
+                self?.refreshEntries()
             }
         }
     }
 
-    private func setupBlockListObserver() {
-        blockListObserver = NotificationCenter.default.addObserver(
-            forName: .trilyBlockListChanged,
+    private func setupRestrictionListObserver() {
+        restrictionListObserver = NotificationCenter.default.addObserver(
+            forName: .trilyRestrictionListChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.refreshPosts()
+                self?.refreshEntries()
             }
         }
     }
 
-    private func refreshPosts() {
-        loadPosts()
+    private func refreshEntries() {
+        loadEntries()
         collectionView.reloadData()
         updateEmptyState()
     }
@@ -230,32 +230,32 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func updateEmptyState() {
-        emptyView.isHidden = !posts.isEmpty
-        collectionView.isHidden = posts.isEmpty
+        emptyView.isHidden = !entries.isEmpty
+        collectionView.isHidden = entries.isEmpty
     }
 
     @objc private func openReleaseVideo() {
         let controller = ReleaseVideoViewController(
             session: session,
-            postRepository: postRepository,
-            onPostCreated: { [weak self] in
-                self?.refreshPosts()
+            entryRepository: entryRepository,
+            onEntryCreated: { [weak self] in
+                self?.refreshEntries()
             }
         )
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private func openVideoPlayer(for post: PostRecord) {
+    private func openVideoPlayer(for entry: EntryRecord) {
         let controller = VideoPlaybackViewController(
-            postID: post.id,
-            videoURL: LocalVideoStore.localVideoURL(from: post.imageName),
-            fallbackImageName: post.imageName,
-            caption: post.content,
-            authorID: post.authorID,
+            entryID: entry.id,
+            videoURL: LocalVideoStore.localVideoURL(from: entry.imageName),
+            fallbackImageName: entry.imageName,
+            caption: entry.content,
+            authorID: entry.authorID,
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -263,7 +263,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        posts.count
+        entries.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -274,32 +274,32 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
             return UICollectionViewCell()
         }
 
-        let post = posts[indexPath.item]
-        let isLiked: Bool
-        if let currentUserID = session.currentUser?.id {
-            isLiked = (try? postRepository.isPostLiked(postID: post.id, userID: currentUserID)) ?? false
+        let entry = entries[indexPath.item]
+        let isReacted: Bool
+        if let currentMemberID = session.currentMember?.id {
+            isReacted = (try? entryRepository.isEntryReacted(entryID: entry.id, memberID: currentMemberID)) ?? false
         } else {
-            isLiked = false
+            isReacted = false
         }
         cell.configure(
-            with: post,
-            isLiked: isLiked,
-            isOwnPost: post.authorID == session.currentUser?.id,
+            with: entry,
+            isReacted: isReacted,
+            isOwnEntry: entry.authorID == session.currentMember?.id,
             onPlayTapped: { [weak self] in
-                self?.openVideoPlayer(for: post)
+                self?.openVideoPlayer(for: entry)
             },
             onMoreTapped: { [weak self] in
-                self?.presentReportAction(targetUserID: post.authorID)
+                self?.presentReportAction(targetMemberID: entry.authorID)
             }
         )
         return cell
     }
 
-    private func presentReportAction(targetUserID: UUID) {
+    private func presentReportAction(targetMemberID: UUID) {
         let controller = ReportActionViewController(
-            currentUserID: session.currentUser?.id,
-            targetUserID: targetUserID,
-            userRepository: userRepository
+            currentMemberID: session.currentMember?.id,
+            targetMemberID: targetMemberID,
+            memberRepository: memberRepository
         )
         controller.modalPresentationStyle = .overFullScreen
         controller.modalTransitionStyle = .crossDissolve
@@ -309,9 +309,9 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
 
 extension FeedViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard posts.indices.contains(indexPath.item) else { return }
+        guard entries.indices.contains(indexPath.item) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        openVideoPlayer(for: posts[indexPath.item])
+        openVideoPlayer(for: entries[indexPath.item])
     }
 }
 
@@ -327,10 +327,10 @@ private final class VideoFeedCell: UICollectionViewCell {
     private let tagLabel = UILabel()
     private let moreButton = UIButton(type: .custom)
     private let playButton = UIButton(type: .custom)
-    private let likeBadgeView = UIView()
-    private let likeContentStackView = UIStackView()
-    private let likeIconImageView = UIImageView()
-    private let likeCountLabel = UILabel()
+    private let reactionBadgeView = UIView()
+    private let reactionContentStackView = UIStackView()
+    private let reactionIconImageView = UIImageView()
+    private let reactionCountLabel = UILabel()
     private let captionLabel = UILabel()
     private var onPlayTapped: (() -> Void)?
     private var onMoreTapped: (() -> Void)?
@@ -350,34 +350,34 @@ private final class VideoFeedCell: UICollectionViewCell {
         coverImageView.isHidden = true
         tagLabel.text = nil
         captionLabel.text = nil
-        likeCountLabel.text = nil
+        reactionCountLabel.text = nil
         onPlayTapped = nil
         onMoreTapped = nil
     }
 
     func configure(
-        with post: PostRecord,
-        isLiked: Bool,
-        isOwnPost: Bool,
+        with entry: EntryRecord,
+        isReacted: Bool,
+        isOwnEntry: Bool,
         onPlayTapped: @escaping () -> Void,
         onMoreTapped: @escaping () -> Void
     ) {
         let coverImage: UIImage?
-        if let videoURL = LocalVideoStore.localVideoURL(from: post.imageName) {
+        if let videoURL = LocalVideoStore.localVideoURL(from: entry.imageName) {
             coverImage = VideoThumbnailGenerator.thumbnail(from: videoURL)
-        } else if let localImage = LocalImageStore.image(from: post.imageName) {
+        } else if let localImage = LocalImageStore.image(from: entry.imageName) {
             coverImage = localImage
         } else {
-            coverImage = UIImage(named: post.imageName)
+            coverImage = UIImage(named: entry.imageName)
         }
         coverImageView.image = coverImage
         coverImageView.isHidden = coverImage == nil
-        let theme = post.theme.trimmingCharacters(in: .whitespacesAndNewlines)
+        let theme = entry.theme.trimmingCharacters(in: .whitespacesAndNewlines)
         tagLabel.text = "# \(theme.isEmpty ? "Theme" : theme)"
-        captionLabel.text = post.content
-        likeCountLabel.text = "\(post.likeCount)"
-        likeIconImageView.image = UIImage(named: isLiked ? "like" : "like_un")?.withRenderingMode(.alwaysOriginal)
-        moreButton.isHidden = isOwnPost
+        captionLabel.text = entry.content
+        reactionCountLabel.text = "\(entry.reactionCount)"
+        reactionIconImageView.image = UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
+        moreButton.isHidden = isOwnEntry
         self.onPlayTapped = onPlayTapped
         self.onMoreTapped = onMoreTapped
     }
@@ -418,20 +418,20 @@ private final class VideoFeedCell: UICollectionViewCell {
         playButton.imageView?.contentMode = .scaleAspectFit
         playButton.addTarget(self, action: #selector(handlePlayTapped), for: .touchUpInside)
 
-        likeBadgeView.backgroundColor = UIColor.white.withAlphaComponent(0.96)
-        likeBadgeView.layer.cornerRadius = 16
-        likeBadgeView.layer.masksToBounds = true
+        reactionBadgeView.backgroundColor = UIColor.white.withAlphaComponent(0.96)
+        reactionBadgeView.layer.cornerRadius = 16
+        reactionBadgeView.layer.masksToBounds = true
 
-        configureLikeIcon()
+        configureReactionIcon()
 
-        likeContentStackView.axis = .horizontal
-        likeContentStackView.alignment = .center
-        likeContentStackView.spacing = 4
+        reactionContentStackView.axis = .horizontal
+        reactionContentStackView.alignment = .center
+        reactionContentStackView.spacing = 4
 
-        likeCountLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        likeCountLabel.textColor = .black
-        likeCountLabel.adjustsFontSizeToFitWidth = true
-        likeCountLabel.minimumScaleFactor = 0.75
+        reactionCountLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        reactionCountLabel.textColor = .black
+        reactionCountLabel.adjustsFontSizeToFitWidth = true
+        reactionCountLabel.minimumScaleFactor = 0.75
 
         captionLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         captionLabel.textColor = .white
@@ -443,10 +443,10 @@ private final class VideoFeedCell: UICollectionViewCell {
         coverView.addSubview(tagLabel)
         coverView.addSubview(moreButton)
         coverView.addSubview(playButton)
-        coverView.addSubview(likeBadgeView)
-        likeBadgeView.addSubview(likeContentStackView)
-        likeContentStackView.addArrangedSubview(likeIconImageView)
-        likeContentStackView.addArrangedSubview(likeCountLabel)
+        coverView.addSubview(reactionBadgeView)
+        reactionBadgeView.addSubview(reactionContentStackView)
+        reactionContentStackView.addArrangedSubview(reactionIconImageView)
+        reactionContentStackView.addArrangedSubview(reactionCountLabel)
         cardView.addSubview(captionLabel)
 
         cardView.snp.makeConstraints { make in
@@ -480,20 +480,20 @@ private final class VideoFeedCell: UICollectionViewCell {
             make.width.height.equalTo(44)
         }
 
-        likeBadgeView.snp.makeConstraints { make in
+        reactionBadgeView.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-12)
             make.bottom.equalToSuperview().offset(-14)
             make.width.equalTo(64)
             make.height.equalTo(32)
         }
 
-        likeContentStackView.snp.makeConstraints { make in
+        reactionContentStackView.snp.makeConstraints { make in
             make.center.equalToSuperview()
             make.leading.greaterThanOrEqualToSuperview().offset(6)
             make.trailing.lessThanOrEqualToSuperview().offset(-6)
         }
 
-        likeIconImageView.snp.makeConstraints { make in
+        reactionIconImageView.snp.makeConstraints { make in
             make.width.height.equalTo(20)
         }
 
@@ -504,15 +504,15 @@ private final class VideoFeedCell: UICollectionViewCell {
         }
     }
 
-    private func configureLikeIcon() {
-        if let image = UIImage(named: "like_un") {
-            likeIconImageView.image = image
+    private func configureReactionIcon() {
+        if let image = UIImage(named: "reaction_un") {
+            reactionIconImageView.image = image
         } else {
-            likeIconImageView.image = UIImage(systemName: "heart")
-            likeIconImageView.tintColor = UIColor(red: 1.0, green: 0.33, blue: 0.38, alpha: 1)
+            reactionIconImageView.image = UIImage(systemName: "heart")
+            reactionIconImageView.tintColor = UIColor(red: 1.0, green: 0.33, blue: 0.38, alpha: 1)
         }
 
-        likeIconImageView.contentMode = .scaleAspectFit
+        reactionIconImageView.contentMode = .scaleAspectFit
     }
 
     @objc private func handleMoreTapped() {

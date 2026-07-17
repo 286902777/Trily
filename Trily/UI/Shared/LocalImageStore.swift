@@ -1,8 +1,8 @@
 import UIKit
 
 enum LocalImageStore {
-    static let postImagePrefix = "image:"
-    static let postImagesPrefix = "images:"
+    static let entryImagePrefix = "image:"
+    static let entryImagesPrefix = "images:"
 
     static func saveSelectedImage(_ image: UIImage) throws -> String {
         let fileManager = FileManager.default
@@ -38,17 +38,17 @@ enum LocalImageStore {
         }
     }
 
-    static func postIdentifier(for imageFileNames: [String]) -> String {
+    static func entryIdentifier(for imageFileNames: [String]) -> String {
         guard imageFileNames.count > 1 else {
-            return postImagePrefix + (imageFileNames.first ?? "")
+            return entryImagePrefix + (imageFileNames.first ?? "")
         }
-        return postImagesPrefix + imageFileNames.joined(separator: "|")
+        return entryImagesPrefix + imageFileNames.joined(separator: "|")
     }
 
-    static func postImageIdentifiers(from imageName: String) -> [String] {
+    static func entryImageIdentifiers(from imageName: String) -> [String] {
         let fileNames = imageFileNames(from: imageName)
         guard !fileNames.isEmpty else { return [imageName] }
-        return fileNames.map { postImagePrefix + $0 }
+        return fileNames.map { entryImagePrefix + $0 }
     }
 
     static func localImageURL(from imageName: String) -> URL? {
@@ -57,13 +57,13 @@ enum LocalImageStore {
     }
 
     private static func imageFileNames(from imageName: String) -> [String] {
-        if imageName.hasPrefix(postImagesPrefix) {
-            return String(imageName.dropFirst(postImagesPrefix.count))
+        if imageName.hasPrefix(entryImagesPrefix) {
+            return String(imageName.dropFirst(entryImagesPrefix.count))
                 .split(separator: "|")
                 .map(String.init)
         }
-        guard imageName.hasPrefix(postImagePrefix) else { return [] }
-        let fileName = String(imageName.dropFirst(postImagePrefix.count))
+        guard imageName.hasPrefix(entryImagePrefix) else { return [] }
+        let fileName = String(imageName.dropFirst(entryImagePrefix.count))
         return fileName.isEmpty ? [] : [fileName]
     }
 

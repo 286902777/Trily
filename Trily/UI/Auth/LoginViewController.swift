@@ -12,7 +12,7 @@ final class LoginViewController: UIViewController {
     private let forgotButton = UIButton(type: .custom)
     private let signInButton = UIButton(type: .custom)
 
-    var onAuthenticated: ((UserRecord) -> Void)?
+    var onAuthenticated: ((MemberRecord) -> Void)?
     var onRegister: (() -> Void)?
     var onForgotPassword: (() -> Void)?
     var onBack: (() -> Void)?
@@ -188,11 +188,15 @@ final class LoginViewController: UIViewController {
     }
 
     @objc private func handleLogin() {
-        do {
-            let user = try authService.login(email: emailField.text ?? "", password: passwordField.text ?? "")
-            onAuthenticated?(user)
-        } catch {
-            showToast(title: "Sign in failed", message: message(for: error))
+        view.endEditing(true)
+        performLoadingOperation(note: "Signing in...") { [weak self] in
+            guard let self else { return }
+            do {
+                let member = try authService.login(email: emailField.text ?? "", password: passwordField.text ?? "")
+                onAuthenticated?(member)
+            } catch {
+                showToast(title: "Sign in failed", note: note(for: error))
+            }
         }
     }
 
@@ -200,7 +204,7 @@ final class LoginViewController: UIViewController {
         onForgotPassword?()
     }
 
-    private func message(for error: Error) -> String {
+    private func note(for error: Error) -> String {
         switch error as? AuthService.AuthError {
         case .invalidInput:
             return "Enter your email and password."

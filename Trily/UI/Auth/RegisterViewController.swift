@@ -13,7 +13,7 @@ final class RegisterViewController: UIViewController {
     private let confirmPasswordField = UITextField()
     private let signUpButton = UIButton(type: .custom)
 
-    var onRegistered: ((UserRecord) -> Void)?
+    var onRegistered: ((MemberRecord) -> Void)?
 
     init(authService: AuthService, onBack: @escaping () -> Void) {
         self.authService = authService
@@ -187,27 +187,31 @@ final class RegisterViewController: UIViewController {
         let confirmPassword = confirmPasswordField.text ?? ""
 
         guard !email.isEmpty else {
-            showToast(title: "Sign up failed", message: "Email cannot be empty.")
+            showToast(title: "Sign up failed", note: "Email cannot be empty.")
             return
         }
         guard password.count >= 6 else {
-            showToast(title: "Sign up failed", message: "Password must be at least 6 characters.")
+            showToast(title: "Sign up failed", note: "Password must be at least 6 characters.")
             return
         }
         guard password == confirmPassword else {
-            showToast(title: "Sign up failed", message: "The passwords do not match.")
+            showToast(title: "Sign up failed", note: "The passwords are different.")
             return
         }
 
-        do {
-            let user = try authService.register(email: email, password: password)
-            onRegistered?(user)
-        } catch {
-            showToast(title: "Sign up failed", message: message(for: error))
+        view.endEditing(true)
+        performLoadingOperation(note: "Creating account...") { [weak self] in
+            guard let self else { return }
+            do {
+                let member = try authService.register(email: email, password: password)
+                onRegistered?(member)
+            } catch {
+                showToast(title: "Sign up failed", note: note(for: error))
+            }
         }
     }
 
-    private func message(for error: Error) -> String {
+    private func note(for error: Error) -> String {
         switch error as? AuthService.AuthError {
         case .accountAlreadyExists:
             return "This account already exists. Please sign in."

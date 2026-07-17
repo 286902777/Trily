@@ -4,9 +4,9 @@ import UIKit
 
 @MainActor
 final class EditProfileViewController: UIViewController {
-    private let user: UserRecord
-    private let userRepository: UserRepository
-    private let onSaved: (UserRecord) -> Void
+    private let member: MemberRecord
+    private let memberRepository: MemberRepository
+    private let onSaved: (MemberRecord) -> Void
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
@@ -25,12 +25,12 @@ final class EditProfileViewController: UIViewController {
     private var selectedAvatarName: String?
 
     init(
-        user: UserRecord,
-        userRepository: UserRepository,
-        onSaved: @escaping (UserRecord) -> Void
+        member: MemberRecord,
+        memberRepository: MemberRepository,
+        onSaved: @escaping (MemberRecord) -> Void
     ) {
-        self.user = user
-        self.userRepository = userRepository
+        self.member = member
+        self.memberRepository = memberRepository
         self.onSaved = onSaved
         super.init(nibName: nil, bundle: nil)
     }
@@ -46,7 +46,7 @@ final class EditProfileViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
-        configureUser()
+        configureMember()
     }
 
     private func setupView() {
@@ -226,12 +226,12 @@ final class EditProfileViewController: UIViewController {
         )
     }
 
-    private func configureUser() {
-        nameField.text = user.displayName
-        bioTextView.text = user.bio
-        bioPlaceholderLabel.isHidden = !user.bio.isEmpty
-        avatarImageView.image = UIImage(named: user.avatarName)
-            ?? LocalImageStore.image(from: user.avatarName)
+    private func configureMember() {
+        nameField.text = member.displayName
+        bioTextView.text = member.bio
+        bioPlaceholderLabel.isHidden = !member.bio.isEmpty
+        avatarImageView.image = UIImage(named: member.avatarName)
+            ?? LocalImageStore.image(from: member.avatarName)
             ?? UIImage(named: "group_16")
         if avatarImageView.image?.isSymbolImage == true {
             avatarImageView.contentMode = .center
@@ -254,27 +254,27 @@ final class EditProfileViewController: UIViewController {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let bio = bioTextView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (2...20).contains(name.count) else {
-            showToast(title: "Unable to save", message: "Name must be 2 to 20 characters.")
+            showToast(title: "Unable to save", note: "Name must be 2 to 20 characters.")
             return
         }
         guard bio.count <= 150 else {
-            showToast(title: "Unable to save", message: "About me cannot exceed 150 characters.")
+            showToast(title: "Unable to save", note: "About me cannot exceed 150 characters.")
             return
         }
 
         do {
-            let updatedUser = try userRepository.updateProfile(
-                userID: user.id,
+            let updatedMember = try memberRepository.updateProfile(
+                memberID: member.id,
                 displayName: name,
                 bio: bio,
-                avatarName: selectedAvatarName ?? user.avatarName,
-                birthday: user.birthday,
-                location: user.location,
-                gender: user.gender
+                avatarName: selectedAvatarName ?? member.avatarName,
+                birthday: member.birthday,
+                location: member.location,
+                gender: member.gender
             )
-            onSaved(updatedUser)
+            onSaved(updatedMember)
         } catch {
-            showToast(title: "Unable to save", message: "Profile save failed. Please try again later.")
+            showToast(title: "Unable to save", note: "Profile save failed. Please try again later.")
         }
     }
 }
@@ -297,11 +297,11 @@ extension EditProfileViewController: PHPickerViewControllerDelegate {
                 guard let self else { return }
                 do {
                     let fileName = try LocalImageStore.saveSelectedImage(image)
-                    selectedAvatarName = LocalImageStore.postImagePrefix + fileName
+                    selectedAvatarName = LocalImageStore.entryImagePrefix + fileName
                     avatarImageView.contentMode = .scaleAspectFill
                     avatarImageView.image = image
                 } catch {
-                    showToast(title: "Unable to upload", message: "Please choose another image.")
+                    showToast(title: "Unable to upload", note: "Please choose another image.")
                 }
             }
         }

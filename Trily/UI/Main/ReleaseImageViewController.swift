@@ -22,8 +22,8 @@ final class ReleaseImageViewController: UIViewController {
     }
 
     private let session: AppSession
-    private let postRepository: PostRepository
-    private let onPostCreated: () -> Void
+    private let entryRepository: EntryRepository
+    private let onEntryCreated: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
@@ -50,12 +50,12 @@ final class ReleaseImageViewController: UIViewController {
 
     init(
         session: AppSession,
-        postRepository: PostRepository,
-        onPostCreated: @escaping () -> Void
+        entryRepository: EntryRepository,
+        onEntryCreated: @escaping () -> Void
     ) {
         self.session = session
-        self.postRepository = postRepository
-        self.onPostCreated = onPostCreated
+        self.entryRepository = entryRepository
+        self.onEntryCreated = onEntryCreated
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -323,7 +323,7 @@ final class ReleaseImageViewController: UIViewController {
 
     @objc private func selectImage() {
         guard selectedImages.count < imageLimit else {
-            showToast(title: "Upload", message: "You can upload up to three images.")
+            showToast(title: "Upload", note: "You can upload up to three images.")
             return
         }
 
@@ -340,36 +340,39 @@ final class ReleaseImageViewController: UIViewController {
     @objc private func releaseImage() {
         let content = textView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else {
-            showToast(title: "Release", message: "Please enter content.")
+            showToast(title: "Release", note: "Please enter content.")
             return
         }
 
         guard !selectedImages.isEmpty else {
-            showToast(title: "Release", message: "Please select at least one image.")
+            showToast(title: "Release", note: "Please select at least one image.")
             return
         }
 
-        guard let authorID = session.currentUser?.id else {
-            showToast(title: "Release", message: "Please log in first.")
+        guard let authorID = session.currentMember?.id else {
+            showToast(title: "Release", note: "Please log in first.")
             return
         }
 
-        do {
-            let imageFileNames = try selectedImages.map { image in
-                try LocalImageStore.saveSelectedImage(image)
+        performLoadingOperation(note: "Publishing...") { [weak self] in
+            guard let self else { return }
+            do {
+                let imageFileNames = try selectedImages.map { image in
+                    try LocalImageStore.saveSelectedImage(image)
+                }
+                let entry = try entryRepository.createDynamicEntry(
+                    authorID: authorID,
+                    theme: selectedTheme.title,
+                    content: content,
+                    imageFileNames: imageFileNames
+                )
+                NotificationCenter.default.post(name: .trilyEntryCreated, object: entry)
+                onEntryCreated()
+                navigationController?.popViewController(animated: true)
+                showToast(title: "Release", note: "Upload successful.")
+            } catch {
+                showToast(title: "Release", note: "Failed to save the image. Please try again.")
             }
-            let post = try postRepository.createDynamicPost(
-                authorID: authorID,
-                theme: selectedTheme.title,
-                content: content,
-                imageFileNames: imageFileNames
-            )
-            NotificationCenter.default.post(name: .trilyPostCreated, object: post)
-            onPostCreated()
-            navigationController?.popViewController(animated: true)
-            showToast(title: "Release", message: "Upload successful.")
-        } catch {
-            showToast(title: "Release", message: "Failed to save the image. Please try again.")
         }
     }
 
@@ -418,7 +421,7 @@ extension ReleaseImageViewController: PHPickerViewControllerDelegate {
 
         guard !results.isEmpty else { return }
 
-        showLoading(message: "Loading...")
+        showLoading(note: "Loading...")
         loadSelectedImages(from: results.map(\.itemProvider))
     }
 }

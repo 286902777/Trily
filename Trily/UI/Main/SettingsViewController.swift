@@ -5,7 +5,7 @@ import UIKit
 final class SettingsViewController: UIViewController {
     private enum SettingItem: CaseIterable {
         case privacyPolicy
-        case userAgreement
+        case memberAgreement
         case blacklist
         case wallet
         case editPersonalInformation
@@ -14,8 +14,8 @@ final class SettingsViewController: UIViewController {
             switch self {
             case .privacyPolicy:
                 return "Privacy Policy"
-            case .userAgreement:
-                return "User Agreement"
+            case .memberAgreement:
+                return "Member Agreement"
             case .blacklist:
                 return "Blacklist"
             case .wallet:
@@ -28,7 +28,7 @@ final class SettingsViewController: UIViewController {
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let session: AppSession
-    private let userRepository: UserRepository
+    private let memberRepository: MemberRepository
     private let onLogOut: () -> Void
     private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
@@ -36,9 +36,9 @@ final class SettingsViewController: UIViewController {
     private let deleteAccountButton = UIButton(type: .custom)
     private let logOutButton = UIButton(type: .custom)
 
-    init(session: AppSession, userRepository: UserRepository, onLogOut: @escaping () -> Void) {
+    init(session: AppSession, memberRepository: MemberRepository, onLogOut: @escaping () -> Void) {
         self.session = session
-        self.userRepository = userRepository
+        self.memberRepository = memberRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -225,16 +225,19 @@ final class SettingsViewController: UIViewController {
     }
 
     private func deleteAccount() {
-        guard let userID = session.currentUser?.id else {
-            showToast(title: "Delete account", message: "User information is unavailable.")
+        guard let memberID = session.currentMember?.id else {
+            showToast(title: "Delete account", note: "Member information is unavailable.")
             return
         }
 
-        do {
-            try userRepository.deleteUser(id: userID)
-            onLogOut()
-        } catch {
-            showToast(title: "Delete account", message: "Failed to delete the account. Please try again later.")
+        performLoadingOperation(note: "Deleting account...") { [weak self] in
+            guard let self else { return }
+            do {
+                try memberRepository.deleteMember(id: memberID)
+                onLogOut()
+            } catch {
+                showToast(title: "Delete account", note: "Failed to delete the account. Please try again later.")
+            }
         }
     }
 }
@@ -269,17 +272,17 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
                 title: item.title,
                 urlString: "https://sites.google.com/view/trily/private"
             )
-        case .userAgreement:
+        case .memberAgreement:
             openWebPage(
                 title: item.title,
-                urlString: "https://sites.google.com/view/trily/users"
+                urlString: "https://sites.google.com/view/trily/members"
             )
         case .wallet:
-            navigationController?.pushViewController(MyDiamondsViewController(session: session), animated: true)
+            navigationController?.pushViewController(MyCreditsViewController(session: session), animated: true)
         case .blacklist:
-            guard let currentUserID = session.currentUser?.id else { return }
+            guard let currentMemberID = session.currentMember?.id else { return }
             navigationController?.pushViewController(
-                BlacklistViewController(currentUserID: currentUserID, userRepository: userRepository),
+                BlacklistViewController(currentMemberID: currentMemberID, memberRepository: memberRepository),
                 animated: true
             )
         case .editPersonalInformation:
@@ -289,7 +292,7 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
 
     private func openWebPage(title: String, urlString: String) {
         guard let url = URL(string: urlString) else {
-            showToast(title: title, message: "Page address is unavailable.")
+            showToast(title: title, note: "Page address is unavailable.")
             return
         }
 
@@ -299,19 +302,19 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
     }
 
     private func openEditProfile() {
-        guard let user = session.currentUser else {
-            showToast(title: "Edit personal information", message: "User information is unavailable.")
+        guard let member = session.currentMember else {
+            showToast(title: "Edit personal information", note: "Member information is unavailable.")
             return
         }
 
         let controller = EditProfileViewController(
-            user: user,
-            userRepository: userRepository,
-            onSaved: { [weak self] updatedUser in
-                self?.session.currentUser = updatedUser
+            member: member,
+            memberRepository: memberRepository,
+            onSaved: { [weak self] updatedMember in
+                self?.session.currentMember = updatedMember
                 NotificationCenter.default.post(
-                    name: .trilyCurrentUserProfileChanged,
-                    object: updatedUser
+                    name: .trilyCurrentMemberProfileChanged,
+                    object: updatedMember
                 )
                 self?.navigationController?.popViewController(animated: true)
             }

@@ -137,232 +137,232 @@ final class SeedDataService {
         ]
     ]
 
-    private struct SeedUser {
+    private struct SeedMember {
         let row: [String: Any]
-        let user: UserRecord
+        let member: MemberRecord
     }
 
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
-    private let messageRepository: MessageRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
+    private let noteRepository: NoteRepository
     private let defaults: UserDefaults
 
     init(
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
-        messageRepository: MessageRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
+        noteRepository: NoteRepository,
         defaults: UserDefaults = .standard
     ) {
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
-        self.messageRepository = messageRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
+        self.noteRepository = noteRepository
         self.defaults = defaults
     }
 
     func seedAppDataIfNeeded() throws {
-        let seedUsers = try seedUsers(from: Self.seedRows)
-        if try !postRepository.hasPosts() {
-            try seedPosts(for: seedUsers)
+        let seedMembers = try seedMembers(from: Self.seedRows)
+        if try !entryRepository.hasEntries() {
+            try seedEntries(for: seedMembers)
         }
-        try seedVideoCommentsIfNeeded(for: seedUsers)
-        try seedImageCommentsIfNeeded(for: seedUsers)
+        try seedVideoRepliesIfNeeded(for: seedMembers)
+        try seedImageRepliesIfNeeded(for: seedMembers)
     }
 
-    func seedCurrentUserDataIfNeeded(currentUser: UserRecord) throws {
-        _ = currentUser
+    func seedCurrentMemberDataIfNeeded(currentMember: MemberRecord) throws {
+        _ = currentMember
     }
 
-    private func seedUsers(from rows: [[String: Any]]) throws -> [SeedUser] {
+    private func seedMembers(from rows: [[String: Any]]) throws -> [SeedMember] {
         try rows.compactMap { row in
             let displayName = string(in: row, forKey: "name")
             guard !displayName.isEmpty else { return nil }
 
-            let user = try userRepository.createSeedUser(
+            let member = try memberRepository.createSeedMember(
                 account: "seed-\(displayName.lowercased())@trily.local",
                 email: "\(displayName)@gmail.com",
                 displayName: displayName,
                 avatarName: assetName(from: string(in: row, forKey: "avatr")),
                 bio: string(in: row, forKey: "bio")
             )
-            return SeedUser(row: row, user: user)
+            return SeedMember(row: row, member: member)
         }
     }
 
-    private func seedPosts(for seedUsers: [SeedUser]) throws {
+    private func seedEntries(for seedMembers: [SeedMember]) throws {
         var sequence: TimeInterval = 0
-        for seedUser in seedUsers {
+        for seedMember in seedMembers {
             sequence += 1
-            try seedVideoPost(from: seedUser.row, userID: seedUser.user.id, sequence: sequence)
+            try seedVideoEntry(from: seedMember.row, memberID: seedMember.member.id, sequence: sequence)
 
-            for dynamic in dynamics(in: seedUser.row) {
+            for dynamic in dynamics(in: seedMember.row) {
                 sequence += 1
-                try seedImagePost(from: dynamic, userID: seedUser.user.id, sequence: sequence)
+                try seedImageEntry(from: dynamic, memberID: seedMember.member.id, sequence: sequence)
             }
         }
     }
 
-    private func seedVideoCommentsIfNeeded(for seedUsers: [SeedUser]) throws {
-        guard !seedUsers.isEmpty else { return }
+    private func seedVideoRepliesIfNeeded(for seedMembers: [SeedMember]) throws {
+        guard !seedMembers.isEmpty else { return }
 
-        for seedUser in seedUsers {
-            let videoComments = comments(in: seedUser.row)
-            guard !videoComments.isEmpty else { continue }
+        for seedMember in seedMembers {
+            let videoReplies = replies(in: seedMember.row)
+            guard !videoReplies.isEmpty else { continue }
 
-            let videoContent = string(in: seedUser.row, forKey: "des")
-            let videoPost = try postRepository.fetchPosts(authorID: seedUser.user.id).first {
+            let videoContent = string(in: seedMember.row, forKey: "des")
+            let videoEntry = try entryRepository.fetchEntries(authorID: seedMember.member.id).first {
                 $0.type == .video && $0.content == videoContent
             }
-            guard let videoPost, try commentRepository.commentCount(postID: videoPost.id) == 0 else {
+            guard let videoEntry, try replyRepository.replyCount(entryID: videoEntry.id) == 0 else {
                 continue
             }
 
-            try seedComments(
-                videoComments,
-                post: videoPost,
-                postAuthorID: seedUser.user.id,
-                seedUsers: seedUsers
+            try seedReplies(
+                videoReplies,
+                entry: videoEntry,
+                entryAuthorID: seedMember.member.id,
+                seedMembers: seedMembers
             )
         }
     }
 
-    private func seedImageCommentsIfNeeded(for seedUsers: [SeedUser]) throws {
-        guard !seedUsers.isEmpty else { return }
+    private func seedImageRepliesIfNeeded(for seedMembers: [SeedMember]) throws {
+        guard !seedMembers.isEmpty else { return }
 
-        for seedUser in seedUsers {
-            for dynamic in dynamics(in: seedUser.row) {
-                let dynamicComments = comments(in: dynamic)
+        for seedMember in seedMembers {
+            for dynamic in dynamics(in: seedMember.row) {
+                let dynamicReplies = replies(in: dynamic)
                 let content = string(in: dynamic, forKey: "des")
-                guard !dynamicComments.isEmpty, !content.isEmpty else { continue }
+                guard !dynamicReplies.isEmpty, !content.isEmpty else { continue }
 
-                let post = try postRepository.fetchPosts(authorID: seedUser.user.id).first {
+                let entry = try entryRepository.fetchEntries(authorID: seedMember.member.id).first {
                     $0.type == .dynamic && $0.content == content
                 }
-                guard let post, try commentRepository.commentCount(postID: post.id) == 0 else {
+                guard let entry, try replyRepository.replyCount(entryID: entry.id) == 0 else {
                     continue
                 }
 
-                try seedComments(
-                    dynamicComments,
-                    post: post,
-                    postAuthorID: seedUser.user.id,
-                    seedUsers: seedUsers
+                try seedReplies(
+                    dynamicReplies,
+                    entry: entry,
+                    entryAuthorID: seedMember.member.id,
+                    seedMembers: seedMembers
                 )
             }
         }
     }
 
-    private func seedComments(
-        _ comments: [String],
-        post: PostRecord,
-        postAuthorID: UUID,
-        seedUsers: [SeedUser]
+    private func seedReplies(
+        _ replies: [String],
+        entry: EntryRecord,
+        entryAuthorID: UUID,
+        seedMembers: [SeedMember]
     ) throws {
-        let commenters = seedUsers.map(\.user).filter { $0.id != postAuthorID }
-        guard !commenters.isEmpty else { return }
+        let replyers = seedMembers.map(\.member).filter { $0.id != entryAuthorID }
+        guard !replyers.isEmpty else { return }
 
-        for (index, comment) in comments.enumerated() {
-            guard let commenter = commenters.randomElement() else { continue }
-            try commentRepository.createComment(
-                postID: post.id,
-                authorID: commenter.id,
-                content: comment,
-                createdAt: post.createdAt.addingTimeInterval(TimeInterval((index + 1) * 120))
+        for (index, reply) in replies.enumerated() {
+            guard let replyer = replyers.randomElement() else { continue }
+            try replyRepository.createReply(
+                entryID: entry.id,
+                authorID: replyer.id,
+                content: reply,
+                createdAt: entry.createdAt.addingTimeInterval(TimeInterval((index + 1) * 120))
             )
         }
     }
 
-    private func seedRelations(for seedUsers: [SeedUser], currentUser: UserRecord) throws {
-        guard !seedUsers.isEmpty else { return }
+    private func seedRelations(for seedMembers: [SeedMember], currentMember: MemberRecord) throws {
+        guard !seedMembers.isEmpty else { return }
 
-        for (index, seedUser) in seedUsers.enumerated() {
-            let nextUser = seedUsers[(index + 1) % seedUsers.count].user
-            let secondNextUser = seedUsers[(index + 2) % seedUsers.count].user
-            try userRepository.createRelation(from: seedUser.user.id, to: nextUser.id, type: .follow)
-            try userRepository.createRelation(from: seedUser.user.id, to: secondNextUser.id, type: .follow)
-            try userRepository.createRelation(from: currentUser.id, to: seedUser.user.id, type: .follow)
+        for (index, seedMember) in seedMembers.enumerated() {
+            let nextMember = seedMembers[(index + 1) % seedMembers.count].member
+            let secondNextMember = seedMembers[(index + 2) % seedMembers.count].member
+            try memberRepository.createRelation(from: seedMember.member.id, to: nextMember.id, type: .connect)
+            try memberRepository.createRelation(from: seedMember.member.id, to: secondNextMember.id, type: .connect)
+            try memberRepository.createRelation(from: currentMember.id, to: seedMember.member.id, type: .connect)
         }
 
-        if seedUsers.count > 2 {
-            try userRepository.createRelation(from: currentUser.id, to: seedUsers[2].user.id, type: .block)
+        if seedMembers.count > 2 {
+            try memberRepository.createRelation(from: currentMember.id, to: seedMembers[2].member.id, type: .block)
         }
     }
 
-    private func seedMessagesWithMaya(for currentUser: UserRecord, seedUsers: [SeedUser]) throws {
-        let maya = seedUsers.first { $0.user.displayName == "Maya" }
-        let partner = maya?.user.id == currentUser.id
-            ? seedUsers.first { $0.user.id != currentUser.id }?.user
-            : maya?.user
+    private func seedNotesWithMaya(for currentMember: MemberRecord, seedMembers: [SeedMember]) throws {
+        let maya = seedMembers.first { $0.member.displayName == "Maya" }
+        let partner = maya?.member.id == currentMember.id
+            ? seedMembers.first { $0.member.id != currentMember.id }?.member
+            : maya?.member
         guard let partner else { return }
 
         let baseDate = seedDate(sequence: 80)
-        let messages = [
-            MessageRepository.SeedMessage(
+        let notes = [
+            NoteRepository.SeedNote(
                 senderID: partner.id,
-                receiverID: currentUser.id,
-                text: "Hi! I saw your travel post and wanted to say hello.",
+                receiverID: currentMember.id,
+                text: "Hi! I saw your travel entry and wanted to say hello.",
                 isRead: false,
                 createdAt: baseDate
             ),
-            MessageRepository.SeedMessage(
-                senderID: currentUser.id,
+            NoteRepository.SeedNote(
+                senderID: currentMember.id,
                 receiverID: partner.id,
-                text: "Thanks, \(partner.displayName). I'm glad you liked it.",
+                text: "Thanks, \(partner.displayName). I'm glad you reacted it.",
                 isRead: true,
                 createdAt: baseDate.addingTimeInterval(90)
             ),
-            MessageRepository.SeedMessage(
+            NoteRepository.SeedNote(
                 senderID: partner.id,
-                receiverID: currentUser.id,
+                receiverID: currentMember.id,
                 text: "Your video is really wonderful.",
                 isRead: false,
                 createdAt: baseDate.addingTimeInterval(180)
             ),
-            MessageRepository.SeedMessage(
+            NoteRepository.SeedNote(
                 senderID: partner.id,
-                receiverID: currentUser.id,
+                receiverID: currentMember.id,
                 text: "Let's share more travel stories soon.",
                 isRead: false,
                 createdAt: baseDate.addingTimeInterval(270)
             )
         ]
-        try messageRepository.createSeedThread(
-            participantAID: currentUser.id,
+        try noteRepository.createSeedThread(
+            participantAID: currentMember.id,
             participantBID: partner.id,
-            messages: messages
+            notes: notes
         )
     }
 
-    private func seedVideoPost(from row: [String: Any], userID: UUID, sequence: TimeInterval) throws {
+    private func seedVideoEntry(from row: [String: Any], memberID: UUID, sequence: TimeInterval) throws {
         let videoFileName = string(in: row, forKey: "video")
         let content = string(in: row, forKey: "des")
         guard !videoFileName.isEmpty, !content.isEmpty else { return }
 
-        _ = try postRepository.createSeedPost(
-            authorID: userID,
+        _ = try entryRepository.createSeedEntry(
+            authorID: memberID,
             theme: string(in: row, forKey: "theme"),
             content: content,
-            imageName: LocalVideoStore.postImagePrefix + videoFileName,
-            likeCount: Int64.random(in: 50...500),
-            commentCount: 0,
+            imageName: LocalVideoStore.entryImagePrefix + videoFileName,
+            reactionCount: Int64.random(in: 50...500),
+            replyCount: 0,
             createdAt: seedDate(sequence: sequence)
         )
     }
 
-    private func seedImagePost(from dynamic: [String: Any], userID: UUID, sequence: TimeInterval) throws {
+    private func seedImageEntry(from dynamic: [String: Any], memberID: UUID, sequence: TimeInterval) throws {
         let imageName = assetName(from: string(in: dynamic, forKey: "image"))
         let content = string(in: dynamic, forKey: "des")
         guard !imageName.isEmpty, !content.isEmpty else { return }
 
-        _ = try postRepository.createSeedPost(
-            authorID: userID,
+        _ = try entryRepository.createSeedEntry(
+            authorID: memberID,
             theme: string(in: dynamic, forKey: "theme"),
             content: content,
             imageName: imageName,
-            likeCount: 124,
-            commentCount: 0,
+            reactionCount: 124,
+            replyCount: 0,
             createdAt: seedDate(sequence: sequence)
         )
     }
@@ -375,7 +375,7 @@ final class SeedDataService {
         (row[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
-    private func comments(in row: [String: Any]) -> [String] {
+    private func replies(in row: [String: Any]) -> [String] {
         (row["commend"] as? [String])?.filter { !$0.isEmpty } ?? []
     }
 

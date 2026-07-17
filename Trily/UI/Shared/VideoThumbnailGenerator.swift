@@ -4,45 +4,40 @@ import UIKit
 enum VideoThumbnailGenerator {
     static func thumbnail(from url: URL, maximumDimension: CGFloat = 1920) -> UIImage? {
         let asset = AVAsset(url: url)
+        let generator = configuredGenerator(for: asset, limit: maximumDimension)
+        guard let frame = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+        return UIImage(cgImage: frame)
+    }
+
+    private static func configuredGenerator(for asset: AVAsset, limit: CGFloat) -> AVAssetImageGenerator {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
-        generator.maximumSize = maximumSize(for: asset, maximumDimension: maximumDimension)
-
-        do {
-            let imageRef = try generator.copyCGImage(
-                at: .zero,
-                actualTime: nil
-            )
-            return UIImage(cgImage: imageRef, scale: UIScreen.main.scale, orientation: .up)
-        } catch {
-            return nil
-        }
+        generator.maximumSize = outputSize(for: asset, limit: limit)
+        return generator
     }
 
-    private static func maximumSize(for asset: AVAsset, maximumDimension: CGFloat) -> CGSize {
-        guard let track = asset.tracks(withMediaType: .video).first else {
-            return CGSize(width: maximumDimension, height: maximumDimension)
-        }
+    private static func outputSize(for asset: AVAsset, limit: CGFloat) -> CGSize {
+        guard let track = asset.tracks(withMediaType: .video).first else { return square(limit) }
+        let orientedSize = track.naturalSize.applying(track.preferredTransform)
+        let source = CGSize(width: abs(orientedSize.width), height: abs(orientedSize.height))
+        guard source.width > 0, source.height > 0 else { return square(limit) }
 
-        let transformedSize = track.naturalSize.applying(track.preferredTransform)
-        let width = abs(transformedSize.width)
-        let height = abs(transformedSize.height)
-        guard width > 0, height > 0 else {
-            return CGSize(width: maximumDimension, height: maximumDimension)
-        }
+        let ratio = min(1, limit / max(source.width, source.height))
+        return CGSize(width: source.width * ratio, height: source.height * ratio)
+    }
 
-        let scale = min(maximumDimension / max(width, height), 1)
-        return CGSize(width: width * scale, height: height * scale)
+    private static func square(_ side: CGFloat) -> CGSize {
+        CGSize(width: side, height: side)
     }
 }
 
 enum LocalVideoStore {
-    static let postImagePrefix = "video:"
+    static let entryImagePrefix = "video:"
 
     static func isVideoIdentifier(_ imageName: String) -> Bool {
-        imageName.hasPrefix(postImagePrefix)
+        imageName.hasPrefix(entryImagePrefix)
     }
 
     static func saveSelectedVideo(from sourceURL: URL) throws -> URL {
@@ -69,8 +64,8 @@ enum LocalVideoStore {
     }
 
     static func localVideoURL(from imageName: String) -> URL? {
-        guard imageName.hasPrefix(postImagePrefix) else { return nil }
-        let fileName = String(imageName.dropFirst(postImagePrefix.count))
+        guard imageName.hasPrefix(entryImagePrefix) else { return nil }
+        let fileName = String(imageName.dropFirst(entryImagePrefix.count))
         guard !fileName.isEmpty else {
             return nil
         }

@@ -2,21 +2,21 @@ import SnapKit
 import UIKit
 
 private struct ProfileWorkItem {
-    let postID: UUID
-    let type: PostType
+    let entryID: UUID
+    let type: EntryType
     let title: String
     let imageName: String
     let theme: String
-    let likeCount: Int64
-    let isLiked: Bool
+    let reactionCount: Int64
+    let isReacted: Bool
 }
 
 @MainActor
 final class ProfileViewController: UIViewController, UICollectionViewDataSource {
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
@@ -27,29 +27,29 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     private let nameLabel = UILabel()
     private let bioLabel = UILabel()
     private let fansLabel = UILabel()
-    private let followLabel = UILabel()
+    private let connectLabel = UILabel()
     private let worksHeaderView = UIStackView()
     private lazy var collectionView = UICollectionView(
         frame: .zero,
         collectionViewLayout: Self.makeWorksLayout()
     )
     private let emptyView = TEmptyView()
-    private var postLikeObserver: NSObjectProtocol?
+    private var entryReactionObserver: NSObjectProtocol?
     private var profileChangedObserver: NSObjectProtocol?
 
     private var works: [ProfileWorkItem] = []
 
     init(
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -63,7 +63,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         loadWorks()
         setupView()
         configureProfile()
-        setupPostLikeObserver()
+        setupEntryReactionObserver()
         setupProfileChangedObserver()
     }
 
@@ -81,8 +81,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     deinit {
-        if let postLikeObserver {
-            NotificationCenter.default.removeObserver(postLikeObserver)
+        if let entryReactionObserver {
+            NotificationCenter.default.removeObserver(entryReactionObserver)
         }
         if let profileChangedObserver {
             NotificationCenter.default.removeObserver(profileChangedObserver)
@@ -167,16 +167,16 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         fansLabel.isUserInteractionEnabled = true
         fansLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openFans)))
 
-        followLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        followLabel.textColor = .white.withAlphaComponent(0.86)
-        followLabel.isUserInteractionEnabled = true
-        followLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openFollow)))
+        connectLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        connectLabel.textColor = .white.withAlphaComponent(0.86)
+        connectLabel.isUserInteractionEnabled = true
+        connectLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openConnect)))
 
         view.addSubview(avatarImageView)
         view.addSubview(nameLabel)
         view.addSubview(bioLabel)
         view.addSubview(fansLabel)
-        view.addSubview(followLabel)
+        view.addSubview(connectLabel)
 
         avatarImageView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
@@ -201,7 +201,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
             make.top.equalTo(avatarImageView.snp.bottom).offset(32)
         }
 
-        followLabel.snp.makeConstraints { make in
+        connectLabel.snp.makeConstraints { make in
             make.leading.equalTo(fansLabel.snp.trailing).offset(17)
             make.centerY.equalTo(fansLabel)
         }
@@ -229,7 +229,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         worksHeaderView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(28)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-28)
-            make.top.equalTo(followLabel.snp.bottom).offset(32)
+            make.top.equalTo(connectLabel.snp.bottom).offset(32)
             make.height.equalTo(28)
         }
     }
@@ -268,28 +268,28 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     private func loadWorks() {
-        guard let userID = session.currentUser?.id else {
+        guard let memberID = session.currentMember?.id else {
             works = []
             return
         }
 
-        let posts = (try? postRepository.fetchPosts(authorID: userID)) ?? []
-        works = posts.map {
+        let entries = (try? entryRepository.fetchEntries(authorID: memberID)) ?? []
+        works = entries.map {
             ProfileWorkItem(
-                postID: $0.id,
+                entryID: $0.id,
                 type: $0.type,
                 title: $0.content,
                 imageName: $0.imageName,
                 theme: $0.theme,
-                likeCount: $0.likeCount,
-                isLiked: (try? postRepository.isPostLiked(postID: $0.id, userID: userID)) ?? false
+                reactionCount: $0.reactionCount,
+                isReacted: (try? entryRepository.isEntryReacted(entryID: $0.id, memberID: memberID)) ?? false
             )
         }
     }
 
-    private func setupPostLikeObserver() {
-        postLikeObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostLikeChanged,
+    private func setupEntryReactionObserver() {
+        entryReactionObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryReactionChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -302,7 +302,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
 
     private func setupProfileChangedObserver() {
         profileChangedObserver = NotificationCenter.default.addObserver(
-            forName: .trilyCurrentUserProfileChanged,
+            forName: .trilyCurrentMemberProfileChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -316,31 +316,31 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         }
     }
 
-    private func openPost(_ item: ProfileWorkItem) {
-        guard let post = try? postRepository.fetchPost(id: item.postID) else { return }
+    private func openEntry(_ item: ProfileWorkItem) {
+        guard let entry = try? entryRepository.fetchEntry(id: item.entryID) else { return }
 
         let controller: UIViewController
-        switch post.type {
+        switch entry.type {
         case .video:
             controller = VideoPlaybackViewController(
-                postID: post.id,
-                videoURL: LocalVideoStore.localVideoURL(from: post.imageName),
-                fallbackImageName: post.imageName,
-                caption: post.content,
-                authorID: post.authorID,
+                entryID: entry.id,
+                videoURL: LocalVideoStore.localVideoURL(from: entry.imageName),
+                fallbackImageName: entry.imageName,
+                caption: entry.content,
+                authorID: entry.authorID,
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository,
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository,
                 onLogOut: onLogOut
             )
         case .dynamic:
             controller = DynamicDetailViewController(
-                postID: post.id,
+                entryID: entry.id,
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository
             )
         }
         controller.hidesBottomBarWhenPushed = true
@@ -348,9 +348,9 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     private func configureProfile() {
-        let user = session.currentUser
-        let displayName = user?.displayName.isEmpty == false ? user?.displayName ?? "" : "Zach Estes"
-        let bio = user?.bio.isEmpty == false ? user?.bio ?? "" : "The wind is coming from a distant\nplace. It wouldn't hurt to take a\nlook."
+        let member = session.currentMember
+        let displayName = member?.displayName.isEmpty == false ? member?.displayName ?? "" : "Zach Estes"
+        let bio = member?.bio.isEmpty == false ? member?.bio ?? "" : "The wind is coming from a distant\nplace. It wouldn't hurt to take a\nlook."
         let stats = displayStats()
 
         headerImageView.image = profileAvatarImage()
@@ -359,11 +359,11 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         nameLabel.text = displayName
         bioLabel.text = bio
         fansLabel.attributedText = statText(title: "Fans", value: stats.fans)
-        followLabel.attributedText = statText(title: "Follow", value: stats.follow)
+        connectLabel.attributedText = statText(title: "Connect", value: stats.connect)
     }
 
     private func profileAvatarImage() -> UIImage? {
-        guard let avatarName = session.currentUser?.avatarName else {
+        guard let avatarName = session.currentMember?.avatarName else {
             return UIImage(named: "home_avatar")
         }
         return UIImage(named: avatarName)
@@ -371,11 +371,11 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
             ?? UIImage(named: "home_avatar")
     }
 
-    private func displayStats() -> (fans: Int, follow: Int) {
-        guard let user = session.currentUser, let stats = try? userRepository.profileStats(for: user.id) else {
+    private func displayStats() -> (fans: Int, connect: Int) {
+        guard let member = session.currentMember, let stats = try? memberRepository.profileStats(for: member.id) else {
             return (0, 0)
         }
-        return (stats.followerCount, stats.followingCount)
+        return (stats.connectorCount, stats.connectedCount)
     }
 
     private func dottedLine() -> UILabel {
@@ -411,7 +411,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     @objc private func openSettings() {
         let controller = SettingsViewController(
             session: session,
-            userRepository: userRepository,
+            memberRepository: memberRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -419,17 +419,17 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     @objc private func openWallet() {
-        let controller = MyDiamondsViewController(session: session)
+        let controller = MyCreditsViewController(session: session)
         controller.hidesBottomBarWhenPushed = true
         self.navigationController?.pushViewController(controller, animated: true)
     }
 
-    @objc private func openFollow() {
-        let controller = FollowViewController(
+    @objc private func openConnect() {
+        let controller = ConnectViewController(
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -439,9 +439,9 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     @objc private func openFans() {
         let controller = FansViewController(
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -481,7 +481,7 @@ extension ProfileViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard works.indices.contains(indexPath.item) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        openPost(works[indexPath.item])
+        openEntry(works[indexPath.item])
     }
 }
 
@@ -494,10 +494,10 @@ private final class ProfileWorkCell: UICollectionViewCell {
     private let themeContainerView = UIView()
     private let themeLabel = UILabel()
     private let playButton = UIImageView()
-    private let likeBadgeView = UIView()
-    private let likeContentStackView = UIStackView()
-    private let likeIconView = UIImageView(image: UIImage(named: "like_un"))
-    private let likeCountLabel = UILabel()
+    private let reactionBadgeView = UIView()
+    private let reactionContentStackView = UIStackView()
+    private let reactionIconView = UIImageView(image: UIImage(named: "reaction_un"))
+    private let reactionCountLabel = UILabel()
     private let descriptionLabel = UILabel()
 
     override init(frame: CGRect) {
@@ -529,8 +529,8 @@ private final class ProfileWorkCell: UICollectionViewCell {
         themeContainerView.isHidden = false
         playButton.isHidden = item.type != .video
         playButton.tintColor = UIColor(red: 0.91, green: 0.94, blue: 0.42, alpha: 1)
-        likeCountLabel.text = "\(item.likeCount)"
-        likeIconView.image = UIImage(named: item.isLiked ? "like" : "like_un")?.withRenderingMode(.alwaysOriginal)
+        reactionCountLabel.text = "\(item.reactionCount)"
+        reactionIconView.image = UIImage(named: item.isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
         descriptionLabel.text = item.title
     }
 
@@ -569,20 +569,20 @@ private final class ProfileWorkCell: UICollectionViewCell {
         playButton.contentMode = .center
         playButton.isHidden = true
 
-        likeBadgeView.backgroundColor = .white
-        likeBadgeView.layer.cornerRadius = 13
-        likeBadgeView.layer.masksToBounds = true
+        reactionBadgeView.backgroundColor = .white
+        reactionBadgeView.layer.cornerRadius = 13
+        reactionBadgeView.layer.masksToBounds = true
 
-        likeIconView.contentMode = .scaleAspectFit
+        reactionIconView.contentMode = .scaleAspectFit
 
-        likeContentStackView.axis = .horizontal
-        likeContentStackView.alignment = .center
-        likeContentStackView.spacing = 4
+        reactionContentStackView.axis = .horizontal
+        reactionContentStackView.alignment = .center
+        reactionContentStackView.spacing = 4
 
-        likeCountLabel.text = "124"
-        likeCountLabel.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
-        likeCountLabel.textColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1)
-        likeCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        reactionCountLabel.text = "124"
+        reactionCountLabel.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
+        reactionCountLabel.textColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1)
+        reactionCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         descriptionLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         descriptionLabel.textColor = .white
@@ -593,10 +593,10 @@ private final class ProfileWorkCell: UICollectionViewCell {
         cardView.addSubview(themeContainerView)
         themeContainerView.addSubview(themeLabel)
         cardView.addSubview(playButton)
-        cardView.addSubview(likeBadgeView)
-        likeBadgeView.addSubview(likeContentStackView)
-        likeContentStackView.addArrangedSubview(likeIconView)
-        likeContentStackView.addArrangedSubview(likeCountLabel)
+        cardView.addSubview(reactionBadgeView)
+        reactionBadgeView.addSubview(reactionContentStackView)
+        reactionContentStackView.addArrangedSubview(reactionIconView)
+        reactionContentStackView.addArrangedSubview(reactionCountLabel)
         cardView.addSubview(descriptionLabel)
 
         cardView.snp.makeConstraints { make in
@@ -624,20 +624,20 @@ private final class ProfileWorkCell: UICollectionViewCell {
             make.width.height.equalTo(36)
         }
 
-        likeBadgeView.snp.makeConstraints { make in
+        reactionBadgeView.snp.makeConstraints { make in
             make.trailing.equalTo(imageView).offset(-9)
             make.bottom.equalTo(imageView).offset(-16)
             make.width.greaterThanOrEqualTo(55)
             make.height.equalTo(26)
         }
 
-        likeContentStackView.snp.makeConstraints { make in
+        reactionContentStackView.snp.makeConstraints { make in
             make.center.equalToSuperview()
             make.leading.greaterThanOrEqualToSuperview().offset(7)
             make.trailing.lessThanOrEqualToSuperview().offset(-7)
         }
 
-        likeIconView.snp.makeConstraints { make in
+        reactionIconView.snp.makeConstraints { make in
             make.width.height.equalTo(16)
         }
 

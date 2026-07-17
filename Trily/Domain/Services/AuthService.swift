@@ -2,13 +2,13 @@ import CoreData
 import Foundation
 
 final class AuthService {
-    private let userRepository: UserRepository
+    private let memberRepository: MemberRepository
 
-    init(userRepository: UserRepository) {
-        self.userRepository = userRepository
+    init(memberRepository: MemberRepository) {
+        self.memberRepository = memberRepository
     }
 
-    func register(email: String, password: String) throws -> UserRecord {
+    func register(email: String, password: String) throws -> MemberRecord {
         let normalizedEmail = normalizeEmail(email)
         guard isValidEmail(normalizedEmail) else {
             throw AuthError.invalidEmail
@@ -16,18 +16,18 @@ final class AuthService {
         guard password.count >= 6 else {
             throw AuthError.passwordTooShort
         }
-        if try userRepository.user(email: normalizedEmail) != nil {
+        if try memberRepository.member(email: normalizedEmail) != nil {
             throw AuthError.accountAlreadyExists
         }
-        return try userRepository.createUser(
+        return try memberRepository.createMember(
             account: normalizedEmail,
             passwordHash: hash(password),
-            displayName: "New User",
+            displayName: "New Member",
             isGuest: false
         )
     }
 
-    func login(email: String, password: String) throws -> UserRecord {
+    func login(email: String, password: String) throws -> MemberRecord {
         let normalizedEmail = normalizeEmail(email)
         guard !password.isEmpty else {
             throw AuthError.invalidInput
@@ -35,13 +35,13 @@ final class AuthService {
         guard isValidEmail(normalizedEmail) else {
             throw AuthError.invalidEmail
         }
-        guard let object = try userRepository.user(email: normalizedEmail) else {
+        guard let object = try memberRepository.member(email: normalizedEmail) else {
             throw AuthError.accountNotFound
         }
         guard object.value(forKey: "passwordHash") as? String == hash(password) else {
             throw AuthError.wrongPassword
         }
-        return userRepository.record(from: object)
+        return memberRepository.record(from: object)
     }
 
     func resetPassword(email: String, newPassword: String) throws {
@@ -52,14 +52,14 @@ final class AuthService {
         guard newPassword.count >= 6 else {
             throw AuthError.passwordTooShort
         }
-        guard try userRepository.user(email: normalizedEmail) != nil else {
+        guard try memberRepository.member(email: normalizedEmail) != nil else {
             throw AuthError.accountNotFound
         }
-        try userRepository.updatePassword(email: normalizedEmail, passwordHash: hash(newPassword))
+        try memberRepository.updatePassword(email: normalizedEmail, passwordHash: hash(newPassword))
     }
 
-    func continueAsGuest() throws -> UserRecord {
-        try userRepository.createUser(
+    func continueAsGuest() throws -> MemberRecord {
+        try memberRepository.createMember(
             account: "guest-\(UUID().uuidString)",
             passwordHash: "",
             displayName: "Guest",

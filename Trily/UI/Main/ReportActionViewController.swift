@@ -3,9 +3,9 @@ import UIKit
 
 @MainActor
 final class ReportActionViewController: UIViewController {
-    private let currentUserID: UUID?
-    private let targetUserID: UUID?
-    private let userRepository: UserRepository?
+    private let currentMemberID: UUID?
+    private let targetMemberID: UUID?
+    private let memberRepository: MemberRepository?
     private let onShielded: () -> Void
     private let dimmingView = UIView()
     private let backgroundImageView = UIImageView(image: UIImage(named: "re_bg"))
@@ -18,14 +18,14 @@ final class ReportActionViewController: UIViewController {
     private let cancelButton = UIButton(type: .custom)
 
     init(
-        currentUserID: UUID? = nil,
-        targetUserID: UUID? = nil,
-        userRepository: UserRepository? = nil,
+        currentMemberID: UUID? = nil,
+        targetMemberID: UUID? = nil,
+        memberRepository: MemberRepository? = nil,
         onShielded: @escaping () -> Void = {}
     ) {
-        self.currentUserID = currentUserID
-        self.targetUserID = targetUserID
-        self.userRepository = userRepository
+        self.currentMemberID = currentMemberID
+        self.targetMemberID = targetMemberID
+        self.memberRepository = memberRepository
         self.onShielded = onShielded
         super.init(nibName: nil, bundle: nil)
     }
@@ -53,8 +53,6 @@ final class ReportActionViewController: UIViewController {
 
     private func setupDimmingView() {
         dimmingView.backgroundColor = UIColor(red: 0.05, green: 0.02, blue: 0.06, alpha: 0.78)
-        dimmingView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dismissSelf)))
-
         view.addSubview(dimmingView)
         dimmingView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
@@ -124,8 +122,8 @@ final class ReportActionViewController: UIViewController {
         configureActionButton(shieldButton, title: "Shield", isPrimary: false)
         configureActionButton(cancelButton, title: "Cancel", isPrimary: true)
 
-        reportButton.addTarget(self, action: #selector(reportUser), for: .touchUpInside)
-        shieldButton.addTarget(self, action: #selector(shieldUser), for: .touchUpInside)
+        reportButton.addTarget(self, action: #selector(reportMember), for: .touchUpInside)
+        shieldButton.addTarget(self, action: #selector(shieldMember), for: .touchUpInside)
         cancelButton.addTarget(self, action: #selector(dismissSelf), for: .touchUpInside)
 
         let stackView = UIStackView(arrangedSubviews: [reportButton, shieldButton, cancelButton])
@@ -160,7 +158,7 @@ final class ReportActionViewController: UIViewController {
         button.layer.shadowRadius = 7
     }
 
-    @objc private func reportUser() {
+    @objc private func reportMember() {
         guard let presentingViewController else { return }
 
         dismiss(animated: true) {
@@ -178,25 +176,28 @@ final class ReportActionViewController: UIViewController {
         }
     }
 
-    @objc private func shieldUser() {
-        guard let currentUserID, let targetUserID, let userRepository,
-              currentUserID != targetUserID else {
-            showToast(title: "Shield", message: "Unable to add this user to the blacklist.")
+    @objc private func shieldMember() {
+        guard let currentMemberID, let targetMemberID, let memberRepository,
+              currentMemberID != targetMemberID else {
+            showToast(title: "Shield", note: "Unable to add this member to the blacklist.")
             return
         }
 
-        do {
-            try userRepository.blockUser(currentUserID: currentUserID, targetUserID: targetUserID)
-            NotificationCenter.default.post(
-                name: .trilyBlockListChanged,
-                object: targetUserID,
-                userInfo: ["currentUserID": currentUserID]
-            )
-            dismiss(animated: true) { [onShielded] in
-                onShielded()
+        performLoadingOperation(note: "Adding to blacklist...") { [weak self] in
+            guard let self else { return }
+            do {
+                try memberRepository.blockMember(currentMemberID: currentMemberID, targetMemberID: targetMemberID)
+                NotificationCenter.default.post(
+                    name: .trilyRestrictionListChanged,
+                    object: targetMemberID,
+                    userInfo: ["currentMemberID": currentMemberID]
+                )
+                dismiss(animated: true) { [onShielded] in
+                    onShielded()
+                }
+            } catch {
+                showToast(title: "Shield", note: "Unable to update the blacklist right now.")
             }
-        } catch {
-            showToast(title: "Shield", message: "Unable to update the blacklist right now.")
         }
     }
 

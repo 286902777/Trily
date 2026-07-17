@@ -23,7 +23,7 @@ final class StoreKitPurchaseManager: NSObject {
             return
         }
         guard SKPaymentQueue.canMakePayments() else {
-            completion(.failure(StoreKitPurchaseError.paymentsDisabled))
+            completion(.failure(StoreKitPurchaseError.transactionsDisabled))
             return
         }
 
@@ -46,44 +46,53 @@ final class StoreKitPurchaseManager: NSObject {
 }
 
 extension StoreKitPurchaseManager: SKProductsRequestDelegate {
-    func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
-        guard let requestedProductID,
-              let product = response.products.first(where: { $0.productIdentifier == requestedProductID }) else {
-            finish(with: .failure(StoreKitPurchaseError.productUnavailable))
-            return
+    nonisolated func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
+        let products = response.products
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let requestedProductID,
+                  let product = products.first(where: { $0.productIdentifier == requestedProductID }) else {
+                finish(with: .failure(StoreKitPurchaseError.productUnavailable))
+                return
+            }
+            SKPaymentQueue.default().add(SKPayment(product: product))
         }
-        SKPaymentQueue.default().add(SKPayment(product: product))
     }
 
-    func request(_ request: SKRequest, didFailWithError error: Error) {
-        finish(with: .failure(error))
+    nonisolated func request(_ request: SKRequest, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.finish(with: .failure(error))
+        }
     }
 }
 
 extension StoreKitPurchaseManager: SKPaymentTransactionObserver {
-    func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
-        for transaction in transactions {
-            guard transaction.payment.productIdentifier == requestedProductID else { continue }
+    nonisolated func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            for transaction in transactions {
+                guard transaction.payment.productIdentifier == requestedProductID else { continue }
 
-            switch transaction.transactionState {
-            case .purchased:
-                let productID = transaction.payment.productIdentifier
-                queue.finishTransaction(transaction)
-                finish(with: .success(productID))
-            case .failed:
-                let error = transaction.error
-                queue.finishTransaction(transaction)
-                if (error as? SKError)?.code == .paymentCancelled {
-                    finish(with: .failure(StoreKitPurchaseError.cancelled))
-                } else {
-                    finish(with: .failure(error ?? StoreKitPurchaseError.transactionFailed))
+                switch transaction.transactionState {
+                case .purchased:
+                    let productID = transaction.payment.productIdentifier
+                    queue.finishTransaction(transaction)
+                    finish(with: .success(productID))
+                case .failed:
+                    let error = transaction.error
+                    queue.finishTransaction(transaction)
+                    if (error as? SKError)?.code == .paymentCancelled {
+                        finish(with: .failure(StoreKitPurchaseError.cancelled))
+                    } else {
+                        finish(with: .failure(error ?? StoreKitPurchaseError.transactionFailed))
+                    }
+                case .deferred:
+                    finish(with: .failure(StoreKitPurchaseError.deferred))
+                case .purchasing, .restored:
+                    break
+                @unknown default:
+                    break
                 }
-            case .deferred:
-                finish(with: .failure(StoreKitPurchaseError.deferred))
-            case .purchasing, .restored:
-                break
-            @unknown default:
-                break
             }
         }
     }
@@ -92,7 +101,7 @@ extension StoreKitPurchaseManager: SKPaymentTransactionObserver {
 enum StoreKitPurchaseError: LocalizedError {
     case cancelled
     case deferred
-    case paymentsDisabled
+    case transactionsDisabled
     case productUnavailable
     case purchaseInProgress
     case transactionFailed
@@ -103,7 +112,7 @@ enum StoreKitPurchaseError: LocalizedError {
             return "Purchase cancelled."
         case .deferred:
             return "The purchase is waiting for approval."
-        case .paymentsDisabled:
+        case .transactionsDisabled:
             return "In-app purchases are disabled on this device."
         case .productUnavailable:
             return "This product is currently unavailable."

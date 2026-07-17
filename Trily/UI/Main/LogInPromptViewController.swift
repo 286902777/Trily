@@ -11,8 +11,8 @@ final class LogInPromptViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "re_bg"))
     private let logoContainerView = UIImageView(image: UIImage(named: "log_in_icon"))
     private let artImageView = UIImageView(image: UIImage(named: "re_icon"))
-    private let messageContainerView = UIView()
-    private let messageLabel = UILabel()
+    private let noteContainerView = UIView()
+    private let noteLabel = UILabel()
     private let cancelButton = UIButton(type: .custom)
     private let logInButton = UIButton(type: .custom)
 
@@ -30,7 +30,7 @@ final class LogInPromptViewController: UIViewController {
         setupDimmingView()
         setupCard()
         setupLogo()
-        setupMessage()
+        setupNote()
         setupButtons()
     }
 
@@ -101,27 +101,27 @@ final class LogInPromptViewController: UIViewController {
         }
     }
 
-    private func setupMessage() {
-        messageContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
-        messageContainerView.layer.cornerRadius = 18
-        messageContainerView.layer.masksToBounds = true
+    private func setupNote() {
+        noteContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
+        noteContainerView.layer.cornerRadius = 18
+        noteContainerView.layer.masksToBounds = true
 
-        messageLabel.text = "To ensure the\nnormal operation of\nthe function,\nplease log in to\nyour account first."
-        messageLabel.textColor = UIColor.black.withAlphaComponent(0.75)
-        messageLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        messageLabel.textAlignment = .center
-        messageLabel.numberOfLines = 0
+        noteLabel.text = "To ensure the\nnormal operation of\nthe function,\nplease log in to\nyour account first."
+        noteLabel.textColor = UIColor.black.withAlphaComponent(0.75)
+        noteLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        noteLabel.textAlignment = .center
+        noteLabel.numberOfLines = 0
 
-        cardView.addSubview(messageContainerView)
-        messageContainerView.addSubview(messageLabel)
+        cardView.addSubview(noteContainerView)
+        noteContainerView.addSubview(noteLabel)
 
-        messageContainerView.snp.makeConstraints { make in
+        noteContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(18)
             make.top.equalToSuperview().offset(92)
             make.height.equalTo(148)
         }
 
-        messageLabel.snp.makeConstraints { make in
+        noteLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(14)
             make.centerY.equalToSuperview()
         }

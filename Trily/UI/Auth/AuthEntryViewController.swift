@@ -3,6 +3,25 @@ import UIKit
 
 @MainActor
 final class AuthEntryViewController: UIViewController {
+    private enum PolicyPage {
+        case memberAgreement
+        case privacyPolicy
+
+        var title: String {
+            switch self {
+            case .memberAgreement: "Member Agreement"
+            case .privacyPolicy: "Privacy Policy"
+            }
+        }
+
+        var url: URL {
+            switch self {
+            case .memberAgreement: URL(string: "https://sites.google.com/view/trily/members")!
+            case .privacyPolicy: URL(string: "https://sites.google.com/view/trily/private")!
+            }
+        }
+    }
+
     var onLogin: (() -> Void)?
     var onContinueAsGuest: (() -> Void)?
     var onRegister: (() -> Void)?
@@ -12,7 +31,7 @@ final class AuthEntryViewController: UIViewController {
     private let logoView = UIImageView(image: UIImage(named: "logo_top"))
     private let eulaButton = UIButton(type: .custom)
     private let loginButton = UIButton(type: .custom)
-    private let newUserButton = UIButton(type: .custom)
+    private let newMemberButton = UIButton(type: .custom)
     private let signUpButton = UIButton(type: .custom)
     private let agreementButton = UIButton(type: .custom)
     private let agreementLabel = UILabel()
@@ -51,7 +70,7 @@ final class AuthEntryViewController: UIViewController {
         view.addSubview(logoView)
         logoView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(46)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(16)
             make.width.height.equalTo(70)
         }
     }
@@ -79,8 +98,9 @@ final class AuthEntryViewController: UIViewController {
 
         agreementLabel.attributedText = agreementText()
         agreementLabel.numberOfLines = 0
+        agreementLabel.lineBreakMode = .byWordWrapping
         agreementLabel.isUserInteractionEnabled = true
-        agreementLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(showPolicyNotice)))
+        agreementLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openPolicyPage(_:))))
 
         let agreementStack = UIStackView(arrangedSubviews: [agreementButton, agreementLabel])
         agreementStack.axis = .horizontal
@@ -108,13 +128,13 @@ final class AuthEntryViewController: UIViewController {
             backgroundColor: UIColor(red: 0.70, green: 0.58, blue: 1.0, alpha: 1)
         )
         configureActionButton(
-            newUserButton,
+            newMemberButton,
             title: "I'm new",
             backgroundColor: UIColor(red: 0.92, green: 0.69, blue: 0.96, alpha: 1)
         )
 
         loginButton.addTarget(self, action: #selector(handleLogin), for: .touchUpInside)
-        newUserButton.addTarget(self, action: #selector(handleContinueAsGuest), for: .touchUpInside)
+        newMemberButton.addTarget(self, action: #selector(handleContinueAsGuest), for: .touchUpInside)
 
         let promptLabel = UILabel()
         promptLabel.text = "Don't have an account?"
@@ -139,7 +159,7 @@ final class AuthEntryViewController: UIViewController {
         signUpStack.alignment = .center
         signUpStack.spacing = 4
 
-        let actionStack = UIStackView(arrangedSubviews: [loginButton, newUserButton, signUpStack])
+        let actionStack = UIStackView(arrangedSubviews: [loginButton, newMemberButton, signUpStack])
         actionStack.axis = .vertical
         actionStack.alignment = .center
         actionStack.spacing = 22
@@ -154,7 +174,7 @@ final class AuthEntryViewController: UIViewController {
             make.bottom.equalTo(agreementStack.snp.top).offset(-64).priority(.high)
         }
 
-        [loginButton, newUserButton].forEach { button in
+        [loginButton, newMemberButton].forEach { button in
             button.snp.makeConstraints { make in
                 make.width.equalTo(230)
                 make.height.equalTo(60)
@@ -177,7 +197,7 @@ final class AuthEntryViewController: UIViewController {
     }
 
     private func agreementText() -> NSAttributedString {
-        let text = "Agree with User Agreement and Privacy\nPolicy"
+        let text = "Agree with Member Agreement and Privacy\nPolicy"
         let attributed = NSMutableAttributedString(
             string: text,
             attributes: [
@@ -185,7 +205,7 @@ final class AuthEntryViewController: UIViewController {
                 .foregroundColor: UIColor.black
             ]
         )
-        for linkText in ["User Agreement", "Privacy\nPolicy"] {
+        for linkText in ["User Agreement", "Privacy Policy"] {
             let range = (text as NSString).range(of: linkText)
             guard range.location != NSNotFound else { continue }
             attributed.addAttributes(
@@ -207,7 +227,7 @@ final class AuthEntryViewController: UIViewController {
 
     private func continueIfAgreed(_ action: () -> Void) {
         guard hasAgreed else {
-            showToast(title: "Agreement required", message: "Please agree to the User Agreement and Privacy Policy before continuing.")
+            showToast(title: "Agreement required", note: "Please agree to the Member Agreement and Privacy Policy before continuing.")
             return
         }
         action()
@@ -218,7 +238,11 @@ final class AuthEntryViewController: UIViewController {
     }
 
     @objc private func handleContinueAsGuest() {
-        continueIfAgreed { onContinueAsGuest?() }
+        continueIfAgreed { [weak self] in
+            self?.performLoadingOperation(note: "Loading...") { [weak self] in
+                self?.onContinueAsGuest?()
+            }
+        }
     }
 
     @objc private func handleRegister() {
@@ -239,7 +263,52 @@ final class AuthEntryViewController: UIViewController {
         onEULA?()
     }
 
-    @objc private func showPolicyNotice() {
-        showToast(title: "Agreement", message: "The full agreement page will be added later.")
+    @objc private func openPolicyPage(_ gesture: UITapGestureRecognizer) {
+        guard let characterIndex = agreementCharacterIndex(at: gesture.location(in: agreementLabel)) else {
+            return
+        }
+
+        let text = agreementLabel.attributedText?.string ?? ""
+        let memberRange = (text as NSString).range(of: "Member Agreement")
+        let privacyRange = (text as NSString).range(of: "Privacy\nPolicy")
+
+        if NSLocationInRange(characterIndex, memberRange) {
+            pushPolicyPage(.memberAgreement)
+        } else if NSLocationInRange(characterIndex, privacyRange) {
+            pushPolicyPage(.privacyPolicy)
+        }
+    }
+
+    private func pushPolicyPage(_ page: PolicyPage) {
+        let controller = WebViewController(title: page.title, url: page.url)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func agreementCharacterIndex(at point: CGPoint) -> Int? {
+        guard let attributedText = agreementLabel.attributedText, agreementLabel.bounds.contains(point) else {
+            return nil
+        }
+
+        let textStorage = NSTextStorage(attributedString: attributedText)
+        let layoutManager = NSLayoutManager()
+        let textContainer = NSTextContainer(size: agreementLabel.bounds.size)
+        textContainer.lineFragmentPadding = 0
+        textContainer.maximumNumberOfLines = agreementLabel.numberOfLines
+        textContainer.lineBreakMode = agreementLabel.lineBreakMode
+        layoutManager.addTextContainer(textContainer)
+        textStorage.addLayoutManager(layoutManager)
+
+        let usedRect = layoutManager.usedRect(for: textContainer)
+        let textPoint = CGPoint(
+            x: point.x - usedRect.minX,
+            y: point.y - (agreementLabel.bounds.height - usedRect.height) / 2
+        )
+        guard usedRect.contains(textPoint) else { return nil }
+        return layoutManager.characterIndex(
+            for: textPoint,
+            in: textContainer,
+            fractionOfDistanceBetweenInsertionPoints: nil
+        )
     }
 }

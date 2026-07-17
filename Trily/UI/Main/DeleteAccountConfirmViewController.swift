@@ -13,8 +13,8 @@ final class DeleteAccountConfirmViewController: UIViewController {
     private let artImageView = UIImageView(image: UIImage(named: "re_icon"))
     private let sparkleLeftImageView = UIImageView(image: UIImage(named: "star_icon"))
     private let sparkleRightImageView = UIImageView(image: UIImage(named: "star_icon"))
-    private let messageContainerView = UIView()
-    private let messageLabel = UILabel()
+    private let noteContainerView = UIView()
+    private let noteLabel = UILabel()
     private let cancelButton = UIButton(type: .custom)
     private let sureButton = UIButton(type: .custom)
 
@@ -32,7 +32,7 @@ final class DeleteAccountConfirmViewController: UIViewController {
         setupDimmingView()
         setupCard()
         setupLogo()
-        setupMessage()
+        setupNote()
         setupButtons()
     }
 
@@ -117,27 +117,27 @@ final class DeleteAccountConfirmViewController: UIViewController {
         }
     }
 
-    private func setupMessage() {
-        messageContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 0.5)
-        messageContainerView.layer.cornerRadius = 18
-        messageContainerView.layer.masksToBounds = true
+    private func setupNote() {
+        noteContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 0.5)
+        noteContainerView.layer.cornerRadius = 18
+        noteContainerView.layer.masksToBounds = true
 
-        messageLabel.text = "Are you sure you want to delete the account? Once deleted, the account information cannot be recovered."
-        messageLabel.textColor = UIColor.black.withAlphaComponent(0.75)
-        messageLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        messageLabel.textAlignment = .center
-        messageLabel.numberOfLines = 0
+        noteLabel.text = "Are you sure you want to delete the account? Once deleted, the account information cannot be recovered."
+        noteLabel.textColor = UIColor.black.withAlphaComponent(0.75)
+        noteLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        noteLabel.textAlignment = .center
+        noteLabel.numberOfLines = 0
 
-        cardView.addSubview(messageContainerView)
-        messageContainerView.addSubview(messageLabel)
+        cardView.addSubview(noteContainerView)
+        noteContainerView.addSubview(noteLabel)
 
-        messageContainerView.snp.makeConstraints { make in
+        noteContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(18)
             make.top.equalToSuperview().offset(80)
             make.height.equalTo(184)
         }
 
-        messageLabel.snp.makeConstraints { make in
+        noteLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(15)
             make.centerY.equalToSuperview()
         }

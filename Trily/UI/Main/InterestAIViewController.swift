@@ -3,9 +3,11 @@ import UIKit
 
 @MainActor
 final class InterestAIViewController: UIViewController {
+    private let session: AppSession
+    private let balanceStore: CreditBalanceStore
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
-    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "chat_bg"))
+    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "conversation_bg"))
     private let personImageView = UIImageView(image: UIImage(named: "pople_bg"))
     private let bubbleView = UIView()
     private let bubbleLabel = UILabel()
@@ -14,7 +16,20 @@ final class InterestAIViewController: UIViewController {
     private let actionBarView = UIView()
     private let starImageView = UIImageView(image: UIImage(named: "image"))
     private let pointsLabel = UILabel()
-    private let chatButton = UIButton(type: .custom)
+    private let conversationButton = UIButton(type: .custom)
+
+    init(
+        session: AppSession,
+        balanceStore: CreditBalanceStore = CreditBalanceStore()
+    ) {
+        self.session = session
+        self.balanceStore = balanceStore
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -23,6 +38,11 @@ final class InterestAIViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        conversationButton.isEnabled = true
     }
 
     private func setupView() {
@@ -85,7 +105,7 @@ final class InterestAIViewController: UIViewController {
         planning your next adventure,
         I'm here to share tips, spark
         ideas, and make every trip
-        planning chat fun and exciting.
+        planning conversation fun and exciting.
         Ready to wander the world and
         craft your perfect journey?
         Let's go explore something
@@ -178,17 +198,17 @@ final class InterestAIViewController: UIViewController {
         pointsLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
         pointsLabel.textColor = .white
 
-        chatButton.setTitle("Chat", for: .normal)
-        chatButton.setTitleColor(.white, for: .normal)
-        chatButton.titleLabel?.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-        chatButton.backgroundColor = .black
-        chatButton.layer.cornerRadius = 22
-        chatButton.addTarget(self, action: #selector(openChat), for: .touchUpInside)
+        conversationButton.setTitle("Chat", for: .normal)
+        conversationButton.setTitleColor(.white, for: .normal)
+        conversationButton.titleLabel?.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+        conversationButton.backgroundColor = .black
+        conversationButton.layer.cornerRadius = 22
+        conversationButton.addTarget(self, action: #selector(openConversation), for: .touchUpInside)
 
         view.addSubview(actionBarView)
         actionBarView.addSubview(starImageView)
         actionBarView.addSubview(pointsLabel)
-        actionBarView.addSubview(chatButton)
+        actionBarView.addSubview(conversationButton)
 
         actionBarView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(48)
@@ -208,7 +228,7 @@ final class InterestAIViewController: UIViewController {
             make.centerY.equalToSuperview()
         }
 
-        chatButton.snp.makeConstraints { make in
+        conversationButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-10)
             make.centerY.equalToSuperview()
             make.width.equalTo(74)
@@ -216,9 +236,43 @@ final class InterestAIViewController: UIViewController {
         }
     }
 
-    @objc private func openChat() {
-        let controller = InterestAIChatViewController()
+    @objc private func openConversation() {
+        guard conversationButton.isEnabled else { return }
+        conversationButton.isEnabled = false
+
+        guard let memberID = session.currentMember?.id else {
+            conversationButton.isEnabled = true
+            showToast(title: "Conversation", note: "Please log in first.")
+            return
+        }
+
+        do {
+            guard try balanceStore.spend(100, for: memberID) else {
+                conversationButton.isEnabled = true
+                presentInsufficientBalance()
+                return
+            }
+        } catch {
+            conversationButton.isEnabled = true
+            showToast(title: "Conversation", note: "Unable to update your credit balance.")
+            return
+        }
+
+        let controller = InterestAIConversationViewController()
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func presentInsufficientBalance() {
+        let controller = InsufficientBalanceViewController()
+        controller.onRecharge = { [weak self] in
+            guard let self else { return }
+            let creditsController = MyCreditsViewController(session: session)
+            creditsController.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(creditsController, animated: true)
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
     }
 }

@@ -114,10 +114,10 @@ extension WebViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
-        showToast(title: pageTitle, message: "Page failed to load.")
+        showToast(title: pageTitle, note: "Page failed to load.")
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {
-        showToast(title: pageTitle, message: "Page failed to load.")
+        showToast(title: pageTitle, note: "Page failed to load.")
     }
 }

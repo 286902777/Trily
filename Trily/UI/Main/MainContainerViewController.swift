@@ -4,10 +4,10 @@ import UIKit
 @MainActor
 final class MainContainerViewController: UIViewController {
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
-    private let messageRepository: MessageRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
+    private let noteRepository: NoteRepository
     private let onLogOut: () -> Void
     private let contentView = UIView()
     private let tabBarView = MainTabBarView()
@@ -19,17 +19,17 @@ final class MainContainerViewController: UIViewController {
 
     init(
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
-        messageRepository: MessageRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
+        noteRepository: NoteRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
-        self.messageRepository = messageRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
+        self.noteRepository = noteRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -43,14 +43,14 @@ final class MainContainerViewController: UIViewController {
         setupView()
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handleUnreadMessageCountChanged(_:)),
-            name: .trilyUnreadMessageCountChanged,
+            selector: #selector(handleUnreadNoteCountChanged(_:)),
+            name: .trilyUnreadNoteCountChanged,
             object: nil
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handleBlockListChanged),
-            name: .trilyBlockListChanged,
+            selector: #selector(handleRestrictionListChanged),
+            name: .trilyRestrictionListChanged,
             object: nil
         )
         updateUnreadBadge()
@@ -125,33 +125,33 @@ final class MainContainerViewController: UIViewController {
         case .home:
             rootController = HomeViewController(
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository
             )
         case .feed:
             rootController = FeedViewController(
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository,
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository,
                 onLogOut: onLogOut
             )
-        case .messages:
-            rootController = MessageListViewController(
+        case .notes:
+            rootController = NoteListViewController(
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository,
-                messageRepository: messageRepository,
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository,
+                noteRepository: noteRepository,
                 onLogOut: onLogOut
             )
         case .profile:
             rootController = ProfileViewController(
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository,
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository,
                 onLogOut: onLogOut
             )
         }
@@ -164,20 +164,20 @@ final class MainContainerViewController: UIViewController {
     }
 
     private func updateUnreadBadge() {
-        guard let currentUserID = session.currentUser?.id else {
+        guard let currentMemberID = session.currentMember?.id else {
             tabBarView.setUnreadCount(0)
             return
         }
 
-        let threads = (try? messageRepository.fetchThreads(currentUserID: currentUserID)) ?? []
-        let blockedUserIDs = (try? userRepository.blockedUserIDs(for: currentUserID)) ?? []
+        let threads = (try? noteRepository.fetchThreads(currentMemberID: currentMemberID)) ?? []
+        let blockedMemberIDs = (try? memberRepository.blockedMemberIDs(for: currentMemberID)) ?? []
         let unread = threads.reduce(Int64(0)) { result, thread in
-            let otherUserID = thread.participantAID == currentUserID
+            let otherMemberID = thread.participantAID == currentMemberID
                 ? thread.participantBID
                 : thread.participantAID
-            guard otherUserID != currentUserID,
-                  !blockedUserIDs.contains(otherUserID),
-                  (try? userRepository.user(id: otherUserID)) != nil else {
+            guard otherMemberID != currentMemberID,
+                  !blockedMemberIDs.contains(otherMemberID),
+                  (try? memberRepository.member(id: otherMemberID)) != nil else {
                 return result
             }
             return result + thread.unreadCount
@@ -185,7 +185,7 @@ final class MainContainerViewController: UIViewController {
         tabBarView.setUnreadCount(unread)
     }
 
-    @objc private func handleUnreadMessageCountChanged(_ notification: Notification) {
+    @objc private func handleUnreadNoteCountChanged(_ notification: Notification) {
         if let unreadCount = notification.userInfo?["unreadCount"] as? Int64 {
             tabBarView.setUnreadCount(unreadCount)
         } else {
@@ -193,7 +193,7 @@ final class MainContainerViewController: UIViewController {
         }
     }
 
-    @objc private func handleBlockListChanged() {
+    @objc private func handleRestrictionListChanged() {
         updateUnreadBadge()
     }
 

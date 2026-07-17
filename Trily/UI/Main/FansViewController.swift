@@ -6,15 +6,15 @@ private struct FanItem: Hashable {
     let name: String
     let bio: String
     let avatarName: String
-    var isFollowing: Bool
+    var isConnected: Bool
 }
 
 @MainActor
 final class FansViewController: UIViewController, UICollectionViewDataSource {
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
@@ -28,15 +28,15 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
 
     init(
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -137,20 +137,20 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func loadFans() {
-        guard let currentUserID = session.currentUser?.id else {
+        guard let currentMemberID = session.currentMember?.id else {
             fans = []
             return
         }
-        let records = (try? userRepository.followerUsers(for: currentUserID)) ?? []
-        fans = records.map { user in
+        let records = (try? memberRepository.connectorMembers(for: currentMemberID)) ?? []
+        fans = records.map { member in
             FanItem(
-                id: user.id,
-                name: user.displayName,
-                bio: user.bio,
-                avatarName: user.avatarName,
-                isFollowing: (try? userRepository.isFollowing(
-                    currentUserID: currentUserID,
-                    targetUserID: user.id
+                id: member.id,
+                name: member.displayName,
+                bio: member.bio,
+                avatarName: member.avatarName,
+                isConnected: (try? memberRepository.isConnected(
+                    currentMemberID: currentMemberID,
+                    targetMemberID: member.id
                 )) ?? false
             )
         }
@@ -164,25 +164,26 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         }
     }
 
-    private func toggleFollow(at indexPath: IndexPath) {
+    private func toggleConnect(at indexPath: IndexPath) {
         guard fans.indices.contains(indexPath.item),
-              let currentUserID = session.currentUser?.id else { return }
+              let currentMemberID = session.currentMember?.id else { return }
         let fan = fans[indexPath.item]
 
-        do {
-            if fan.isFollowing {
-                try userRepository.unfollowUser(currentUserID: currentUserID, targetUserID: fan.id)
-            } else {
-                try userRepository.createRelation(from: currentUserID, to: fan.id, type: .follow)
+        performLoadingOperation(note: "Updating connect...") { [weak self] in
+            guard let self, fans.indices.contains(indexPath.item) else { return }
+            do {
+                if fan.isConnected {
+                    try memberRepository.disconnectMember(currentMemberID: currentMemberID, targetMemberID: fan.id)
+                } else {
+                    try memberRepository.createRelation(from: currentMemberID, to: fan.id, type: .connect)
+                }
+                fans[indexPath.item].isConnected.toggle()
+                if let cell = collectionView.cellForItem(at: indexPath) as? FanCell {
+                    cell.configure(with: fans[indexPath.item])
+                }
+            } catch {
+                showToast(title: "Fans", note: "Unable to update this relationship.")
             }
-            fans[indexPath.item].isFollowing.toggle()
-        } catch {
-            showToast(title: "Fans", message: "Unable to update this relationship.")
-            return
-        }
-
-        if let cell = collectionView.cellForItem(at: indexPath) as? FanCell {
-            cell.configure(with: fans[indexPath.item])
         }
     }
 
@@ -199,10 +200,10 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         }
 
         cell.configure(with: fans[indexPath.item])
-        cell.onFollow = { [weak self, weak collectionView, weak cell] in
+        cell.onConnect = { [weak self, weak collectionView, weak cell] in
             guard let self, let collectionView, let cell else { return }
             guard let currentIndexPath = collectionView.indexPath(for: cell) else { return }
-            self.toggleFollow(at: currentIndexPath)
+            self.toggleConnect(at: currentIndexPath)
         }
         cell.onAvatarTap = { [weak self, weak collectionView, weak cell] in
             guard let self, let collectionView, let cell else { return }
@@ -216,11 +217,11 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         let controller = OtherProfileViewController(
             name: item.name,
             avatarImageName: item.avatarName,
-            userID: item.id,
+            memberID: item.id,
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -232,14 +233,14 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
 private final class FanCell: UICollectionViewCell {
     static let reuseIdentifier = "FanCell"
 
-    var onFollow: (() -> Void)?
+    var onConnect: (() -> Void)?
     var onAvatarTap: (() -> Void)?
 
     private let cardView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
     private let bioLabel = UILabel()
-    private let followButton = UIButton(type: .custom)
+    private let connectButton = UIButton(type: .custom)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -252,7 +253,7 @@ private final class FanCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        onFollow = nil
+        onConnect = nil
         onAvatarTap = nil
     }
 
@@ -262,8 +263,8 @@ private final class FanCell: UICollectionViewCell {
             ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         bioLabel.text = item.bio
-        followButton.setTitle(item.isFollowing ? "Following" : "Follow", for: .normal)
-        followButton.backgroundColor = item.isFollowing ? UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1) : .white
+        connectButton.setTitle(item.isConnected ? "Connected" : "Connect", for: .normal)
+        connectButton.backgroundColor = item.isConnected ? UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1) : .white
     }
 
     private func setupView() {
@@ -297,13 +298,13 @@ private final class FanCell: UICollectionViewCell {
         bioLabel.adjustsFontSizeToFitWidth = true
         bioLabel.minimumScaleFactor = 0.72
 
-        configureFollowButton()
+        configureConnectButton()
 
         contentView.addSubview(cardView)
         cardView.addSubview(avatarImageView)
         cardView.addSubview(nameLabel)
         cardView.addSubview(bioLabel)
-        cardView.addSubview(followButton)
+        cardView.addSubview(connectButton)
 
         cardView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
@@ -318,25 +319,25 @@ private final class FanCell: UICollectionViewCell {
         nameLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView.snp.trailing).offset(12)
             make.centerY.equalTo(avatarImageView)
-            make.trailing.lessThanOrEqualTo(followButton.snp.leading).offset(-16)
+            make.trailing.lessThanOrEqualTo(connectButton.snp.leading).offset(-16)
         }
 
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
-            make.trailing.lessThanOrEqualTo(followButton.snp.leading).offset(-16)
+            make.trailing.lessThanOrEqualTo(connectButton.snp.leading).offset(-16)
             make.top.equalTo(avatarImageView.snp.bottom).offset(10)
         }
 
-        followButton.snp.makeConstraints { make in
+        connectButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-16)
             make.centerY.equalToSuperview()
             make.height.equalTo(28)
         }
     }
 
-    private func configureFollowButton() {
-        followButton.titleLabel?.adjustsFontSizeToFitWidth = true
-        followButton.titleLabel?.minimumScaleFactor = 0.72
+    private func configureConnectButton() {
+        connectButton.titleLabel?.adjustsFontSizeToFitWidth = true
+        connectButton.titleLabel?.minimumScaleFactor = 0.72
         var configuration = UIButton.Configuration.plain()
         configuration.baseForegroundColor = .black
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12)
@@ -345,17 +346,17 @@ private final class FanCell: UICollectionViewCell {
             attributes.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
             return attributes
         }
-        followButton.configuration = configuration
-        followButton.setContentHuggingPriority(.required, for: .horizontal)
-        followButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        followButton.backgroundColor = .white
-        followButton.layer.cornerRadius = 14
-        followButton.layer.masksToBounds = true
-        followButton.addTarget(self, action: #selector(follow), for: .touchUpInside)
+        connectButton.configuration = configuration
+        connectButton.setContentHuggingPriority(.required, for: .horizontal)
+        connectButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        connectButton.backgroundColor = .white
+        connectButton.layer.cornerRadius = 14
+        connectButton.layer.masksToBounds = true
+        connectButton.addTarget(self, action: #selector(connect), for: .touchUpInside)
     }
 
-    @objc private func follow() {
-        onFollow?()
+    @objc private func connect() {
+        onConnect?()
     }
 
     @objc private func avatarTapped() {

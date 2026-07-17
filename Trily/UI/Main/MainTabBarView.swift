@@ -4,7 +4,7 @@ import UIKit
 enum MainTab: CaseIterable, Hashable {
     case home
     case feed
-    case messages
+    case notes
     case profile
 
     var title: String {
@@ -13,8 +13,8 @@ enum MainTab: CaseIterable, Hashable {
             return "Home"
         case .feed:
             return "Feed"
-        case .messages:
-            return "Messages"
+        case .notes:
+            return "Notes"
         case .profile:
             return "Profile"
         }
@@ -26,8 +26,8 @@ enum MainTab: CaseIterable, Hashable {
             return "house"
         case .feed:
             return "bubble.left.and.bubble.right"
-        case .messages:
-            return "message"
+        case .notes:
+            return "note"
         case .profile:
             return "person"
         }
@@ -39,8 +39,8 @@ enum MainTab: CaseIterable, Hashable {
             return "house.fill"
         case .feed:
             return "bubble.left.and.bubble.right.fill"
-        case .messages:
-            return "message.fill"
+        case .notes:
+            return "note.fill"
         case .profile:
             return "person.fill"
         }
@@ -52,7 +52,7 @@ enum MainTab: CaseIterable, Hashable {
             return "group_12"
         case .feed:
             return "group_19"
-        case .messages:
+        case .notes:
             return "group_20"
         case .profile:
             return "group_21"
@@ -65,7 +65,7 @@ enum MainTab: CaseIterable, Hashable {
             return "group_18"
         case .feed:
             return "group_11"
-        case .messages:
+        case .notes:
             return "group_13"
         case .profile:
             return "group_08"
@@ -164,7 +164,7 @@ final class MainTabBarView: UIView {
             make.width.greaterThanOrEqualTo(16)
             make.height.equalTo(16)
             make.top.equalTo(stackView).offset(8)
-            make.centerX.equalTo(buttons[.messages] ?? stackView).offset(18)
+            make.centerX.equalTo(buttons[.notes] ?? stackView).offset(18)
         }
     }
 

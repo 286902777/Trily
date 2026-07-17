@@ -2,23 +2,23 @@ import Foundation
 
 final class AppSession {
     private enum Keys {
-        static let currentUserID = "trily.currentUserID"
+        static let currentMemberID = "trily.currentMemberID"
     }
 
     private let defaults: UserDefaults
 
-    var currentUser: UserRecord? {
+    var currentMember: MemberRecord? {
         didSet {
-            if let userID = currentUser?.id {
-                defaults.set(userID.uuidString, forKey: Keys.currentUserID)
+            if let memberID = currentMember?.id {
+                defaults.set(memberID.uuidString, forKey: Keys.currentMemberID)
             } else {
-                defaults.removeObject(forKey: Keys.currentUserID)
+                defaults.removeObject(forKey: Keys.currentMemberID)
             }
         }
     }
 
-    var persistedUserID: UUID? {
-        guard let value = defaults.string(forKey: Keys.currentUserID) else {
+    var persistedMemberID: UUID? {
+        guard let value = defaults.string(forKey: Keys.currentMemberID) else {
             return nil
         }
         return UUID(uuidString: value)
@@ -29,6 +29,6 @@ final class AppSession {
     }
 
     func clear() {
-        currentUser = nil
+        currentMember = nil
     }
 }

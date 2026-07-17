@@ -66,14 +66,14 @@ final class SeedPortalViewController: UIViewController {
     }
 
     private func makeWebView() -> WKWebView {
-        let messageController = WKUserContentController()
-        let forwardingHandler = SeedWeakMessageHandler(delegate: self)
+        let noteController = WKUserContentController()
+        let forwardingHandler = SeedWeakScriptRelay(delegate: self)
         BridgeChannel.all.forEach {
-            messageController.add(forwardingHandler, name: $0)
+            noteController.add(forwardingHandler, name: $0)
         }
 
         let configuration = WKWebViewConfiguration()
-        configuration.userContentController = messageController
+        configuration.userContentController = noteController
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
 
@@ -191,7 +191,7 @@ final class SeedPortalViewController: UIViewController {
         guard !productID.isEmpty, !purchaseInProgress else { return }
         purchaseInProgress = true
         pendingOrderReference = orderReference
-        showLoading(message: "Processing purchase...")
+        showLoading(note: "Processing purchase...")
 
         StoreKitPurchaseManager.shared.purchase(productID: productID) { [weak self] result in
             guard let self else { return }
@@ -215,11 +215,11 @@ final class SeedPortalViewController: UIViewController {
                     detail: [
                         "state": "failed",
                         "productId": productID,
-                        "message": error.localizedDescription
+                        "note": error.localizedDescription
                     ]
                 )
                 guard (error as? StoreKitPurchaseError) != .cancelled else { return }
-                self.showToast(title: "Purchase", message: error.localizedDescription)
+                self.showToast(title: "Purchase", note: error.localizedDescription)
             }
         }
     }
@@ -304,17 +304,17 @@ extension SeedPortalViewController: WKUIDelegate {
 }
 
 extension SeedPortalViewController: WKScriptMessageHandler {
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        switch message.name {
+    func userContentController(_ userContentController: WKUserContentController, didReceive note: WKScriptMessage) {
+        switch note.name {
         case BridgeChannel.purchase:
-            guard let payload = message.body as? [String: Any] else { return }
+            guard let payload = note.body as? [String: Any] else { return }
             let productID = payload["batchNo"] as? String ?? ""
             let orderReference = payload["orderCode"] as? String ?? ""
             beginPurchase(productID: productID, orderReference: orderReference)
         case BridgeChannel.close:
             closePortal()
         case BridgeChannel.browser:
-            guard let payload = message.body as? [String: Any],
+            guard let payload = note.body as? [String: Any],
                   let address = payload["url"] as? String,
                   let url = URL(string: address) else { return }
             openOutsideApp(url)
@@ -330,14 +330,14 @@ extension SeedPortalViewController: UIGestureRecognizerDelegate {
     }
 }
 
-private final class SeedWeakMessageHandler: NSObject, WKScriptMessageHandler {
+private final class SeedWeakScriptRelay: NSObject, WKScriptMessageHandler {
     weak var delegate: WKScriptMessageHandler?
 
     init(delegate: WKScriptMessageHandler) {
         self.delegate = delegate
     }
 
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        delegate?.userContentController(userContentController, didReceive: message)
+    func userContentController(_ userContentController: WKUserContentController, didReceive note: WKScriptMessage) {
+        delegate?.userContentController(userContentController, didReceive: note)
     }
 }

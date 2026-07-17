@@ -9,7 +9,7 @@ public final class ScreenShield {
     private weak var protectedWindow: UIWindow?
     private var recordingObserver: NSObjectProtocol?
     private var recordingOverlay: UIVisualEffectView?
-    private var blockingMessage = "Screen recording not allowed"
+    private var blockingNote = "Screen recording not allowed"
 
     private init() {}
 
@@ -28,9 +28,9 @@ public final class ScreenShield {
         view.setScreenCaptureProtection()
     }
 
-    public func protectFromScreenRecording(_ blockingScreenMessage: String? = nil) {
-        if let blockingScreenMessage, !blockingScreenMessage.isEmpty {
-            blockingMessage = blockingScreenMessage
+    public func protectFromScreenRecording(_ blockingScreenNote: String? = nil) {
+        if let blockingScreenNote, !blockingScreenNote.isEmpty {
+            blockingNote = blockingScreenNote
         }
 
         guard recordingObserver == nil else {
@@ -69,20 +69,20 @@ public final class ScreenShield {
         let overlay = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialDark))
         overlay.accessibilityIdentifier = "screenRecordingOverlay"
 
-        let messageLabel = UILabel()
-        messageLabel.text = blockingMessage
-        messageLabel.textAlignment = .center
-        messageLabel.numberOfLines = 0
-        messageLabel.font = .systemFont(ofSize: 20, weight: .bold)
-        messageLabel.textColor = .white
+        let noteLabel = UILabel()
+        noteLabel.text = blockingNote
+        noteLabel.textAlignment = .center
+        noteLabel.numberOfLines = 0
+        noteLabel.font = .systemFont(ofSize: 20, weight: .bold)
+        noteLabel.textColor = .white
 
-        overlay.contentView.addSubview(messageLabel)
+        overlay.contentView.addSubview(noteLabel)
         window.addSubview(overlay)
 
         overlay.snp.makeConstraints { make in
             make.edges.equalToSuperview()
         }
-        messageLabel.snp.makeConstraints { make in
+        noteLabel.snp.makeConstraints { make in
             make.center.equalToSuperview()
             make.leading.greaterThanOrEqualToSuperview().offset(24)
             make.trailing.lessThanOrEqualToSuperview().offset(-24)
@@ -265,8 +265,8 @@ public final class ScreenshotProtectingView: UIView {
             if className.contains("CanvasView") || className.contains("ContentView") {
                 return subview
             }
-            if let match = findSecureCanvas(in: subview) {
-                return match
+            if let result = findSecureCanvas(in: subview) {
+                return result
             }
         }
         return nil

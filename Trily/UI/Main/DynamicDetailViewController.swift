@@ -3,58 +3,59 @@ import UIKit
 
 @MainActor
 final class DynamicDetailViewController: UIViewController {
-    private let postID: UUID?
+    private let entryID: UUID?
     private let session: AppSession?
-    private let userRepository: UserRepository?
-    private let postRepository: PostRepository?
-    private let commentRepository: CommentRepository?
+    private let memberRepository: MemberRepository?
+    private let entryRepository: EntryRepository?
+    private let replyRepository: ReplyRepository?
 
     private var imageNames: [String]
     private var caption: String
     private var authorName: String
     private var authorAvatarName: String
     private var theme: String
-    private var likeCount: String
-    private var isLiked: Bool
-    private var isOwnPost: Bool
-    private var post: PostRecord?
+    private var reactionCount: String
+    private var isReacted: Bool
+    private var isOwnEntry: Bool
+    private var entry: EntryRecord?
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let moreButton = UIButton(type: .custom)
     private let inputBarView = UIView()
-    private let messageTextField = UITextField()
+    private let noteTextField = UITextField()
     private let sendButton = UIButton(type: .custom)
     private lazy var collectionView = UICollectionView(
         frame: .zero,
         collectionViewLayout: Self.makeLayout()
     )
-    private let commentsEmptyView = TEmptyView()
-    private var commentsEmptyCenterYConstraint: Constraint?
-    private var postLikeObserver: NSObjectProtocol?
+    private let repliesEmptyView = TEmptyView()
+    private var repliesEmptyCenterYConstraint: Constraint?
+    private var keyboardAvoidanceManager: KeyboardAvoidanceManager?
+    private var entryReactionObserver: NSObjectProtocol?
 
-    private var comments: [DynamicComment] = []
+    private var replies: [DynamicReply] = []
 
     init(
-        postID: UUID,
+        entryID: UUID,
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository
     ) {
-        self.postID = postID
+        self.entryID = entryID
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.imageNames = []
         self.caption = ""
         self.authorName = ""
         self.authorAvatarName = "home_avatar"
         self.theme = "Theme"
-        self.likeCount = "0"
-        self.isLiked = false
-        self.isOwnPost = false
+        self.reactionCount = "0"
+        self.isReacted = false
+        self.isOwnEntry = false
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -62,22 +63,22 @@ final class DynamicDetailViewController: UIViewController {
         imageNames: [String],
         caption: String,
         authorName: String,
-        likeCount: String = "1.2k",
-        isOwnPost: Bool = false
+        reactionCount: String = "1.2k",
+        isOwnEntry: Bool = false
     ) {
-        self.postID = nil
+        self.entryID = nil
         self.session = nil
-        self.userRepository = nil
-        self.postRepository = nil
-        self.commentRepository = nil
+        self.memberRepository = nil
+        self.entryRepository = nil
+        self.replyRepository = nil
         self.imageNames = Array(imageNames.prefix(3))
         self.caption = caption
         self.authorName = authorName
         self.authorAvatarName = "home_avatar"
         self.theme = "Theme"
-        self.likeCount = likeCount
-        self.isLiked = false
-        self.isOwnPost = isOwnPost
+        self.reactionCount = reactionCount
+        self.isReacted = false
+        self.isOwnEntry = isOwnEntry
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -85,22 +86,22 @@ final class DynamicDetailViewController: UIViewController {
         imageName: String,
         caption: String,
         authorName: String,
-        likeCount: String = "1.2k",
-        isOwnPost: Bool = false
+        reactionCount: String = "1.2k",
+        isOwnEntry: Bool = false
     ) {
-        self.postID = nil
+        self.entryID = nil
         self.session = nil
-        self.userRepository = nil
-        self.postRepository = nil
-        self.commentRepository = nil
+        self.memberRepository = nil
+        self.entryRepository = nil
+        self.replyRepository = nil
         self.imageNames = [imageName]
         self.caption = caption
         self.authorName = authorName
         self.authorAvatarName = "home_avatar"
         self.theme = "Theme"
-        self.likeCount = likeCount
-        self.isLiked = false
-        self.isOwnPost = isOwnPost
+        self.reactionCount = reactionCount
+        self.isReacted = false
+        self.isOwnEntry = isOwnEntry
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -116,24 +117,24 @@ final class DynamicDetailViewController: UIViewController {
         super.viewDidLoad()
         loadDatabaseData()
         setupView()
-        setupPostLikeObserver()
+        setupEntryReactionObserver()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        updateCommentsEmptyLayout()
+        updateRepliesEmptyLayout()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         loadDatabaseData()
         collectionView.reloadData()
-        updateCommentsEmptyState()
+        updateRepliesEmptyState()
     }
 
     deinit {
-        if let postLikeObserver {
-            NotificationCenter.default.removeObserver(postLikeObserver)
+        if let entryReactionObserver {
+            NotificationCenter.default.removeObserver(entryReactionObserver)
         }
     }
 
@@ -143,8 +144,8 @@ final class DynamicDetailViewController: UIViewController {
         setupCollectionView()
         setupNavigation()
         setupInputBar()
-        setupCommentsEmptyView()
-        updateCommentsEmptyState()
+        setupRepliesEmptyView()
+        updateRepliesEmptyState()
     }
 
     private func setupBackground() {
@@ -161,11 +162,12 @@ final class DynamicDetailViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
         collectionView.showsVerticalScrollIndicator = false
+        collectionView.keyboardDismissMode = .interactive
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(DynamicDetailHeaderCell.self, forCellWithReuseIdentifier: DynamicDetailHeaderCell.reuseIdentifier)
-        collectionView.register(DynamicCommentCell.self, forCellWithReuseIdentifier: DynamicCommentCell.reuseIdentifier)
+        collectionView.register(DynamicReplyCell.self, forCellWithReuseIdentifier: DynamicReplyCell.reuseIdentifier)
 
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
@@ -173,13 +175,13 @@ final class DynamicDetailViewController: UIViewController {
         }
     }
 
-    private func setupCommentsEmptyView() {
-        commentsEmptyView.setImageCenterYOffset(0)
-        view.addSubview(commentsEmptyView)
-        commentsEmptyView.snp.makeConstraints { make in
+    private func setupRepliesEmptyView() {
+        repliesEmptyView.setImageCenterYOffset(0)
+        view.addSubview(repliesEmptyView)
+        repliesEmptyView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
             make.height.equalTo(160)
-            commentsEmptyCenterYConstraint = make.centerY.equalTo(view.snp.top).constraint
+            repliesEmptyCenterYConstraint = make.centerY.equalTo(view.snp.top).constraint
         }
     }
 
@@ -194,7 +196,7 @@ final class DynamicDetailViewController: UIViewController {
         )
 
         moreButton.setImage(UIImage(named: "icon_more_nav")?.withRenderingMode(.alwaysOriginal), for: .normal)
-        moreButton.isHidden = isOwnPost
+        moreButton.isHidden = isOwnEntry
         moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
 
         view.addSubview(navigationBar)
@@ -218,33 +220,42 @@ final class DynamicDetailViewController: UIViewController {
         inputBarView.layer.cornerRadius = 27
         inputBarView.layer.masksToBounds = true
 
-        messageTextField.attributedPlaceholder = NSAttributedString(
+        noteTextField.attributedPlaceholder = NSAttributedString(
             string: "Say something",
             attributes: [
                 .foregroundColor: UIColor.black.withAlphaComponent(0.55),
                 .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
             ]
         )
-        messageTextField.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        messageTextField.textColor = .black
-        messageTextField.tintColor = .black
-        messageTextField.enableKeyboardDismissal(returnKeyType: .send)
-        messageTextField.addTarget(self, action: #selector(sendComment), for: .editingDidEndOnExit)
+        noteTextField.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        noteTextField.textColor = .black
+        noteTextField.tintColor = .black
+        noteTextField.enableKeyboardDismissal(returnKeyType: .send)
+        noteTextField.addTarget(self, action: #selector(sendReply), for: .editingDidEndOnExit)
 
         sendButton.setImage(UIImage(named: "send"), for: .normal)
-        sendButton.addTarget(self, action: #selector(sendComment), for: .touchUpInside)
+        sendButton.addTarget(self, action: #selector(sendReply), for: .touchUpInside)
 
         view.addSubview(inputBarView)
-        inputBarView.addSubview(messageTextField)
+        inputBarView.addSubview(noteTextField)
         inputBarView.addSubview(sendButton)
 
+        var bottomConstraint: Constraint?
         inputBarView.snp.makeConstraints { make in
             make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(20)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-24)
+            bottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-24).constraint
             make.height.equalTo(54)
         }
 
-        messageTextField.snp.makeConstraints { make in
+        if let bottomConstraint {
+            keyboardAvoidanceManager = KeyboardAvoidanceManager(
+                hostView: view,
+                bottomConstraint: bottomConstraint,
+                restingOffset: -24
+            )
+        }
+
+        noteTextField.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(16)
             make.trailing.equalTo(sendButton.snp.leading).offset(-12)
             make.centerY.equalToSuperview()
@@ -276,15 +287,15 @@ final class DynamicDetailViewController: UIViewController {
     }
 
     @objc private func showMore() {
-        guard let targetUserID = post?.authorID else { return }
-        presentReportAction(targetUserID: targetUserID, shouldCloseDetail: true)
+        guard let targetMemberID = entry?.authorID else { return }
+        presentReportAction(targetMemberID: targetMemberID, shouldCloseDetail: true)
     }
 
-    private func presentReportAction(targetUserID: UUID, shouldCloseDetail: Bool = false) {
+    private func presentReportAction(targetMemberID: UUID, shouldCloseDetail: Bool = false) {
         let controller = ReportActionViewController(
-            currentUserID: session?.currentUser?.id,
-            targetUserID: targetUserID,
-            userRepository: userRepository,
+            currentMemberID: session?.currentMember?.id,
+            targetMemberID: targetMemberID,
+            memberRepository: memberRepository,
             onShielded: { [weak self] in
                 guard shouldCloseDetail else { return }
                 self?.navigationController?.popViewController(animated: true)
@@ -295,15 +306,15 @@ final class DynamicDetailViewController: UIViewController {
         present(controller, animated: true)
     }
 
-    @objc private func sendComment() {
-        let message = messageTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !message.isEmpty else { return }
+    @objc private func sendReply() {
+        let note = noteTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !note.isEmpty else { return }
 
-        let indexPath = IndexPath(item: comments.count, section: 1)
-        let comment = createComment(message: message)
-        comments.append(comment)
-        messageTextField.text = nil
-        updateCommentsEmptyState()
+        let indexPath = IndexPath(item: replies.count, section: 1)
+        let reply = createReply(note: note)
+        replies.append(reply)
+        noteTextField.text = nil
+        updateRepliesEmptyState()
 
         collectionView.performBatchUpdates {
             collectionView.insertItems(at: [indexPath])
@@ -312,63 +323,63 @@ final class DynamicDetailViewController: UIViewController {
         }
     }
 
-    private func updateCommentsEmptyState() {
-        commentsEmptyView.isHidden = !comments.isEmpty
+    private func updateRepliesEmptyState() {
+        repliesEmptyView.isHidden = !replies.isEmpty
     }
 
     private func loadDatabaseData() {
-        guard let postID,
-              let postRepository,
-              let userRepository,
-              let commentRepository else {
+        guard let entryID,
+              let entryRepository,
+              let memberRepository,
+              let replyRepository else {
             return
         }
 
-        guard let post = try? postRepository.fetchPost(id: postID) else {
+        guard let entry = try? entryRepository.fetchEntry(id: entryID) else {
             return
         }
 
-        self.post = post
-        imageNames = Array(LocalImageStore.postImageIdentifiers(from: post.imageName).prefix(3))
-        caption = post.content
-        theme = post.theme
-        likeCount = "\(post.likeCount)"
-        if let currentUserID = session?.currentUser?.id {
-            isLiked = (try? postRepository.isPostLiked(postID: post.id, userID: currentUserID)) ?? false
+        self.entry = entry
+        imageNames = Array(LocalImageStore.entryImageIdentifiers(from: entry.imageName).prefix(3))
+        caption = entry.content
+        theme = entry.theme
+        reactionCount = "\(entry.reactionCount)"
+        if let currentMemberID = session?.currentMember?.id {
+            isReacted = (try? entryRepository.isEntryReacted(entryID: entry.id, memberID: currentMemberID)) ?? false
         } else {
-            isLiked = false
+            isReacted = false
         }
-        isOwnPost = post.authorID == session?.currentUser?.id
+        isOwnEntry = entry.authorID == session?.currentMember?.id
 
-        if let authorObject = try? userRepository.user(id: post.authorID) {
-            let author = userRepository.record(from: authorObject)
+        if let authorObject = try? memberRepository.member(id: entry.authorID) {
+            let author = memberRepository.record(from: authorObject)
             authorName = author.displayName
             authorAvatarName = author.avatarName
         }
 
-        let commentRecords = (try? commentRepository.fetchComments(postID: postID)) ?? []
-        comments = commentRecords.map { record in
-            let user = (try? userRepository.user(id: record.authorID)).map(userRepository.record(from:))
-            return DynamicComment(
+        let replyRecords = (try? replyRepository.fetchReplies(entryID: entryID)) ?? []
+        replies = replyRecords.map { record in
+            let member = (try? memberRepository.member(id: record.authorID)).map(memberRepository.record(from:))
+            return DynamicReply(
                 authorID: record.authorID,
-                authorName: user?.displayName ?? "Apien",
-                avatarName: user?.avatarName ?? "home_avatar",
-                message: record.content,
-                isOwn: record.authorID == session?.currentUser?.id
+                authorName: member?.displayName ?? "Apien",
+                avatarName: member?.avatarName ?? "home_avatar",
+                note: record.content,
+                isOwn: record.authorID == session?.currentMember?.id
             )
         }
     }
 
-    private func setupPostLikeObserver() {
-        postLikeObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostLikeChanged,
+    private func setupEntryReactionObserver() {
+        entryReactionObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryReactionChanged,
             object: nil,
             queue: .main
         ) { [weak self] notification in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                if let state = notification.object as? PostLikeState,
-                   state.postID != self.postID {
+                if let state = notification.object as? EntryReactionState,
+                   state.entryID != self.entryID {
                     return
                 }
                 self.loadDatabaseData()
@@ -377,62 +388,62 @@ final class DynamicDetailViewController: UIViewController {
         }
     }
 
-    private func createComment(message: String) -> DynamicComment {
-        guard let postID,
-              let currentUser = session?.currentUser,
-              let commentRepository else {
-            return DynamicComment(
-                authorID: session?.currentUser?.id,
+    private func createReply(note: String) -> DynamicReply {
+        guard let entryID,
+              let currentMember = session?.currentMember,
+              let replyRepository else {
+            return DynamicReply(
+                authorID: session?.currentMember?.id,
                 authorName: "You",
-                avatarName: session?.currentUser?.avatarName ?? "home_avatar",
-                message: message,
+                avatarName: session?.currentMember?.avatarName ?? "home_avatar",
+                note: note,
                 isOwn: true
             )
         }
 
-        let record = try? commentRepository.createComment(
-            postID: postID,
-            authorID: currentUser.id,
-            content: message
+        let record = try? replyRepository.createReply(
+            entryID: entryID,
+            authorID: currentMember.id,
+            content: note
         )
-        return DynamicComment(
-            authorID: record?.authorID ?? currentUser.id,
-            authorName: currentUser.displayName.isEmpty ? "You" : currentUser.displayName,
-            avatarName: currentUser.avatarName,
-            message: record?.content ?? message,
+        return DynamicReply(
+            authorID: record?.authorID ?? currentMember.id,
+            authorName: currentMember.displayName.isEmpty ? "You" : currentMember.displayName,
+            avatarName: currentMember.avatarName,
+            note: record?.content ?? note,
             isOwn: true
         )
     }
 
-    private func updateCommentsEmptyLayout() {
-        guard comments.isEmpty,
+    private func updateRepliesEmptyLayout() {
+        guard replies.isEmpty,
               let headerCell = collectionView.cellForItem(at: IndexPath(item: 0, section: 0)) as? DynamicDetailHeaderCell else {
             return
         }
-        let commentsTop = headerCell.commentsTitleLabel.convert(
-            headerCell.commentsTitleLabel.bounds,
+        let repliesTop = headerCell.repliesTitleLabel.convert(
+            headerCell.repliesTitleLabel.bounds,
             to: view
         ).maxY
-        let commentsBottom = inputBarView.frame.minY - 12
-        guard commentsBottom > commentsTop else { return }
-        commentsEmptyCenterYConstraint?.update(offset: (commentsTop + commentsBottom) / 2)
+        let repliesBottom = inputBarView.frame.minY - 12
+        guard repliesBottom > repliesTop else { return }
+        repliesEmptyCenterYConstraint?.update(offset: (repliesTop + repliesBottom) / 2)
     }
 
-    private func openCommentAuthorProfile(_ comment: DynamicComment) {
-        guard !comment.isOwn,
-              let authorID = comment.authorID,
-              authorID != session?.currentUser?.id else {
+    private func openReplyAuthorProfile(_ reply: DynamicReply) {
+        guard !reply.isOwn,
+              let authorID = reply.authorID,
+              authorID != session?.currentMember?.id else {
             return
         }
 
         let controller = OtherProfileViewController(
-            name: comment.authorName,
-            avatarImageName: comment.avatarName,
-            userID: authorID,
+            name: reply.authorName,
+            avatarImageName: reply.avatarName,
+            memberID: authorID,
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository
         )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
@@ -446,9 +457,9 @@ extension DynamicDetailViewController: UICollectionViewDelegate {
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        guard indexPath.section == 0, comments.isEmpty else { return }
+        guard indexPath.section == 0, replies.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
-            self?.updateCommentsEmptyLayout()
+            self?.updateRepliesEmptyLayout()
         }
     }
 }
@@ -459,7 +470,7 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        section == 0 ? 1 : comments.count
+        section == 0 ? 1 : replies.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -476,38 +487,38 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
                 authorName: authorName,
                 avatarName: authorAvatarName,
                 theme: theme,
-                likeCount: likeCount,
-                isLiked: isLiked
+                reactionCount: reactionCount,
+                isReacted: isReacted
             )
             return cell
         }
 
         guard let cell = collectionView.dequeueReusableCell(
-            withReuseIdentifier: DynamicCommentCell.reuseIdentifier,
+            withReuseIdentifier: DynamicReplyCell.reuseIdentifier,
             for: indexPath
-        ) as? DynamicCommentCell else {
+        ) as? DynamicReplyCell else {
             return UICollectionViewCell()
         }
-        let comment = comments[indexPath.item]
+        let reply = replies[indexPath.item]
         cell.configure(
-            with: comment,
+            with: reply,
             onAvatarTapped: { [weak self] in
-                self?.openCommentAuthorProfile(comment)
+                self?.openReplyAuthorProfile(reply)
             },
             onMoreTapped: { [weak self] in
-                guard let targetUserID = comment.authorID else { return }
-                self?.presentReportAction(targetUserID: targetUserID)
+                guard let targetMemberID = reply.authorID else { return }
+                self?.presentReportAction(targetMemberID: targetMemberID)
             }
         )
         return cell
     }
 }
 
-private struct DynamicComment {
+private struct DynamicReply {
     let authorID: UUID?
     let authorName: String
     let avatarName: String
-    let message: String
+    let note: String
     let isOwn: Bool
 }
 
@@ -521,10 +532,10 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let authorLabel = UILabel()
     private let captionLabel = UILabel()
-    private let likeIconImageView = UIImageView(image: UIImage(named: "like_un"))
-    private let likeCountLabel = UILabel()
+    private let reactionIconImageView = UIImageView(image: UIImage(named: "reaction_un"))
+    private let reactionCountLabel = UILabel()
     private let tagStackView = UIStackView()
-    fileprivate let commentsTitleLabel = UILabel()
+    fileprivate let repliesTitleLabel = UILabel()
     private let leadingLineView = UIView()
     private let trailingLineView = UIView()
 
@@ -549,7 +560,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         }
         coverScrollView.setContentOffset(.zero, animated: false)
         captionLabel.text = nil
-        likeCountLabel.text = nil
+        reactionCountLabel.text = nil
     }
 
     func configure(
@@ -558,18 +569,18 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         authorName: String,
         avatarName: String,
         theme: String,
-        likeCount: String,
-        isLiked: Bool
+        reactionCount: String,
+        isReacted: Bool
     ) {
-        let displayImageNames = imageNames.isEmpty ? ["home_like_castle"] : Array(imageNames.prefix(3))
+        let displayImageNames = imageNames.isEmpty ? ["home_reaction_castle"] : Array(imageNames.prefix(3))
         configureCovers(displayImageNames)
         configureIndicators(count: displayImageNames.count, currentIndex: 0)
         configureTags(theme: theme)
         avatarImageView.image = Self.avatarImage(for: avatarName)
         authorLabel.text = authorName.isEmpty ? "Apien" : authorName
-        captionLabel.text = caption.isEmpty ? "Just had the best random chat tonight. Sometimes..." : caption
-        likeCountLabel.text = likeCount
-        likeIconImageView.image = UIImage(named: isLiked ? "like" : "like_un")?.withRenderingMode(.alwaysOriginal)
+        captionLabel.text = caption.isEmpty ? "Just had the best random conversation tonight. Sometimes..." : caption
+        reactionCountLabel.text = reactionCount
+        reactionIconImageView.image = UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
     }
 
     private func setupView() {
@@ -609,19 +620,19 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.numberOfLines = 2
         captionLabel.lineBreakMode = .byTruncatingTail
 
-        likeIconImageView.contentMode = .scaleAspectFit
-        likeCountLabel.textColor = .white
-        likeCountLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        likeCountLabel.textAlignment = .center
+        reactionIconImageView.contentMode = .scaleAspectFit
+        reactionCountLabel.textColor = .white
+        reactionCountLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        reactionCountLabel.textAlignment = .center
 
         tagStackView.axis = .horizontal
         tagStackView.alignment = .center
         tagStackView.distribution = .fill
         tagStackView.spacing = 7
 
-        commentsTitleLabel.text = "Comments"
-        commentsTitleLabel.textColor = .white
-        commentsTitleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
+        repliesTitleLabel.text = "Replies"
+        repliesTitleLabel.textColor = .white
+        repliesTitleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
 
         leadingLineView.backgroundColor = .white.withAlphaComponent(0.9)
         trailingLineView.backgroundColor = .white.withAlphaComponent(0.9)
@@ -632,11 +643,11 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         contentView.addSubview(avatarImageView)
         contentView.addSubview(authorLabel)
         contentView.addSubview(captionLabel)
-        contentView.addSubview(likeIconImageView)
-        contentView.addSubview(likeCountLabel)
+        contentView.addSubview(reactionIconImageView)
+        contentView.addSubview(reactionCountLabel)
         contentView.addSubview(tagStackView)
         contentView.addSubview(leadingLineView)
-        contentView.addSubview(commentsTitleLabel)
+        contentView.addSubview(repliesTitleLabel)
         contentView.addSubview(trailingLineView)
 
         coverScrollView.snp.makeConstraints { make in
@@ -669,18 +680,18 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView.snp.trailing).offset(36)
             make.top.equalTo(avatarImageView).offset(4)
-            make.trailing.equalTo(likeIconImageView.snp.leading).offset(-16)
+            make.trailing.equalTo(reactionIconImageView.snp.leading).offset(-16)
         }
 
-        likeIconImageView.snp.makeConstraints { make in
+        reactionIconImageView.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-33)
             make.top.equalTo(captionLabel).offset(2)
             make.width.height.equalTo(28)
         }
 
-        likeCountLabel.snp.makeConstraints { make in
-            make.centerX.equalTo(likeIconImageView)
-            make.top.equalTo(likeIconImageView.snp.bottom).offset(8)
+        reactionCountLabel.snp.makeConstraints { make in
+            make.centerX.equalTo(reactionIconImageView)
+            make.top.equalTo(reactionIconImageView.snp.bottom).offset(8)
         }
 
         tagStackView.snp.makeConstraints { make in
@@ -690,22 +701,22 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
             make.height.equalTo(32)
         }
 
-        commentsTitleLabel.snp.makeConstraints { make in
+        repliesTitleLabel.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(58)
             make.top.equalTo(tagStackView.snp.bottom).offset(24)
         }
 
         leadingLineView.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(20)
-            make.trailing.equalTo(commentsTitleLabel.snp.leading).offset(-8)
-            make.centerY.equalTo(commentsTitleLabel)
+            make.trailing.equalTo(repliesTitleLabel.snp.leading).offset(-8)
+            make.centerY.equalTo(repliesTitleLabel)
             make.height.equalTo(1)
         }
 
         trailingLineView.snp.makeConstraints { make in
-            make.leading.equalTo(commentsTitleLabel.snp.trailing).offset(8)
+            make.leading.equalTo(repliesTitleLabel.snp.trailing).offset(8)
             make.trailing.equalToSuperview().offset(-20)
-            make.centerY.equalTo(commentsTitleLabel)
+            make.centerY.equalTo(repliesTitleLabel)
             make.height.equalTo(1)
         }
 
@@ -799,7 +810,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
            let thumbnail = VideoThumbnailGenerator.thumbnail(from: videoURL) {
             return thumbnail
         }
-        return UIImage(named: imageName) ?? UIImage(named: "home_like_castle") ?? UIImage(named: "home_like_park")
+        return UIImage(named: imageName) ?? UIImage(named: "home_reaction_castle") ?? UIImage(named: "home_reaction_park")
     }
 
     private static func avatarImage(for avatarName: String) -> UIImage? {
@@ -832,13 +843,13 @@ extension DynamicDetailHeaderCell: UIScrollViewDelegate {
 }
 
 @MainActor
-private final class DynamicCommentCell: UICollectionViewCell {
-    static let reuseIdentifier = "DynamicCommentCell"
+private final class DynamicReplyCell: UICollectionViewCell {
+    static let reuseIdentifier = "DynamicReplyCell"
 
     private let containerView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
-    private let messageLabel = UILabel()
+    private let noteLabel = UILabel()
     private let moreButton = UIButton(type: .custom)
     private var onAvatarTapped: (() -> Void)?
     private var onMoreTapped: (() -> Void)?
@@ -859,16 +870,16 @@ private final class DynamicCommentCell: UICollectionViewCell {
     }
 
     func configure(
-        with comment: DynamicComment,
+        with reply: DynamicReply,
         onAvatarTapped: @escaping () -> Void,
         onMoreTapped: @escaping () -> Void
     ) {
-        avatarImageView.image = Self.avatarImage(for: comment.avatarName)
-        avatarImageView.isUserInteractionEnabled = !comment.isOwn
-        nameLabel.text = comment.authorName
-        messageLabel.text = comment.message
-        moreButton.isHidden = comment.isOwn
-        self.onAvatarTapped = comment.isOwn ? nil : onAvatarTapped
+        avatarImageView.image = Self.avatarImage(for: reply.avatarName)
+        avatarImageView.isUserInteractionEnabled = !reply.isOwn
+        nameLabel.text = reply.authorName
+        noteLabel.text = reply.note
+        moreButton.isHidden = reply.isOwn
+        self.onAvatarTapped = reply.isOwn ? nil : onAvatarTapped
         self.onMoreTapped = onMoreTapped
     }
 
@@ -895,8 +906,8 @@ private final class DynamicCommentCell: UICollectionViewCell {
         nameLabel.textColor = .white
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
 
-        messageLabel.textColor = .white
-        messageLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        noteLabel.textColor = .white
+        noteLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
 
         moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
@@ -905,7 +916,7 @@ private final class DynamicCommentCell: UICollectionViewCell {
         contentView.addSubview(containerView)
         containerView.addSubview(avatarImageView)
         containerView.addSubview(nameLabel)
-        containerView.addSubview(messageLabel)
+        containerView.addSubview(noteLabel)
         containerView.addSubview(moreButton)
 
         containerView.snp.makeConstraints { make in
@@ -929,7 +940,7 @@ private final class DynamicCommentCell: UICollectionViewCell {
             make.top.equalToSuperview().offset(10)
         }
 
-        messageLabel.snp.makeConstraints { make in
+        noteLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
             make.top.equalTo(avatarImageView.snp.bottom).offset(2)
             make.trailing.equalToSuperview().offset(-16)

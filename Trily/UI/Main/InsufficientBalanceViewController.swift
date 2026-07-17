@@ -9,13 +9,13 @@ final class InsufficientBalanceViewController: UIViewController {
     private let cardShadowView = UIView()
     private let cardView = UIView()
     private let glowView = UIView()
-    private let titleLabel = UILabel()
-    private let artImageView = UIImageView(image: UIImage(named: "image_01"))
-    private let sparkleLeftImageView = UIImageView(image: UIImage(named: "star"))
-    private let sparkleRightImageView = UIImageView(image: UIImage(named: "star"))
-    private let messageContainerView = UIView()
-    private let messageTitleLabel = UILabel()
-    private let messageBodyLabel = UILabel()
+    private let titleImageView = UIImageView(image: UIImage(named: "terri"))
+    private let artImageView = UIImageView(image: UIImage(named: "c_top_icon"))
+    private let sparkleLeftImageView = UIImageView(image: UIImage(named: "star_icon"))
+    private let sparkleRightImageView = UIImageView(image: UIImage(named: "star_icon"))
+    private let noteContainerView = UIView()
+    private let noteTitleLabel = UILabel()
+    private let noteBodyLabel = UILabel()
     private let rechargeButton = UIButton(type: .custom)
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -32,7 +32,7 @@ final class InsufficientBalanceViewController: UIViewController {
         setupDimmingView()
         setupCard()
         setupHeader()
-        setupMessage()
+        setupNote()
         setupRechargeButton()
     }
 
@@ -83,22 +83,21 @@ final class InsufficientBalanceViewController: UIViewController {
     }
 
     private func setupHeader() {
-        titleLabel.text = "Terribly sorry"
-        titleLabel.textColor = .black
-        titleLabel.font = .monospacedSystemFont(ofSize: 15, weight: .bold)
-
+        titleImageView.contentMode = .scaleAspectFit
         artImageView.contentMode = .scaleAspectFit
         sparkleLeftImageView.contentMode = .scaleAspectFit
         sparkleRightImageView.contentMode = .scaleAspectFit
 
-        cardView.addSubview(titleLabel)
+        cardView.addSubview(titleImageView)
         cardShadowView.addSubview(artImageView)
         cardShadowView.addSubview(sparkleLeftImageView)
         cardShadowView.addSubview(sparkleRightImageView)
 
-        titleLabel.snp.makeConstraints { make in
+        titleImageView.snp.makeConstraints { make in
             make.leading.equalTo(cardView).offset(19)
-            make.top.equalTo(cardView).offset(30)
+            make.top.equalTo(cardView).offset(20)
+            make.width.equalTo(132)
+            make.height.equalTo(49)
         }
 
         artImageView.snp.makeConstraints { make in
@@ -121,41 +120,41 @@ final class InsufficientBalanceViewController: UIViewController {
         }
     }
 
-    private func setupMessage() {
-        messageContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
-        messageContainerView.layer.cornerRadius = 18
-        messageContainerView.layer.masksToBounds = true
+    private func setupNote() {
+        noteContainerView.backgroundColor = UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
+        noteContainerView.layer.cornerRadius = 18
+        noteContainerView.layer.masksToBounds = true
 
-        messageTitleLabel.text = "Sorry"
-        messageTitleLabel.textColor = .black
-        messageTitleLabel.textAlignment = .center
-        messageTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        noteTitleLabel.text = "Sorry"
+        noteTitleLabel.textColor = .black
+        noteTitleLabel.textAlignment = .center
+        noteTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
 
-        messageBodyLabel.text = "your current balance\nis insufficient"
-        messageBodyLabel.textColor = UIColor.black.withAlphaComponent(0.76)
-        messageBodyLabel.textAlignment = .center
-        messageBodyLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        messageBodyLabel.numberOfLines = 2
-        messageBodyLabel.lineBreakMode = .byWordWrapping
+        noteBodyLabel.text = "your current balance is insufficient"
+        noteBodyLabel.textColor = UIColor.black.withAlphaComponent(0.76)
+        noteBodyLabel.textAlignment = .center
+        noteBodyLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        noteBodyLabel.numberOfLines = 0
+        noteBodyLabel.lineBreakMode = .byWordWrapping
 
-        cardView.addSubview(messageContainerView)
-        messageContainerView.addSubview(messageTitleLabel)
-        messageContainerView.addSubview(messageBodyLabel)
+        cardView.addSubview(noteContainerView)
+        noteContainerView.addSubview(noteTitleLabel)
+        noteContainerView.addSubview(noteBodyLabel)
 
-        messageContainerView.snp.makeConstraints { make in
+        noteContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(18)
             make.top.equalToSuperview().offset(94)
             make.height.equalTo(118)
         }
 
-        messageTitleLabel.snp.makeConstraints { make in
+        noteTitleLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalToSuperview().offset(22)
         }
 
-        messageBodyLabel.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview().inset(16)
-            make.top.equalTo(messageTitleLabel.snp.bottom).offset(10)
+        noteBodyLabel.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(8)
+            make.top.equalTo(noteTitleLabel.snp.bottom).offset(10)
         }
     }
 
@@ -180,7 +179,7 @@ final class InsufficientBalanceViewController: UIViewController {
             dismiss(animated: true, completion: onRecharge)
         } else if let navigationController = presentingViewController?.navigationController {
             dismiss(animated: true) {
-                navigationController.pushViewController(MyDiamondsViewController(), animated: true)
+                navigationController.pushViewController(MyCreditsViewController(), animated: true)
             }
         } else {
             dismiss(animated: true)

@@ -4,40 +4,40 @@ import UIKit
 @MainActor
 final class HomeViewController: UIViewController {
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
     private let welcomeLabel = UILabel()
     private let aiCardView = UIView()
-    private let aiBackgroundImageView = UIImageView(image: UIImage(named: "chat_bg"))
+    private let aiBackgroundImageView = UIImageView(image: UIImage(named: "conversation_bg"))
     private let aiPersonImageView = UIImageView(image: UIImage(named: "pople_bg"))
     private let aiTitleLabel = UILabel()
     private let aiBodyLabel = UILabel()
     private let beginButton = UIButton(type: .custom)
     private let sectionTitleLabel = UILabel()
     private let addButton = UIButton(type: .custom)
-    private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeRecommendationsLayout())
+    private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeSuggestionsLayout())
     private let emptyView = TEmptyView()
-    private var dataSource: UICollectionViewDiffableDataSource<Int, HomeRecommendation>?
-    private var postCreatedObserver: NSObjectProtocol?
-    private var blockListObserver: NSObjectProtocol?
+    private var dataSource: UICollectionViewDiffableDataSource<Int, HomeSuggestion>?
+    private var entryCreatedObserver: NSObjectProtocol?
+    private var restrictionListObserver: NSObjectProtocol?
     private var profileChangedObserver: NSObjectProtocol?
 
-    private var recommendations: [HomeRecommendation] = []
+    private var suggestions: [HomeSuggestion] = []
 
     init(
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository
     ) {
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -48,25 +48,25 @@ final class HomeViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
-        setupPostCreatedObserver()
-        setupBlockListObserver()
+        setupEntryCreatedObserver()
+        setupRestrictionListObserver()
         setupProfileChangedObserver()
-        refreshRecommendations(animatingDifferences: false)
+        refreshSuggestions(animatingDifferences: false)
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         nameLabel.text = displayName()
-        avatarImageView.image = currentUserAvatarImage()
-        refreshRecommendations(animatingDifferences: false)
+        avatarImageView.image = currentMemberAvatarImage()
+        refreshSuggestions(animatingDifferences: false)
     }
 
     deinit {
-        if let postCreatedObserver {
-            NotificationCenter.default.removeObserver(postCreatedObserver)
+        if let entryCreatedObserver {
+            NotificationCenter.default.removeObserver(entryCreatedObserver)
         }
-        if let blockListObserver {
-            NotificationCenter.default.removeObserver(blockListObserver)
+        if let restrictionListObserver {
+            NotificationCenter.default.removeObserver(restrictionListObserver)
         }
         if let profileChangedObserver {
             NotificationCenter.default.removeObserver(profileChangedObserver)
@@ -78,7 +78,7 @@ final class HomeViewController: UIViewController {
         setupBackground()
         setupProfileHeader()
         setupAICard()
-        setupRecommendationHeader()
+        setupSuggestionHeader()
         setupCollectionView()
         setupEmptyView()
     }
@@ -94,7 +94,7 @@ final class HomeViewController: UIViewController {
     }
 
     private func setupProfileHeader() {
-        avatarImageView.image = currentUserAvatarImage()
+        avatarImageView.image = currentMemberAvatarImage()
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
         avatarImageView.layer.cornerRadius = 29
@@ -178,6 +178,7 @@ final class HomeViewController: UIViewController {
         aiPersonImageView.snp.makeConstraints { make in
             make.top.trailing.equalToSuperview()
             make.bottom.equalToSuperview().offset(16)
+            make.width.equalTo(aiCardView.snp.width).multipliedBy(0.34)
         }
 
         aiTitleLabel.snp.makeConstraints { make in
@@ -198,8 +199,8 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func setupRecommendationHeader() {
-        sectionTitleLabel.text = "You might like"
+    private func setupSuggestionHeader() {
+        sectionTitleLabel.text = "You might reaction"
         sectionTitleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         sectionTitleLabel.textColor = .white
 
@@ -218,6 +219,7 @@ final class HomeViewController: UIViewController {
         sectionTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.top.equalTo(aiCardView.snp.bottom).offset(24)
+            make.trailing.lessThanOrEqualTo(addButton.snp.leading).offset(-12)
         }
 
         addButton.snp.makeConstraints { make in
@@ -235,18 +237,18 @@ final class HomeViewController: UIViewController {
         collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 0, left: 0, bottom: 108, right: 0)
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.delegate = self
-        collectionView.register(HomeRecommendationCell.self, forCellWithReuseIdentifier: HomeRecommendationCell.reuseIdentifier)
+        collectionView.register(HomeSuggestionCell.self, forCellWithReuseIdentifier: HomeSuggestionCell.reuseIdentifier)
 
-        dataSource = UICollectionViewDiffableDataSource<Int, HomeRecommendation>(
+        dataSource = UICollectionViewDiffableDataSource<Int, HomeSuggestion>(
             collectionView: collectionView
-        ) { collectionView, indexPath, recommendation in
+        ) { collectionView, indexPath, suggestion in
             guard let cell = collectionView.dequeueReusableCell(
-                withReuseIdentifier: HomeRecommendationCell.reuseIdentifier,
+                withReuseIdentifier: HomeSuggestionCell.reuseIdentifier,
                 for: indexPath
-            ) as? HomeRecommendationCell else {
+            ) as? HomeSuggestionCell else {
                 return UICollectionViewCell()
             }
-            cell.configure(with: recommendation)
+            cell.configure(with: suggestion)
             return cell
         }
 
@@ -266,29 +268,29 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func applyRecommendations(animatingDifferences: Bool) {
-        var snapshot = NSDiffableDataSourceSnapshot<Int, HomeRecommendation>()
+    private func applySuggestions(animatingDifferences: Bool) {
+        var snapshot = NSDiffableDataSourceSnapshot<Int, HomeSuggestion>()
         snapshot.appendSections([0])
-        snapshot.appendItems(recommendations)
+        snapshot.appendItems(suggestions)
         dataSource?.apply(snapshot, animatingDifferences: animatingDifferences)
         updateEmptyState()
     }
 
     private func updateEmptyState() {
-        let isEmpty = recommendations.isEmpty
+        let isEmpty = suggestions.isEmpty
         emptyView.isHidden = !isEmpty
         collectionView.isHidden = isEmpty
     }
 
-    private func reloadRecommendations() {
-        guard let currentUserID = session.currentUser?.id else {
-            recommendations = []
+    private func reloadSuggestions() {
+        guard let currentMemberID = session.currentMember?.id else {
+            suggestions = []
             return
         }
 
-        let posts = (try? postRepository.fetchHomePosts(currentUserID: currentUserID)) ?? []
-        recommendations = posts.map {
-            HomeRecommendation(
+        let entries = (try? entryRepository.fetchHomeEntries(currentMemberID: currentMemberID)) ?? []
+        suggestions = entries.map {
+            HomeSuggestion(
                 id: $0.id,
                 authorID: $0.authorID,
                 imageName: $0.imageName,
@@ -298,86 +300,100 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func refreshAfterPostCreated() {
-        refreshRecommendations(animatingDifferences: true)
+    private func refreshAfterEntryCreated() {
+        refreshSuggestions(animatingDifferences: true)
     }
 
-    private func refreshRecommendations(animatingDifferences: Bool) {
-        reloadRecommendations()
-        applyRecommendations(animatingDifferences: animatingDifferences)
+    private func refreshSuggestions(animatingDifferences: Bool) {
+        reloadSuggestions()
+        applySuggestions(animatingDifferences: animatingDifferences)
     }
 
-    private func setupPostCreatedObserver() {
-        postCreatedObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostCreated,
+    private func setupEntryCreatedObserver() {
+        entryCreatedObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryCreated,
             object: nil,
             queue: .main
         ) { [weak self] notification in
             Task { @MainActor [weak self] in
-                if let post = notification.object as? PostRecord, post.type != .dynamic {
+                if let entry = notification.object as? EntryRecord, entry.type != .dynamic {
                     return
                 }
-                self?.refreshRecommendations(animatingDifferences: true)
+                self?.refreshSuggestions(animatingDifferences: true)
             }
         }
     }
 
-    private func setupBlockListObserver() {
-        blockListObserver = NotificationCenter.default.addObserver(
-            forName: .trilyBlockListChanged,
+    private func setupRestrictionListObserver() {
+        restrictionListObserver = NotificationCenter.default.addObserver(
+            forName: .trilyRestrictionListChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.refreshRecommendations(animatingDifferences: true)
+                self?.refreshSuggestions(animatingDifferences: true)
             }
         }
     }
 
     private func setupProfileChangedObserver() {
         profileChangedObserver = NotificationCenter.default.addObserver(
-            forName: .trilyCurrentUserProfileChanged,
+            forName: .trilyCurrentMemberProfileChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.nameLabel.text = self.displayName()
-                self.avatarImageView.image = self.currentUserAvatarImage()
-                self.refreshRecommendations(animatingDifferences: false)
+                self.avatarImageView.image = self.currentMemberAvatarImage()
+                self.refreshSuggestions(animatingDifferences: false)
             }
         }
     }
 
-    private func makeRecommendationsLayout() -> UICollectionViewLayout {
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1.0),
-            heightDimension: .estimated(233)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
+    private func makeSuggestionsLayout() -> UICollectionViewLayout {
+        UICollectionViewCompositionalLayout { _, environment in
+            let horizontalInset: CGFloat = 20
+            let columnSpacing: CGFloat = 20
+            let availableWidth = environment.container.effectiveContentSize.width - horizontalInset * 2
+            let itemWidth = floor((availableWidth - columnSpacing) / 2)
+            let imageWidth = max(0, itemWidth - 16)
+            let imageHeight = imageWidth * 180 / 140
+            let itemHeight = 8 + imageHeight + 9 + 36 + 8
 
-        let groupSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1.0),
-            heightDimension: .estimated(233)
-        )
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
-        group.interItemSpacing = .fixed(20)
+            let itemSize = NSCollectionLayoutSize(
+                widthDimension: .fractionalWidth(1),
+                heightDimension: .absolute(itemHeight)
+            )
+            let item = NSCollectionLayoutItem(layoutSize: itemSize)
+            let groupSize = NSCollectionLayoutSize(
+                widthDimension: .fractionalWidth(1),
+                heightDimension: .absolute(itemHeight)
+            )
+            let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
+            group.interItemSpacing = .fixed(columnSpacing)
 
-        let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 15
-        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 24, trailing: 20)
-        return UICollectionViewCompositionalLayout(section: section)
+            let section = NSCollectionLayoutSection(group: group)
+            section.interGroupSpacing = 15
+            section.contentInsets = NSDirectionalEdgeInsets(
+                top: 0,
+                leading: horizontalInset,
+                bottom: 24,
+                trailing: horizontalInset
+            )
+            return section
+        }
     }
 
     private func displayName() -> String {
-        guard let name = session.currentUser?.displayName.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
+        guard let name = session.currentMember?.displayName.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
             return "Zach Estes"
         }
         return name
     }
 
-    private func currentUserAvatarImage() -> UIImage? {
-        guard let avatarName = session.currentUser?.avatarName, !avatarName.isEmpty else {
+    private func currentMemberAvatarImage() -> UIImage? {
+        guard let avatarName = session.currentMember?.avatarName, !avatarName.isEmpty else {
             return UIImage(named: "home_avatar")
         }
         return UIImage(named: avatarName)
@@ -388,49 +404,49 @@ final class HomeViewController: UIViewController {
     @objc private func openReleaseImage() {
         let controller = ReleaseImageViewController(
             session: session,
-            postRepository: postRepository,
-            onPostCreated: { [weak self] in
-                self?.refreshAfterPostCreated()
+            entryRepository: entryRepository,
+            onEntryCreated: { [weak self] in
+                self?.refreshAfterEntryCreated()
             }
         )
         navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func openInterestAI() {
-        let controller = InterestAIViewController()
+        let controller = InterestAIViewController(session: session)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private func openDynamicDetail(at indexPath: IndexPath, recommendation: HomeRecommendation) {
+    private func openDynamicDetail(at indexPath: IndexPath, suggestion: HomeSuggestion) {
         let controller = DynamicDetailViewController(
-            postID: recommendation.id,
+            entryID: suggestion.id,
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository
         )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }
 
     private func authorName(for authorID: UUID) -> String {
-        guard let object = try? userRepository.user(id: authorID) else {
+        guard let object = try? memberRepository.member(id: authorID) else {
             return "Apien"
         }
-        return userRepository.record(from: object).displayName
+        return memberRepository.record(from: object).displayName
     }
 }
 
 extension HomeViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard let recommendation = dataSource?.itemIdentifier(for: indexPath) else { return }
+        guard let suggestion = dataSource?.itemIdentifier(for: indexPath) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        openDynamicDetail(at: indexPath, recommendation: recommendation)
+        openDynamicDetail(at: indexPath, suggestion: suggestion)
     }
 }
 
-nonisolated private struct HomeRecommendation: Hashable, Sendable {
+nonisolated private struct HomeSuggestion: Hashable, Sendable {
     let id: UUID
     let authorID: UUID
     let imageName: String
@@ -438,8 +454,8 @@ nonisolated private struct HomeRecommendation: Hashable, Sendable {
     let caption: String
 }
 
-private final class HomeRecommendationCell: UICollectionViewCell {
-    static let reuseIdentifier = "HomeRecommendationCell"
+private final class HomeSuggestionCell: UICollectionViewCell {
+    static let reuseIdentifier = "HomeSuggestionCell"
 
     private let imageView = UIImageView()
     private let themeContainerView = UIView()
@@ -462,16 +478,16 @@ private final class HomeRecommendationCell: UICollectionViewCell {
         captionLabel.text = nil
     }
 
-    func configure(with recommendation: HomeRecommendation) {
-        if let videoURL = LocalVideoStore.localVideoURL(from: recommendation.imageName) {
+    func configure(with suggestion: HomeSuggestion) {
+        if let videoURL = LocalVideoStore.localVideoURL(from: suggestion.imageName) {
             imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
-        } else if let localImage = LocalImageStore.image(from: recommendation.imageName) {
+        } else if let localImage = LocalImageStore.image(from: suggestion.imageName) {
             imageView.image = localImage
         } else {
-            imageView.image = UIImage(named: recommendation.imageName) ?? UIImage(named: "home_like_park")
+            imageView.image = UIImage(named: suggestion.imageName) ?? UIImage(named: "home_reaction_park")
         }
-        themeLabel.text = "# \(recommendation.theme)"
-        captionLabel.text = recommendation.caption
+        themeLabel.text = "# \(suggestion.theme)"
+        captionLabel.text = suggestion.caption
     }
 
     private func setupView() {

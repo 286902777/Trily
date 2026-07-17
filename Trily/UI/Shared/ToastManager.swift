@@ -12,13 +12,13 @@ final class ToastManager {
 
     func show(
         title: String? = nil,
-        message: String,
+        note: String,
         in view: UIView,
         duration: TimeInterval = 2.2
     ) {
         dismissCurrentToast(animated: false)
 
-        let toastView = makeToastView(title: title, message: message)
+        let toastView = makeToastView(title: title, note: note)
         view.addSubview(toastView)
         toastView.snp.makeConstraints { make in
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(24)
@@ -77,7 +77,7 @@ final class ToastManager {
         }
     }
 
-    private func makeToastView(title: String?, message: String) -> UIView {
+    private func makeToastView(title: String?, note: String) -> UIView {
         let container = UIView()
         container.backgroundColor = UIColor.black.withAlphaComponent(0.82)
         container.layer.cornerRadius = 18
@@ -97,12 +97,12 @@ final class ToastManager {
             stackView.addArrangedSubview(titleLabel)
         }
 
-        let messageLabel = UILabel()
-        messageLabel.text = message
-        messageLabel.font = .systemFont(ofSize: 14, weight: .medium)
-        messageLabel.textColor = .white.withAlphaComponent(0.92)
-        messageLabel.numberOfLines = 0
-        stackView.addArrangedSubview(messageLabel)
+        let noteLabel = UILabel()
+        noteLabel.text = note
+        noteLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        noteLabel.textColor = .white.withAlphaComponent(0.92)
+        noteLabel.numberOfLines = 0
+        stackView.addArrangedSubview(noteLabel)
 
         container.addSubview(stackView)
         stackView.snp.makeConstraints { make in
@@ -114,7 +114,7 @@ final class ToastManager {
 }
 
 extension UIViewController {
-    func showToast(title: String? = nil, message: String) {
-        ToastManager.shared.show(title: title, message: message, in: view)
+    func showToast(title: String? = nil, note: String) {
+        ToastManager.shared.show(title: title, note: note, in: view)
     }
 }

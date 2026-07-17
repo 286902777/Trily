@@ -4,15 +4,15 @@ import UIKit
 
 @MainActor
 final class VideoPlaybackViewController: UIViewController {
-    private let postID: UUID
+    private let entryID: UUID
     private let videoURL: URL?
     private let fallbackImageName: String
     private let caption: String
     private let authorID: UUID
     private let session: AppSession
-    private let userRepository: UserRepository
-    private let postRepository: PostRepository
-    private let commentRepository: CommentRepository
+    private let memberRepository: MemberRepository
+    private let entryRepository: EntryRepository
+    private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
 
     private let playerContainerView = UIView()
@@ -21,13 +21,13 @@ final class VideoPlaybackViewController: UIViewController {
     private let moreButton = UIButton(type: .custom)
     private let playButton = UIButton(type: .custom)
     private let reactionStack = UIStackView()
-    private let likeIconImageView = UIImageView()
-    private let likeCountLabel = UILabel()
-    private let commentCountLabel = UILabel()
+    private let reactionIconImageView = UIImageView()
+    private let reactionCountLabel = UILabel()
+    private let replyCountLabel = UILabel()
     private let profileStack = UIStackView()
     private let avatarContainerView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
-    private let followButton = UIButton(type: .custom)
+    private let connectButton = UIButton(type: .custom)
     private let authorLabel = UILabel()
     private let captionLabel = UILabel()
 
@@ -39,26 +39,26 @@ final class VideoPlaybackViewController: UIViewController {
     private var didReachPlaybackEnd = false
 
     init(
-        postID: UUID,
+        entryID: UUID,
         videoURL: URL?,
         fallbackImageName: String,
         caption: String,
         authorID: UUID,
         session: AppSession,
-        userRepository: UserRepository,
-        postRepository: PostRepository,
-        commentRepository: CommentRepository,
+        memberRepository: MemberRepository,
+        entryRepository: EntryRepository,
+        replyRepository: ReplyRepository,
         onLogOut: @escaping () -> Void
     ) {
-        self.postID = postID
+        self.entryID = entryID
         self.videoURL = videoURL
         self.fallbackImageName = fallbackImageName
         self.caption = caption
         self.authorID = authorID
         self.session = session
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -84,8 +84,8 @@ final class VideoPlaybackViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        refreshLikeState()
-        refreshCommentCount()
+        refreshReactionState()
+        refreshReplyCount()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -117,7 +117,7 @@ final class VideoPlaybackViewController: UIViewController {
     }
 
     private func setupPlayerContainer() {
-        fallbackImageView.image = UIImage(named: fallbackImageName) ?? UIImage(named: "home_like_park")
+        fallbackImageView.image = UIImage(named: fallbackImageName) ?? UIImage(named: "home_reaction_park")
         fallbackImageView.contentMode = .scaleAspectFill
         fallbackImageView.clipsToBounds = true
         fallbackImageView.alpha = videoURL == nil ? 0.18 : 0
@@ -189,17 +189,17 @@ final class VideoPlaybackViewController: UIViewController {
         reactionStack.spacing = 10
 
         reactionStack.addArrangedSubview(reactionPill(
-            image: UIImage(named: "like_un") ?? UIImage(systemName: "heart"),
-            text: formattedLikeCount(),
-            label: likeCountLabel,
-            imageView: likeIconImageView,
-            action: #selector(toggleLike)
+            image: UIImage(named: "reaction_un") ?? UIImage(systemName: "heart"),
+            text: formattedReactionCount(),
+            label: reactionCountLabel,
+            imageView: reactionIconImageView,
+            action: #selector(toggleReaction)
         ))
         reactionStack.addArrangedSubview(reactionPill(
-            image: UIImage(named: "chat_icon") ?? UIImage(systemName: "message.fill"),
-            text: formattedCommentCount(),
-            label: commentCountLabel,
-            action: #selector(showComments)
+            image: UIImage(named: "conversation_icon") ?? UIImage(systemName: "note.fill"),
+            text: formattedReplyCount(),
+            label: replyCountLabel,
+            action: #selector(showReplies)
         ))
 
         view.addSubview(reactionStack)
@@ -212,7 +212,7 @@ final class VideoPlaybackViewController: UIViewController {
 
     private func setupProfileInfo() {
         avatarContainerView.addSubview(avatarImageView)
-        avatarContainerView.addSubview(followButton)
+        avatarContainerView.addSubview(connectButton)
 
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.image = avatarImage()
@@ -223,18 +223,19 @@ final class VideoPlaybackViewController: UIViewController {
         avatarImageView.isUserInteractionEnabled = !isOwnAuthor
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openProfile)))
 
-        followButton.setTitle("+", for: .normal)
-        followButton.setTitleColor(.black, for: .normal)
-        followButton.titleLabel?.font = .monospacedSystemFont(ofSize: 19, weight: .bold)
-        followButton.backgroundColor = .white
-        followButton.layer.cornerRadius = 11
-        followButton.addTarget(self, action: #selector(followAuthor), for: .touchUpInside)
+        connectButton.setTitle("+", for: .normal)
+        connectButton.setTitleColor(.black, for: .normal)
+        connectButton.titleLabel?.font = .monospacedSystemFont(ofSize: 19, weight: .bold)
+        connectButton.backgroundColor = .white
+        connectButton.layer.cornerRadius = 11
+        connectButton.addTarget(self, action: #selector(connectAuthor), for: .touchUpInside)
+        refreshConnectButton()
 
         authorLabel.text = author.displayName
         authorLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         authorLabel.textColor = .white
 
-        captionLabel.text = caption.isEmpty ? "Just had the best random chat..." : caption
+        captionLabel.text = caption.isEmpty ? "Just had the best random conversation..." : caption
         captionLabel.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         captionLabel.textColor = .white
         captionLabel.numberOfLines = 1
@@ -268,7 +269,7 @@ final class VideoPlaybackViewController: UIViewController {
             make.width.height.equalTo(40)
         }
 
-        followButton.snp.makeConstraints { make in
+        connectButton.snp.makeConstraints { make in
             make.centerX.equalTo(avatarImageView)
             make.bottom.equalToSuperview()
             make.width.equalTo(36)
@@ -425,7 +426,7 @@ final class VideoPlaybackViewController: UIViewController {
 
     @objc private func togglePlayback() {
         guard player != nil else {
-            showToast(title: "Video", message: "Video playback will be available after upload.")
+            showToast(title: "Video", note: "Video playback will be available after upload.")
             return
         }
 
@@ -442,9 +443,9 @@ final class VideoPlaybackViewController: UIViewController {
 
     @objc private func showMore() {
         let controller = ReportActionViewController(
-            currentUserID: session.currentUser?.id,
-            targetUserID: authorID,
-            userRepository: userRepository,
+            currentMemberID: session.currentMember?.id,
+            targetMemberID: authorID,
+            memberRepository: memberRepository,
             onShielded: { [weak self] in
                 self?.navigationController?.popViewController(animated: true)
             }
@@ -454,15 +455,15 @@ final class VideoPlaybackViewController: UIViewController {
         present(controller, animated: true)
     }
 
-    @objc private func showComments() {
-        let controller = VideoCommentsViewController(
-            postID: postID,
+    @objc private func showReplies() {
+        let controller = VideoRepliesViewController(
+            entryID: entryID,
             session: session,
-            userRepository: userRepository,
-            postRepository: postRepository,
-            commentRepository: commentRepository,
-            onCommentsChanged: { [weak self] in
-                self?.refreshCommentCount()
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
+            onRepliesChanged: { [weak self] in
+                self?.refreshReplyCount()
             },
             onProfileOpened: { [weak self] in
                 self?.pausePlayback()
@@ -473,54 +474,84 @@ final class VideoPlaybackViewController: UIViewController {
         present(controller, animated: false)
     }
 
-    private func refreshCommentCount() {
-        commentCountLabel.text = formattedCommentCount()
+    private func refreshReplyCount() {
+        replyCountLabel.text = formattedReplyCount()
     }
 
-    private func refreshLikeState() {
-        likeCountLabel.text = formattedLikeCount()
-        guard let userID = session.currentUser?.id else {
-            likeIconImageView.image = UIImage(named: "like_un")
+    private func refreshReactionState() {
+        reactionCountLabel.text = formattedReactionCount()
+        guard let memberID = session.currentMember?.id else {
+            reactionIconImageView.image = UIImage(named: "reaction_un")
             return
         }
-        let isLiked = (try? postRepository.isPostLiked(postID: postID, userID: userID)) ?? false
-        updateLikeIcon(isLiked: isLiked)
+        let isReacted = (try? entryRepository.isEntryReacted(entryID: entryID, memberID: memberID)) ?? false
+        updateReactionIcon(isReacted: isReacted)
     }
 
-    @objc private func toggleLike() {
-        guard let userID = session.currentUser?.id else {
-            showToast(title: "Like", message: "Please log in first.")
+    @objc private func toggleReaction() {
+        guard let memberID = session.currentMember?.id else {
+            showToast(title: "Reaction", note: "Please log in first.")
             return
         }
 
         do {
-            let state = try postRepository.togglePostLike(postID: postID, userID: userID)
-            likeCountLabel.text = "\(state.likeCount)"
-            updateLikeIcon(isLiked: state.isLiked)
-            NotificationCenter.default.post(name: .trilyPostLikeChanged, object: state)
+            let state = try entryRepository.toggleEntryReaction(entryID: entryID, memberID: memberID)
+            reactionCountLabel.text = "\(state.reactionCount)"
+            updateReactionIcon(isReacted: state.isReacted)
+            NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
         } catch {
-            showToast(title: "Like", message: "Unable to update the like right now.")
+            showToast(title: "Reaction", note: "Unable to update the reaction right now.")
         }
     }
 
-    private func updateLikeIcon(isLiked: Bool) {
-        let imageName = isLiked ? "like" : "like_un"
-        likeIconImageView.image = UIImage(named: imageName)?.withRenderingMode(.alwaysOriginal)
+    private func updateReactionIcon(isReacted: Bool) {
+        let imageName = isReacted ? "reaction" : "reaction_un"
+        reactionIconImageView.image = UIImage(named: imageName)?.withRenderingMode(.alwaysOriginal)
     }
 
-    private func formattedLikeCount() -> String {
-        let post = try? postRepository.fetchPost(id: postID)
-        let count = post?.likeCount ?? 0
+    private func formattedReactionCount() -> String {
+        let entry = try? entryRepository.fetchEntry(id: entryID)
+        let count = entry?.reactionCount ?? 0
         return "\(count)"
     }
 
-    private func formattedCommentCount() -> String {
-        let count = (try? commentRepository.commentCount(postID: postID)) ?? 0
+    private func formattedReplyCount() -> String {
+        let count = (try? replyRepository.replyCount(entryID: entryID)) ?? 0
         return "\(count)"
     }
 
-    @objc private func followAuthor() {
-        showToast(title: author.displayName, message: "Follow will be added later.")
+    @objc private func connectAuthor() {
+        guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else { return }
+        performLoadingOperation(note: "Updating connect...") { [weak self] in
+            guard let self else { return }
+            do {
+                let isConnected = try memberRepository.isConnected(
+                    currentMemberID: currentMemberID,
+                    targetMemberID: authorID
+                )
+                if isConnected {
+                    try memberRepository.disconnectMember(currentMemberID: currentMemberID, targetMemberID: authorID)
+                } else {
+                    try memberRepository.createRelation(from: currentMemberID, to: authorID, type: .connect)
+                }
+                refreshConnectButton()
+            } catch {
+                showToast(title: "Connect", note: "Unable to update this relationship.")
+            }
+        }
+    }
+
+    private func refreshConnectButton() {
+        guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else {
+            connectButton.isHidden = true
+            return
+        }
+        connectButton.isHidden = false
+        let isConnected = (try? memberRepository.isConnected(
+            currentMemberID: currentMemberID,
+            targetMemberID: authorID
+        )) ?? false
+        connectButton.setTitle(isConnected ? "✓" : "+", for: .normal)
     }
 
     @objc private func openProfile() {
@@ -528,20 +559,20 @@ final class VideoPlaybackViewController: UIViewController {
         let controller = OtherProfileViewController(
                 name: author.displayName,
                 avatarImageName: author.avatarName,
-                userID: author.id,
+                memberID: author.id,
                 session: session,
-                userRepository: userRepository,
-                postRepository: postRepository,
-                commentRepository: commentRepository,
+                memberRepository: memberRepository,
+                entryRepository: entryRepository,
+                replyRepository: replyRepository,
                 onLogOut: onLogOut
             )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private var author: UserRecord {
-        guard let object = try? userRepository.user(id: authorID) else {
-            return UserRecord(
+    private var author: MemberRecord {
+        guard let object = try? memberRepository.member(id: authorID) else {
+            return MemberRecord(
                 id: authorID,
                 account: "",
                 email: "",
@@ -554,11 +585,11 @@ final class VideoPlaybackViewController: UIViewController {
                 isGuest: false
             )
         }
-        return userRepository.record(from: object)
+        return memberRepository.record(from: object)
     }
 
     private var isOwnAuthor: Bool {
-        session.currentUser?.id == authorID
+        session.currentMember?.id == authorID
     }
 
     private func avatarImage() -> UIImage? {

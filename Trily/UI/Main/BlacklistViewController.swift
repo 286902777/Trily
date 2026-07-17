@@ -10,8 +10,8 @@ private struct BlacklistItem: Hashable {
 
 @MainActor
 final class BlacklistViewController: UIViewController, UICollectionViewDataSource {
-    private let currentUserID: UUID
-    private let userRepository: UserRepository
+    private let currentMemberID: UUID
+    private let memberRepository: MemberRepository
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
@@ -22,9 +22,9 @@ final class BlacklistViewController: UIViewController, UICollectionViewDataSourc
 
     private var items: [BlacklistItem] = []
 
-    init(currentUserID: UUID, userRepository: UserRepository) {
-        self.currentUserID = currentUserID
-        self.userRepository = userRepository
+    init(currentMemberID: UUID, memberRepository: MemberRepository) {
+        self.currentMemberID = currentMemberID
+        self.memberRepository = memberRepository
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -135,9 +135,9 @@ final class BlacklistViewController: UIViewController, UICollectionViewDataSourc
         guard indexPath.item < items.count else { return }
         let item = items[indexPath.item]
         do {
-            try userRepository.unblockUser(currentUserID: currentUserID, targetUserID: item.id)
+            try memberRepository.unblockMember(currentMemberID: currentMemberID, targetMemberID: item.id)
         } catch {
-            showToast(title: "Blacklist", message: "Unable to remove this user right now.")
+            showToast(title: "Blacklist", note: "Unable to remove this member right now.")
             return
         }
         collectionView.performBatchUpdates {
@@ -147,15 +147,15 @@ final class BlacklistViewController: UIViewController, UICollectionViewDataSourc
             self?.updateEmptyState()
         }
         NotificationCenter.default.post(
-            name: .trilyBlockListChanged,
+            name: .trilyRestrictionListChanged,
             object: item.id,
-            userInfo: ["currentUserID": currentUserID]
+            userInfo: ["currentMemberID": currentMemberID]
         )
     }
 
     private func loadItems() {
-        let users = (try? userRepository.blockedUsers(for: currentUserID)) ?? []
-        items = users.map {
+        let members = (try? memberRepository.blockedMembers(for: currentMemberID)) ?? []
+        items = members.map {
             BlacklistItem(
                 id: $0.id,
                 name: $0.displayName,

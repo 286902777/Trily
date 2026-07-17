@@ -6,8 +6,8 @@ import UIKit
 @MainActor
 final class ReleaseVideoViewController: UIViewController {
     private let session: AppSession
-    private let postRepository: PostRepository
-    private let onPostCreated: () -> Void
+    private let entryRepository: EntryRepository
+    private let onEntryCreated: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
@@ -31,12 +31,12 @@ final class ReleaseVideoViewController: UIViewController {
 
     init(
         session: AppSession,
-        postRepository: PostRepository,
-        onPostCreated: @escaping () -> Void
+        entryRepository: EntryRepository,
+        onEntryCreated: @escaping () -> Void
     ) {
         self.session = session
-        self.postRepository = postRepository
-        self.onPostCreated = onPostCreated
+        self.entryRepository = entryRepository
+        self.onEntryCreated = onEntryCreated
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -311,39 +311,42 @@ final class ReleaseVideoViewController: UIViewController {
     @objc private func releaseVideo() {
         let content = textView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else {
-            showToast(title: "Release", message: "Please enter content.")
+            showToast(title: "Release", note: "Please enter content.")
             return
         }
 
         let theme = themeTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !theme.isEmpty else {
-            showToast(title: "Release", message: "Please enter a theme.")
+            showToast(title: "Release", note: "Please enter a theme.")
             return
         }
 
         guard let selectedVideoFileName else {
-            showToast(title: "Release", message: "Please select a video.")
+            showToast(title: "Release", note: "Please select a video.")
             return
         }
 
-        guard let authorID = session.currentUser?.id else {
-            showToast(title: "Release", message: "Please log in first.")
+        guard let authorID = session.currentMember?.id else {
+            showToast(title: "Release", note: "Please log in first.")
             return
         }
 
-        do {
-            let post = try postRepository.createVideoPost(
-                authorID: authorID,
-                content: content,
-                videoFileName: selectedVideoFileName,
-                theme: theme
-            )
-            NotificationCenter.default.post(name: .trilyPostCreated, object: post)
-            onPostCreated()
-            navigationController?.popViewController(animated: true)
-            showToast(title: "Release", message: "Upload successful.")
-        } catch {
-            showToast(title: "Release", message: "Failed to save the video. Please try again.")
+        performLoadingOperation(note: "Publishing...") { [weak self] in
+            guard let self else { return }
+            do {
+                let entry = try entryRepository.createVideoEntry(
+                    authorID: authorID,
+                    content: content,
+                    videoFileName: selectedVideoFileName,
+                    theme: theme
+                )
+                NotificationCenter.default.post(name: .trilyEntryCreated, object: entry)
+                onEntryCreated()
+                navigationController?.popViewController(animated: true)
+                showToast(title: "Release", note: "Upload successful.")
+            } catch {
+                showToast(title: "Release", note: "Failed to save the video. Please try again.")
+            }
         }
     }
 
@@ -379,18 +382,18 @@ extension ReleaseVideoViewController: PHPickerViewControllerDelegate {
         }
 
         guard let videoTypeIdentifier else {
-            showToast(title: "Upload", message: "Please select a video file.")
+            showToast(title: "Upload", note: "Please select a video file.")
             return
         }
 
-        showLoading(message: "Loading...")
+        showLoading(note: "Loading...")
         itemProvider.loadFileRepresentation(forTypeIdentifier: videoTypeIdentifier) { [weak self] url, error in
             guard let self else { return }
 
             if let error {
                 Task { @MainActor in
                     self.hideLoading()
-                    self.showToast(title: "Upload", message: error.localizedDescription)
+                    self.showToast(title: "Upload", note: error.localizedDescription)
                 }
                 return
             }
@@ -398,7 +401,7 @@ extension ReleaseVideoViewController: PHPickerViewControllerDelegate {
             guard let url else {
                 Task { @MainActor in
                     self.hideLoading()
-                    self.showToast(title: "Upload", message: "Failed to read the video file.")
+                    self.showToast(title: "Upload", note: "Failed to read the video file.")
                 }
                 return
             }
@@ -412,7 +415,7 @@ extension ReleaseVideoViewController: PHPickerViewControllerDelegate {
             } catch {
                 Task { @MainActor in
                     self.hideLoading()
-                    self.showToast(title: "Upload", message: "Failed to save the video. Please try again.")
+                    self.showToast(title: "Upload", note: "Failed to save the video. Please try again.")
                 }
             }
         }

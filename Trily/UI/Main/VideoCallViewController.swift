@@ -16,7 +16,7 @@ final class VideoCallViewController: UIViewController {
     private let stateLabel = UILabel()
     private let hangUpButton = UIButton(type: .custom)
 
-    init(contactName: String = "Apien", avatarImageName: String = "chat_v_b") {
+    init(contactName: String = "Apien", avatarImageName: String = "conversation_v_b") {
         self.contactName = contactName
         self.avatarImageName = avatarImageName
         super.init(nibName: nil, bundle: nil)
@@ -161,7 +161,7 @@ final class VideoCallViewController: UIViewController {
     }
 
     @objc private func showMore() {
-        showToast(title: "Call", message: "More actions will be added later.")
+        showToast(title: "Call", note: "More actions will be added later.")
     }
 
     @objc private func endCall() {

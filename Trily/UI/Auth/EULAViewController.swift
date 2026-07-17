@@ -1,11 +1,24 @@
+import Darwin
 import SnapKit
 import UIKit
+
+enum EULAAgreementStore {
+    private static let acceptedKey = "trily.hasAcceptedEULA"
+
+    static var isAccepted: Bool {
+        UserDefaults.standard.bool(forKey: acceptedKey)
+    }
+
+    static func accept() {
+        UserDefaults.standard.set(true, forKey: acceptedKey)
+    }
+}
 
 @MainActor
 final class EULAViewController: UIViewController {
     var onBack: (() -> Void)?
-    var onCancel: (() -> Void)?
     var onAgree: (() -> Void)?
+    var requiresAcceptance = false
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
@@ -214,27 +227,28 @@ final class EULAViewController: UIViewController {
     }
 
     @objc private func handleCancel() {
-        onCancel?()
+        exit(EXIT_SUCCESS)
     }
 
     @objc private func handleAgree() {
+        EULAAgreementStore.accept()
         onAgree?()
     }
 
     @objc private func showTermsNotice() {
-        showToast(title: "Terms of Use", message: "The Terms of Use page will be added later.")
+        showToast(title: "Terms of Use", note: "The Terms of Use page will be added later.")
     }
 
     @objc private func showPrivacyNotice() {
-        showToast(title: "Privacy Policy", message: "The Privacy Policy page will be added later.")
+        showToast(title: "Privacy Policy", note: "The Privacy Policy page will be added later.")
     }
 }
 
 private let eulaBodyText = """
-Welcome to Trily! To make a better place,the following content is not allowed in the app in particular.
+Welcome to Trily! To make a better place,the connected content is not allowed in the app in particular.
 
 1. Any content about child harm,pornography related detrimental to children.
-2. Fake and harmful messages about recent or current events.
+2. Fake and harmful notes about recent or current events.
 3. Any violence,bullying content, publicly promotes pornography and other content.
 
 If we find any content including and not limited to the above violations your content will be deleted and account will be banned.By clicking the above button,you agree to the Terms of Use and Privacy Policy.

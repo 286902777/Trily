@@ -4,10 +4,10 @@ import UIKit
 
 @MainActor
 final class ProfileSetupViewController: UIViewController {
-    private let user: UserRecord
-    private weak var userRepository: UserRepository?
+    private let member: MemberRecord
+    private weak var memberRepository: MemberRepository?
     private let onBack: () -> Void
-    private let onCompleted: (UserRecord) -> Void
+    private let onCompleted: (MemberRecord) -> Void
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
@@ -34,13 +34,13 @@ final class ProfileSetupViewController: UIViewController {
     private var selectedGender: PersonalInfoGender = .male
 
     init(
-        user: UserRecord,
-        userRepository: UserRepository?,
+        member: MemberRecord,
+        memberRepository: MemberRepository?,
         onBack: @escaping () -> Void,
-        onCompleted: @escaping (UserRecord) -> Void
+        onCompleted: @escaping (MemberRecord) -> Void
     ) {
-        self.user = user
-        self.userRepository = userRepository
+        self.member = member
+        self.memberRepository = memberRepository
         self.onBack = onBack
         self.onCompleted = onCompleted
         super.init(nibName: nil, bundle: nil)
@@ -270,25 +270,25 @@ final class ProfileSetupViewController: UIViewController {
     }
 
     private func configureInitialValues() {
-        nameField.text = user.displayName == "New User" ? "" : user.displayName
+        nameField.text = member.displayName == "New Member" ? "" : member.displayName
 
-        let birthday = user.birthday.trimmingCharacters(in: .whitespacesAndNewlines)
+        let birthday = member.birthday.trimmingCharacters(in: .whitespacesAndNewlines)
         birthdayField.text = birthday.isEmpty ? "2000-01-01" : birthday
         if let date = birthdayDateFormatter.date(from: birthdayField.text ?? "") {
             datePicker.date = date
         }
 
-        let location = user.location.trimmingCharacters(in: .whitespacesAndNewlines)
+        let location = member.location.trimmingCharacters(in: .whitespacesAndNewlines)
         let locationName = location.isEmpty ? defaultLocationName : location
         locationField.text = locationName
         selectLocation(named: locationName)
 
-        if let gender = PersonalInfoGender(rawValue: user.gender), !user.gender.isEmpty {
+        if let gender = PersonalInfoGender(rawValue: member.gender), !member.gender.isEmpty {
             selectedGender = gender
         }
         updateGenderButtons()
 
-        if let avatarImage = UIImage(named: user.avatarName) ?? LocalImageStore.image(from: user.avatarName) {
+        if let avatarImage = UIImage(named: member.avatarName) ?? LocalImageStore.image(from: member.avatarName) {
             avatarImageView.contentMode = .scaleAspectFill
             avatarImageView.image = avatarImage
         } else {
@@ -358,23 +358,23 @@ final class ProfileSetupViewController: UIViewController {
         view.endEditing(true)
         let displayName = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !displayName.isEmpty else {
-            showToast(title: "Unable to save", message: "Name cannot be empty.")
+            showToast(title: "Unable to save", note: "Name cannot be empty.")
             return
         }
         guard (2...20).contains(displayName.count) else {
-            showToast(title: "Unable to save", message: "Name must be 2 to 20 characters.")
+            showToast(title: "Unable to save", note: "Name must be 2 to 20 characters.")
             return
         }
 
         do {
-            guard let userRepository else {
-                throw UserRepository.RepositoryError.userNotFound
+            guard let memberRepository else {
+                throw MemberRepository.RepositoryError.memberNotFound
             }
-            let avatarName = selectedAvatarImageName ?? user.avatarName
-            let updated = try userRepository.updateProfile(
-                userID: user.id,
+            let avatarName = selectedAvatarImageName ?? member.avatarName
+            let updated = try memberRepository.updateProfile(
+                memberID: member.id,
                 displayName: displayName,
-                bio: user.bio,
+                bio: member.bio,
                 avatarName: avatarName,
                 birthday: selectedBirthday,
                 location: selectedLocation,
@@ -382,7 +382,7 @@ final class ProfileSetupViewController: UIViewController {
             )
             onCompleted(updated)
         } catch {
-            showToast(title: "Unable to save", message: "Profile save failed. Please try again later.")
+            showToast(title: "Unable to save", note: "Profile save failed. Please try again later.")
         }
     }
 
@@ -445,9 +445,9 @@ extension ProfileSetupViewController: PHPickerViewControllerDelegate {
                 avatarImageView.image = image
                 do {
                     let fileName = try LocalImageStore.saveSelectedImage(image)
-                    selectedAvatarImageName = LocalImageStore.postImagePrefix + fileName
+                    selectedAvatarImageName = LocalImageStore.entryImagePrefix + fileName
                 } catch {
-                    showToast(title: "Unable to upload", message: "Please choose another image.")
+                    showToast(title: "Unable to upload", note: "Please choose another image.")
                 }
             }
         }

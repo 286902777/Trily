@@ -87,7 +87,7 @@ final class SeedCipher {
 
 struct SeedRouteEnvelope: Decodable {
     let code: String
-    let message: String?
+    let note: String?
     let result: String?
 }
 
@@ -99,8 +99,8 @@ struct SeedRouteConfiguration: Equatable {
 enum SeedRouteError: LocalizedError {
     case invalidResponse
     case invalidPayload
-    case serverMessage(String)
-    case network(SeedNetworkError)
+    case serverNote(String)
+    case network(SeedTransportError)
     case cipher(Error)
 
     var errorDescription: String? {
@@ -109,8 +109,8 @@ enum SeedRouteError: LocalizedError {
             return "The route service returned an invalid response."
         case .invalidPayload:
             return "The route configuration is invalid."
-        case .serverMessage(let message):
-            return message
+        case .serverNote(let note):
+            return note
         case .network(let error):
             return error.localizedDescription
         case .cipher:
@@ -124,8 +124,8 @@ private enum SeedRouteDefaultsKey {
     static let pushToken = "trily.pushToken"
     static let hostURL = "trily.hostURL"
     static let loginFlag = "trily.routeLoginFlag"
-    static let userToken = "trily.userToken"
-    static let userPassword = "trily.userPassword"
+    static let memberToken = "trily.memberToken"
+    static let memberPassword = "trily.memberPassword"
     static let deviceID = "trily.deviceID"
 }
 
@@ -135,16 +135,16 @@ final class SeedRouteManager {
 
     var onRouteResolved: ((Result<SeedRouteConfiguration, SeedRouteError>) -> Void)?
 
-    private let networkService: SeedNetworkService
+    private let transport: SeedRouteTransport
     private let defaults: UserDefaults
     private let decoder: JSONDecoder
 
     init(
-        networkService: SeedNetworkService? = nil,
+        transport: SeedRouteTransport? = nil,
         defaults: UserDefaults = .standard,
         decoder: JSONDecoder = JSONDecoder()
     ) {
-        self.networkService = networkService ?? .shared
+        self.transport = transport ?? .shared
         self.defaults = defaults
         self.decoder = decoder
     }
@@ -158,9 +158,8 @@ final class SeedRouteManager {
     func requestAppInfo(
         completion: @escaping (Result<SeedRouteConfiguration, SeedRouteError>) -> Void
     ) {
-        networkService.requestData(
-            "opi/v1/trilyo",
-            method: .post,
+        transport.send(
+            path: "opi/v1/trilyo",
             parameters: makeAppInfoParameters(),
             headers: requestHeaders()
         ) { [weak self] result in
@@ -193,9 +192,8 @@ final class SeedRouteManager {
             "trilyd": password,
             "trilyn": deviceID
         ]
-        networkService.requestData(
-            "opi/v1/trilyl",
-            method: .post,
+        transport.send(
+            path: "opi/v1/trilyl",
             parameters: parameters,
             headers: requestHeaders()
         ) { [weak self] result in
@@ -207,10 +205,10 @@ final class SeedRouteManager {
                     let payload = try decryptedPayload(from: envelope)
                     let token = string(from: payload["token"])
                     if let token, !token.isEmpty {
-                        defaults.set(token, forKey: SeedRouteDefaultsKey.userToken)
+                        defaults.set(token, forKey: SeedRouteDefaultsKey.memberToken)
                     }
                     if let password = string(from: payload["password"]), !password.isEmpty {
-                        defaults.set(password, forKey: SeedRouteDefaultsKey.userPassword)
+                        defaults.set(password, forKey: SeedRouteDefaultsKey.memberPassword)
                     }
                     completion(.success(token))
                 } catch let error as SeedRouteError {
@@ -228,9 +226,8 @@ final class SeedRouteManager {
         _ time: String,
         completion: @escaping (Result<Void, SeedRouteError>) -> Void
     ) {
-        networkService.requestData(
-            "opi/v1/trilyt",
-            method: .post,
+        transport.send(
+            path: "opi/v1/trilyt",
             parameters: ["trilyo": time],
             headers: requestHeaders()
         ) { [weak self] result in
@@ -239,7 +236,7 @@ final class SeedRouteManager {
         }
     }
 
-    func reportPayment(
+    func reportTransaction(
         transactionNumber: String,
         orderCode: String,
         receipt: String,
@@ -265,9 +262,8 @@ final class SeedRouteManager {
             parameters["currency"] = currency
         }
 
-        networkService.requestData(
-            "opi/v1/trilyp",
-            method: .post,
+        transport.send(
+            path: "opi/v1/trilyp",
             parameters: parameters,
             headers: requestHeaders()
         ) { [weak self] result in
@@ -295,7 +291,7 @@ final class SeedRouteManager {
             "appVersion": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0",
             "deviceNo": deviceID,
             "pushToken": defaults.string(forKey: SeedRouteDefaultsKey.pushToken) ?? "",
-            "loginToken": defaults.string(forKey: SeedRouteDefaultsKey.userToken) ?? "",
+            "loginToken": defaults.string(forKey: SeedRouteDefaultsKey.memberToken) ?? "",
             "appId": Bundle.main.bundleIdentifier ?? "com.kobeOwns.Trily"
         ]
     }
@@ -323,7 +319,7 @@ final class SeedRouteManager {
 
     private func decryptedPayload(from envelope: SeedRouteEnvelope) throws -> [String: Any] {
         guard envelope.code == "0000" else {
-            throw SeedRouteError.serverMessage(envelope.message ?? "The route request failed.")
+            throw SeedRouteError.serverNote(envelope.note ?? "The route request failed.")
         }
         guard let encryptedResult = envelope.result, !encryptedResult.isEmpty else {
             throw SeedRouteError.invalidPayload
@@ -344,14 +340,14 @@ final class SeedRouteManager {
     }
 
     private func validateEnvelopeResult(
-        _ result: Result<Data, SeedNetworkError>
+        _ result: Result<Data, SeedTransportError>
     ) -> Result<Void, SeedRouteError> {
         switch result {
         case .success(let data):
             do {
                 let envelope = try decoder.decode(SeedRouteEnvelope.self, from: data)
                 guard envelope.code == "0000" else {
-                    return .failure(.serverMessage(envelope.message ?? "The request failed."))
+                    return .failure(.serverNote(envelope.note ?? "The request failed."))
                 }
                 return .success(())
             } catch {

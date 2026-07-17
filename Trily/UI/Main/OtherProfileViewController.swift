@@ -1,16 +1,16 @@
 import SnapKit
 import UIKit
 
-private struct OtherProfilePostItem: Hashable {
+private struct OtherProfileEntryItem: Hashable {
     let id: UUID
-    let type: PostType
+    let type: EntryType
     let imageName: String
     let authorName: String
     let authorAvatarName: String
     let themeText: String
-    let likeCount: Int64
-    let commentCount: Int64
-    let isLiked: Bool
+    let reactionCount: Int64
+    let replyCount: Int64
+    let isReacted: Bool
 }
 
 @MainActor
@@ -18,18 +18,18 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     private let session: AppSession?
     private let name: String
     private let avatarImageName: String
-    private let userID: UUID?
-    private let userRepository: UserRepository?
-    private let postRepository: PostRepository?
-    private let commentRepository: CommentRepository?
+    private let memberID: UUID?
+    private let memberRepository: MemberRepository?
+    private let entryRepository: EntryRepository?
+    private let replyRepository: ReplyRepository?
     private let onLogOut: () -> Void
     private var fallbackCoreDataStack: CoreDataStack?
     private var fallbackSession: AppSession?
-    private var fallbackUserRepository: UserRepository?
-    private var fallbackPostRepository: PostRepository?
-    private var fallbackCommentRepository: CommentRepository?
-    private var resolvedMessageRepository: MessageRepository?
-    private var profileUser: UserRecord?
+    private var fallbackMemberRepository: MemberRepository?
+    private var fallbackEntryRepository: EntryRepository?
+    private var fallbackReplyRepository: ReplyRepository?
+    private var resolvedNoteRepository: NoteRepository?
+    private var profileMember: MemberRecord?
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let headerImageView = UIImageView()
@@ -42,33 +42,33 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     private let nameLabel = UILabel()
     private let worksLabel = UILabel()
     private let fansLabel = UILabel()
-    private let followLabel = UILabel()
+    private let connectLabel = UILabel()
     private let bioLabel = UILabel()
-    private let chatButton = UIButton(type: .custom)
-    private let postTitleLabel = UILabel()
+    private let conversationButton = UIButton(type: .custom)
+    private let entryTitleLabel = UILabel()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: Self.makeLayout())
     private let emptyView = TEmptyView()
-    private var postLikeObserver: NSObjectProtocol?
+    private var entryReactionObserver: NSObjectProtocol?
 
-    private var posts: [OtherProfilePostItem] = []
+    private var entries: [OtherProfileEntryItem] = []
 
     init(
         name: String = "Apien",
         avatarImageName: String = "home_avatar",
-        userID: UUID? = nil,
+        memberID: UUID? = nil,
         session: AppSession? = nil,
-        userRepository: UserRepository? = nil,
-        postRepository: PostRepository? = nil,
-        commentRepository: CommentRepository? = nil,
+        memberRepository: MemberRepository? = nil,
+        entryRepository: EntryRepository? = nil,
+        replyRepository: ReplyRepository? = nil,
         onLogOut: @escaping () -> Void = {}
     ) {
         self.session = session
         self.name = name
         self.avatarImageName = avatarImageName
-        self.userID = userID
-        self.userRepository = userRepository
-        self.postRepository = postRepository
-        self.commentRepository = commentRepository
+        self.memberID = memberID
+        self.memberRepository = memberRepository
+        self.entryRepository = entryRepository
+        self.replyRepository = replyRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -83,16 +83,16 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        loadProfileUser()
-        loadPosts()
+        loadProfileMember()
+        loadEntries()
         setupView()
-        setupPostLikeObserver()
+        setupEntryReactionObserver()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        loadProfileUser()
-        loadPosts()
+        loadProfileMember()
+        loadEntries()
         collectionView.reloadData()
         updateEmptyState()
         refreshProfileContent()
@@ -104,8 +104,8 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     }
 
     deinit {
-        if let postLikeObserver {
-            NotificationCenter.default.removeObserver(postLikeObserver)
+        if let entryReactionObserver {
+            NotificationCenter.default.removeObserver(entryReactionObserver)
         }
     }
 
@@ -116,7 +116,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         setupNavigation()
         setupProfileHeader()
         setupStatsAndBio()
-        setupPostList()
+        setupEntryList()
         setupEmptyView()
         updateEmptyState()
     }
@@ -203,7 +203,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         addButton.titleLabel?.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         addButton.backgroundColor = .white
         addButton.layer.cornerRadius = 12
-        addButton.addTarget(self, action: #selector(followUser), for: .touchUpInside)
+        addButton.addTarget(self, action: #selector(connectMember), for: .touchUpInside)
 
         nameLabel.text = profileDisplayName
         nameLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
@@ -238,28 +238,28 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         bioLabel.textColor = .white
         bioLabel.numberOfLines = 2
 
-        chatButton.setTitle("Chat", for: .normal)
-        chatButton.setTitleColor(UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1), for: .normal)
-        chatButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        chatButton.setImage(UIImage(named: "other_chat"), for: .normal)
-        chatButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: -6, bottom: 0, right: 6)
-        chatButton.backgroundColor = UIColor.white.withAlphaComponent(0.16)
-        chatButton.layer.cornerRadius = 25
-        chatButton.layer.borderWidth = 1
-        chatButton.layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
-        chatButton.layer.shadowColor = UIColor.white.cgColor
-        chatButton.layer.shadowOpacity = 0.18
-        chatButton.layer.shadowOffset = .zero
-        chatButton.layer.shadowRadius = 8
-        chatButton.addTarget(self, action: #selector(openChat), for: .touchUpInside)
+        conversationButton.setTitle("Chat", for: .normal)
+        conversationButton.setTitleColor(UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1), for: .normal)
+        conversationButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        conversationButton.setImage(UIImage(named: "other_conversation"), for: .normal)
+        conversationButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: -6, bottom: 0, right: 6)
+        conversationButton.backgroundColor = UIColor.white.withAlphaComponent(0.16)
+        conversationButton.layer.cornerRadius = 25
+        conversationButton.layer.borderWidth = 1
+        conversationButton.layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
+        conversationButton.layer.shadowColor = UIColor.white.cgColor
+        conversationButton.layer.shadowOpacity = 0.18
+        conversationButton.layer.shadowOffset = .zero
+        conversationButton.layer.shadowRadius = 8
+        conversationButton.addTarget(self, action: #selector(openConversation), for: .touchUpInside)
 
-        [worksLabel, fansLabel, followLabel].forEach {
+        [worksLabel, fansLabel, connectLabel].forEach {
             $0.textAlignment = .center
             $0.numberOfLines = 2
             view.addSubview($0)
         }
         view.addSubview(bioLabel)
-        view.addSubview(chatButton)
+        view.addSubview(conversationButton)
 
         fansLabel.snp.makeConstraints { make in
             make.top.equalTo(nameLabel.snp.bottom).offset(20)
@@ -273,7 +273,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
             make.width.equalTo(92)
         }
 
-        followLabel.snp.makeConstraints { make in
+        connectLabel.snp.makeConstraints { make in
             make.centerY.equalTo(fansLabel)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
             make.width.equalTo(92)
@@ -282,10 +282,10 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.top.equalTo(fansLabel.snp.bottom).offset(34)
-            make.trailing.lessThanOrEqualTo(chatButton.snp.leading).offset(-18)
+            make.trailing.lessThanOrEqualTo(conversationButton.snp.leading).offset(-18)
         }
 
-        chatButton.snp.makeConstraints { make in
+        conversationButton.snp.makeConstraints { make in
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
             make.centerY.equalTo(bioLabel)
             make.width.equalTo(118)
@@ -295,29 +295,29 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         refreshProfileContent()
     }
 
-    private func setupPostList() {
-        postTitleLabel.text = "Post"
-        postTitleLabel.font = .boldSystemFont(ofSize: 26)
-        postTitleLabel.textColor = .white
+    private func setupEntryList() {
+        entryTitleLabel.text = "Entry"
+        entryTitleLabel.font = .boldSystemFont(ofSize: 26)
+        entryTitleLabel.textColor = .white
 
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
         collectionView.showsVerticalScrollIndicator = false
         collectionView.dataSource = self
         collectionView.delegate = self
-        collectionView.register(OtherProfilePostCell.self, forCellWithReuseIdentifier: OtherProfilePostCell.reuseIdentifier)
+        collectionView.register(OtherProfileEntryCell.self, forCellWithReuseIdentifier: OtherProfileEntryCell.reuseIdentifier)
 
-        view.addSubview(postTitleLabel)
+        view.addSubview(entryTitleLabel)
         view.addSubview(collectionView)
 
-        postTitleLabel.snp.makeConstraints { make in
+        entryTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.top.equalTo(bioLabel.snp.bottom).offset(48)
         }
 
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.bottom.equalToSuperview()
-            make.top.equalTo(postTitleLabel.snp.bottom).offset(14)
+            make.top.equalTo(entryTitleLabel.snp.bottom).offset(14)
         }
     }
 
@@ -330,147 +330,147 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     }
 
     private func updateEmptyState() {
-        let isEmpty = posts.isEmpty
+        let isEmpty = entries.isEmpty
         emptyView.isHidden = !isEmpty
         collectionView.isHidden = isEmpty
     }
 
-    private func loadPosts() {
+    private func loadEntries() {
         guard let repositories = activeRepositories() else {
-            posts = []
+            entries = []
             return
         }
 
-        let targetID = profileUser?.id ?? userID ?? resolvedUserID()
+        let targetID = profileMember?.id ?? memberID ?? resolvedMemberID()
         guard let targetID else {
-            posts = []
+            entries = []
             return
         }
 
-        let records = (try? repositories.post.fetchPosts(authorID: targetID)) ?? []
-        let currentUserID = activeSession(userRepository: repositories.user)?.currentUser?.id
-        posts = records.map { record in
-            OtherProfilePostItem(
+        let records = (try? repositories.entry.fetchEntries(authorID: targetID)) ?? []
+        let currentMemberID = activeSession(memberRepository: repositories.member)?.currentMember?.id
+        entries = records.map { record in
+            OtherProfileEntryItem(
                 id: record.id,
                 type: record.type,
                 imageName: record.imageName,
                 authorName: profileDisplayName,
                 authorAvatarName: profileAvatarName,
                 themeText: "# \(record.theme)",
-                likeCount: record.likeCount,
-                commentCount: record.commentCount,
-                isLiked: currentUserID.map { currentUserID in
-                    (try? repositories.post.isPostLiked(postID: record.id, userID: currentUserID)) ?? false
+                reactionCount: record.reactionCount,
+                replyCount: record.replyCount,
+                isReacted: currentMemberID.map { currentMemberID in
+                    (try? repositories.entry.isEntryReacted(entryID: record.id, memberID: currentMemberID)) ?? false
                 } ?? false
             )
         }
     }
 
-    private func setupPostLikeObserver() {
-        postLikeObserver = NotificationCenter.default.addObserver(
-            forName: .trilyPostLikeChanged,
+    private func setupEntryReactionObserver() {
+        entryReactionObserver = NotificationCenter.default.addObserver(
+            forName: .trilyEntryReactionChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.loadPosts()
+                self?.loadEntries()
                 self?.collectionView.reloadData()
                 self?.refreshProfileContent()
             }
         }
     }
 
-    private func loadProfileUser() {
+    private func loadProfileMember() {
         guard let repositories = activeRepositories() else { return }
 
-        if let userID, let object = try? repositories.user.user(id: userID) {
-            profileUser = repositories.user.record(from: object)
+        if let memberID, let object = try? repositories.member.member(id: memberID) {
+            profileMember = repositories.member.record(from: object)
             return
         }
 
-        guard let object = try? repositories.user.user(displayName: name) else { return }
-        profileUser = repositories.user.record(from: object)
+        guard let object = try? repositories.member.member(displayName: name) else { return }
+        profileMember = repositories.member.record(from: object)
     }
 
-    private func resolvedUserID() -> UUID? {
+    private func resolvedMemberID() -> UUID? {
         guard let repositories = activeRepositories(),
-              let object = try? repositories.user.user(displayName: name) else {
+              let object = try? repositories.member.member(displayName: name) else {
             return nil
         }
-        return repositories.user.record(from: object).id
+        return repositories.member.record(from: object).id
     }
 
-    private func activeRepositories() -> (user: UserRepository, post: PostRepository, comment: CommentRepository)? {
-        if let userRepository, let postRepository, let commentRepository {
-            return (userRepository, postRepository, commentRepository)
+    private func activeRepositories() -> (member: MemberRepository, entry: EntryRepository, reply: ReplyRepository)? {
+        if let memberRepository, let entryRepository, let replyRepository {
+            return (memberRepository, entryRepository, replyRepository)
         }
 
-        if let fallbackUserRepository, let fallbackPostRepository, let fallbackCommentRepository {
-            return (fallbackUserRepository, fallbackPostRepository, fallbackCommentRepository)
+        if let fallbackMemberRepository, let fallbackEntryRepository, let fallbackReplyRepository {
+            return (fallbackMemberRepository, fallbackEntryRepository, fallbackReplyRepository)
         }
 
         let stack = CoreDataStack()
         fallbackCoreDataStack = stack
-        fallbackUserRepository = UserRepository(context: stack.viewContext)
-        fallbackPostRepository = PostRepository(context: stack.viewContext)
-        fallbackCommentRepository = CommentRepository(context: stack.viewContext)
+        fallbackMemberRepository = MemberRepository(context: stack.viewContext)
+        fallbackEntryRepository = EntryRepository(context: stack.viewContext)
+        fallbackReplyRepository = ReplyRepository(context: stack.viewContext)
 
-        guard let fallbackUserRepository, let fallbackPostRepository, let fallbackCommentRepository else { return nil }
-        return (fallbackUserRepository, fallbackPostRepository, fallbackCommentRepository)
+        guard let fallbackMemberRepository, let fallbackEntryRepository, let fallbackReplyRepository else { return nil }
+        return (fallbackMemberRepository, fallbackEntryRepository, fallbackReplyRepository)
     }
 
-    private func activeSession(userRepository: UserRepository) -> AppSession? {
+    private func activeSession(memberRepository: MemberRepository) -> AppSession? {
         if let session { return session }
         if let fallbackSession { return fallbackSession }
 
         let restoredSession = AppSession()
-        guard let userID = restoredSession.persistedUserID,
-              let object = try? userRepository.user(id: userID) else {
+        guard let memberID = restoredSession.persistedMemberID,
+              let object = try? memberRepository.member(id: memberID) else {
             return nil
         }
-        restoredSession.currentUser = userRepository.record(from: object)
+        restoredSession.currentMember = memberRepository.record(from: object)
         fallbackSession = restoredSession
         return restoredSession
     }
 
-    private func activeMessageRepository(userRepository: UserRepository) -> MessageRepository {
-        if let resolvedMessageRepository {
-            return resolvedMessageRepository
+    private func activeNoteRepository(memberRepository: MemberRepository) -> NoteRepository {
+        if let resolvedNoteRepository {
+            return resolvedNoteRepository
         }
-        let repository = MessageRepository(context: userRepository.managedObjectContext)
-        resolvedMessageRepository = repository
+        let repository = NoteRepository(context: memberRepository.managedObjectContext)
+        resolvedNoteRepository = repository
         return repository
     }
 
-    private func openPost(_ item: OtherProfilePostItem) {
+    private func openEntry(_ item: OtherProfileEntryItem) {
         guard let repositories = activeRepositories(),
-              let activeSession = activeSession(userRepository: repositories.user),
-              let post = try? repositories.post.fetchPost(id: item.id) else {
+              let activeSession = activeSession(memberRepository: repositories.member),
+              let entry = try? repositories.entry.fetchEntry(id: item.id) else {
             return
         }
 
         let controller: UIViewController
-        switch post.type {
+        switch entry.type {
         case .video:
             controller = VideoPlaybackViewController(
-                postID: post.id,
-                videoURL: LocalVideoStore.localVideoURL(from: post.imageName),
-                fallbackImageName: post.imageName,
-                caption: post.content,
-                authorID: post.authorID,
+                entryID: entry.id,
+                videoURL: LocalVideoStore.localVideoURL(from: entry.imageName),
+                fallbackImageName: entry.imageName,
+                caption: entry.content,
+                authorID: entry.authorID,
                 session: activeSession,
-                userRepository: repositories.user,
-                postRepository: repositories.post,
-                commentRepository: repositories.comment,
+                memberRepository: repositories.member,
+                entryRepository: repositories.entry,
+                replyRepository: repositories.reply,
                 onLogOut: onLogOut
             )
         case .dynamic:
             controller = DynamicDetailViewController(
-                postID: post.id,
+                entryID: entry.id,
                 session: activeSession,
-                userRepository: repositories.user,
-                postRepository: repositories.post,
-                commentRepository: repositories.comment
+                memberRepository: repositories.member,
+                entryRepository: repositories.entry,
+                replyRepository: repositories.reply
             )
         }
         controller.hidesBottomBarWhenPushed = true
@@ -478,20 +478,20 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     }
 
     private var profileDisplayName: String {
-        let displayName = profileUser?.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let displayName = profileMember?.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         return displayName?.isEmpty == false ? displayName ?? name : name
     }
 
     private var profileBio: String {
-        let bio = profileUser?.bio.trimmingCharacters(in: .whitespacesAndNewlines)
-        if profileUser != nil {
+        let bio = profileMember?.bio.trimmingCharacters(in: .whitespacesAndNewlines)
+        if profileMember != nil {
             return bio ?? ""
         }
         return "Life is a journey, embrace it."
     }
 
     private var profileAvatarName: String {
-        let storedAvatarName = profileUser?.avatarName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let storedAvatarName = profileMember?.avatarName.trimmingCharacters(in: .whitespacesAndNewlines)
         return storedAvatarName?.isEmpty == false ? storedAvatarName ?? avatarImageName : avatarImageName
     }
 
@@ -501,15 +501,15 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
             ?? UIImage(named: "home_avatar")
     }
 
-    private func profileStats() -> (works: String, fans: String, follow: String) {
-        let worksText = "\(posts.count)"
-        guard let targetID = profileUser?.id ?? userID,
+    private func profileStats() -> (works: String, fans: String, connect: String) {
+        let worksText = "\(entries.count)"
+        guard let targetID = profileMember?.id ?? memberID,
               let repositories = activeRepositories(),
-              let stats = try? repositories.user.profileStats(for: targetID) else {
+              let stats = try? repositories.member.profileStats(for: targetID) else {
             return (worksText, "0", "0")
         }
 
-        return (worksText, "\(stats.followerCount)", "\(stats.followingCount)")
+        return (worksText, "\(stats.connectorCount)", "\(stats.connectedCount)")
     }
 
     private func refreshProfileContent() {
@@ -519,8 +519,26 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         nameLabel.text = profileDisplayName
         worksLabel.attributedText = statText(value: stats.works, title: "Works")
         fansLabel.attributedText = statText(value: stats.fans, title: "Fans")
-        followLabel.attributedText = statText(value: stats.follow, title: "Follow")
+        connectLabel.attributedText = statText(value: stats.connect, title: "Connect")
         bioLabel.text = profileBio
+        refreshConnectButton()
+    }
+
+    private func refreshConnectButton() {
+        guard let repositories = activeRepositories(),
+              let activeSession = activeSession(memberRepository: repositories.member),
+              let currentMemberID = activeSession.currentMember?.id,
+              let targetMemberID = profileMember?.id ?? memberID ?? resolvedMemberID(),
+              currentMemberID != targetMemberID else {
+            addButton.isHidden = true
+            return
+        }
+        addButton.isHidden = false
+        let isConnected = (try? repositories.member.isConnected(
+            currentMemberID: currentMemberID,
+            targetMemberID: targetMemberID
+        )) ?? false
+        addButton.setTitle(isConnected ? "✓" : "+", for: .normal)
     }
 
     private static func makeLayout() -> UICollectionViewLayout {
@@ -553,17 +571,17 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        posts.count
+        entries.count
     }
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let cell = collectionView.dequeueReusableCell(
-            withReuseIdentifier: OtherProfilePostCell.reuseIdentifier,
+            withReuseIdentifier: OtherProfileEntryCell.reuseIdentifier,
             for: indexPath
-        ) as? OtherProfilePostCell else {
+        ) as? OtherProfileEntryCell else {
             return UICollectionViewCell()
         }
-        cell.configure(with: posts[indexPath.item]) { [weak self] in
+        cell.configure(with: entries[indexPath.item]) { [weak self] in
             self?.showMore()
         }
         return cell
@@ -572,9 +590,9 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     @objc private func showMore() {
         guard let repositories = activeRepositories() else { return }
         let controller = ReportActionViewController(
-            currentUserID: activeSession(userRepository: repositories.user)?.currentUser?.id,
-            targetUserID: profileUser?.id ?? userID ?? resolvedUserID(),
-            userRepository: repositories.user,
+            currentMemberID: activeSession(memberRepository: repositories.member)?.currentMember?.id,
+            targetMemberID: profileMember?.id ?? memberID ?? resolvedMemberID(),
+            memberRepository: repositories.member,
             onShielded: { [weak self] in
                 self?.navigationController?.popViewController(animated: true)
             }
@@ -584,44 +602,66 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         present(controller, animated: true)
     }
 
-    @objc private func followUser() {
-        showToast(title: profileDisplayName, message: "Follow will be added later.")
+    @objc private func connectMember() {
+        guard let repositories = activeRepositories(),
+              let activeSession = activeSession(memberRepository: repositories.member),
+              let currentMemberID = activeSession.currentMember?.id,
+              let targetMemberID = profileMember?.id ?? memberID ?? resolvedMemberID(),
+              currentMemberID != targetMemberID else { return }
+
+        performLoadingOperation(note: "Updating connect...") { [weak self] in
+            guard let self else { return }
+            do {
+                let isConnected = try repositories.member.isConnected(
+                    currentMemberID: currentMemberID,
+                    targetMemberID: targetMemberID
+                )
+                if isConnected {
+                    try repositories.member.disconnectMember(currentMemberID: currentMemberID, targetMemberID: targetMemberID)
+                } else {
+                    try repositories.member.createRelation(from: currentMemberID, to: targetMemberID, type: .connect)
+                }
+                refreshProfileContent()
+            } catch {
+                showToast(title: "Connect", note: "Unable to update this relationship.")
+            }
+        }
     }
 
-    @objc private func openChat() {
+    @objc private func openConversation() {
         guard let repositories = activeRepositories(),
-              let activeSession = activeSession(userRepository: repositories.user),
-              let currentUserID = activeSession.currentUser?.id,
-              let targetUserID = profileUser?.id ?? userID ?? resolvedUserID(),
-              targetUserID != currentUserID else {
-            showToast(title: "Chat", message: "Unable to open this conversation.")
+              let activeSession = activeSession(memberRepository: repositories.member),
+              let currentMemberID = activeSession.currentMember?.id,
+              let targetMemberID = profileMember?.id ?? memberID ?? resolvedMemberID(),
+              targetMemberID != currentMemberID else {
+            showToast(title: "Conversation", note: "Unable to open this conversation.")
             return
         }
 
-        let messageRepository = activeMessageRepository(userRepository: repositories.user)
-        guard (try? repositories.user.isBlocked(
-            currentUserID: currentUserID,
-            targetUserID: targetUserID
+        let noteRepository = activeNoteRepository(memberRepository: repositories.member)
+        guard (try? repositories.member.isBlocked(
+            currentMemberID: currentMemberID,
+            targetMemberID: targetMemberID
         )) != true else {
-            showToast(title: "Chat", message: "This user is in your blacklist.")
+            showToast(title: "Conversation", note: "This member is in your blacklist.")
             return
         }
-        guard let thread = try? messageRepository.findOrCreateThread(
-            currentUserID: currentUserID,
-            otherUserID: targetUserID
+        guard let thread = try? noteRepository.findOrCreateThread(
+            currentMemberID: currentMemberID,
+            otherMemberID: targetMemberID
         ) else {
-            showToast(title: "Chat", message: "Unable to open this conversation.")
+            showToast(title: "Conversation", note: "Unable to open this conversation.")
             return
         }
 
-        let controller = MessageDetailViewController(
+        let controller = NoteDetailViewController(
             threadID: thread.id,
-            otherUserID: targetUserID,
+            otherMemberID: targetMemberID,
             session: activeSession,
-            userRepository: repositories.user,
-            postRepository: repositories.post,
-            commentRepository: repositories.comment,
-            messageRepository: messageRepository,
+            memberRepository: repositories.member,
+            entryRepository: repositories.entry,
+            replyRepository: repositories.reply,
+            noteRepository: noteRepository,
             onLogOut: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
@@ -631,22 +671,22 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
 extension OtherProfileViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard posts.indices.contains(indexPath.item) else { return }
+        guard entries.indices.contains(indexPath.item) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        openPost(posts[indexPath.item])
+        openEntry(entries[indexPath.item])
     }
 }
 
-private final class OtherProfilePostCell: UICollectionViewCell {
-    static let reuseIdentifier = "OtherProfilePostCell"
+private final class OtherProfileEntryCell: UICollectionViewCell {
+    static let reuseIdentifier = "OtherProfileEntryCell"
 
     private let cardView = UIView()
     private let headerAvatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let authorLabel = UILabel()
     private let moreButton = UIButton(type: .custom)
     private let imageView = UIImageView()
-    private let likePill = OtherProfileMetricPill(imageName: "like_un")
-    private let commentPill = OtherProfileMetricPill(imageName: "chat_cell_c")
+    private let reactionPill = OtherProfileMetricPill(imageName: "reaction_un")
+    private let replyPill = OtherProfileMetricPill(imageName: "conversation_cell_c")
     private let themeLabel = UILabel()
     private var onMoreTapped: (() -> Void)?
 
@@ -664,7 +704,7 @@ private final class OtherProfilePostCell: UICollectionViewCell {
         onMoreTapped = nil
     }
 
-    func configure(with item: OtherProfilePostItem, onMoreTapped: @escaping () -> Void) {
+    func configure(with item: OtherProfileEntryItem, onMoreTapped: @escaping () -> Void) {
         if let videoURL = LocalVideoStore.localVideoURL(from: item.imageName) {
             imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
         } else if let localImage = LocalImageStore.image(from: item.imageName) {
@@ -676,8 +716,8 @@ private final class OtherProfilePostCell: UICollectionViewCell {
         headerAvatarImageView.image = UIImage(named: item.authorAvatarName)
             ?? LocalImageStore.image(from: item.authorAvatarName)
             ?? UIImage(named: "home_avatar")
-        likePill.configure(text: "\(item.likeCount)", imageName: item.isLiked ? "like" : "like_un")
-        commentPill.configure(text: "\(item.commentCount)")
+        reactionPill.configure(text: "\(item.reactionCount)", imageName: item.isReacted ? "reaction" : "reaction_un")
+        replyPill.configure(text: "\(item.replyCount)")
         themeLabel.text = item.themeText
         self.onMoreTapped = onMoreTapped
     }
@@ -720,8 +760,8 @@ private final class OtherProfilePostCell: UICollectionViewCell {
         cardView.addSubview(authorLabel)
         cardView.addSubview(moreButton)
         cardView.addSubview(imageView)
-        cardView.addSubview(likePill)
-        cardView.addSubview(commentPill)
+        cardView.addSubview(reactionPill)
+        cardView.addSubview(replyPill)
         cardView.addSubview(themeLabel)
 
         cardView.snp.makeConstraints { make in
@@ -752,15 +792,15 @@ private final class OtherProfilePostCell: UICollectionViewCell {
             make.height.equalTo(170)
         }
 
-        commentPill.snp.makeConstraints { make in
+        replyPill.snp.makeConstraints { make in
             make.trailing.equalTo(imageView).offset(-10)
             make.bottom.equalTo(imageView).offset(-10)
             make.height.equalTo(34)
         }
 
-        likePill.snp.makeConstraints { make in
-            make.trailing.equalTo(commentPill.snp.leading).offset(-8)
-            make.centerY.equalTo(commentPill)
+        reactionPill.snp.makeConstraints { make in
+            make.trailing.equalTo(replyPill.snp.leading).offset(-8)
+            make.centerY.equalTo(replyPill)
             make.height.equalTo(34)
             make.leading.greaterThanOrEqualTo(imageView).offset(10)
         }

@@ -41,20 +41,21 @@ final class CoreDataStack {
     private static func makeModel() -> NSManagedObjectModel {
         let model = NSManagedObjectModel()
         model.entities = [
-            makeUserEntity(),
-            makeUserRelationEntity(),
-            makePostEntity(),
-            makePostLikeEntity(),
-            makeCommentEntity(),
-            makeMessageThreadEntity(),
-            makeMessageEntity()
+            makeMemberEntity(),
+            makeMemberRelationEntity(),
+            makeEntryEntity(),
+            makeEntryReactionEntity(),
+            makeReplyEntity(),
+            makeNoteThreadEntity(),
+            makeNoteEntity()
         ]
         return model
     }
 
-    private static func makeUserEntity() -> NSEntityDescription {
+    private static func makeMemberEntity() -> NSEntityDescription {
         entity(
-            name: "UserEntity",
+            name: "MemberEntity",
+            renamingIdentifier: "UserEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("account", .stringAttributeType),
@@ -73,55 +74,59 @@ final class CoreDataStack {
         )
     }
 
-    private static func makeUserRelationEntity() -> NSEntityDescription {
+    private static func makeMemberRelationEntity() -> NSEntityDescription {
         entity(
-            name: "UserRelationEntity",
+            name: "MemberRelationEntity",
+            renamingIdentifier: "UserRelationEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
-                attribute("sourceUserID", .UUIDAttributeType, optional: false),
-                attribute("targetUserID", .UUIDAttributeType, optional: false),
+                attribute("sourceMemberID", .UUIDAttributeType, optional: false, renamingIdentifier: "sourceUserID"),
+                attribute("targetMemberID", .UUIDAttributeType, optional: false, renamingIdentifier: "targetUserID"),
                 attribute("type", .stringAttributeType, optional: false),
                 attribute("createdAt", .dateAttributeType)
             ]
         )
     }
 
-    private static func makePostEntity() -> NSEntityDescription {
+    private static func makeEntryEntity() -> NSEntityDescription {
         entity(
-            name: "PostEntity",
+            name: "EntryEntity",
+            renamingIdentifier: "PostEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("authorID", .UUIDAttributeType, optional: false),
-                attribute("postType", .stringAttributeType, optional: false, defaultValue: PostType.dynamic.rawValue),
+                attribute("entryType", .stringAttributeType, optional: false, defaultValue: EntryType.dynamic.rawValue, renamingIdentifier: "postType"),
                 attribute("theme", .stringAttributeType, optional: false, defaultValue: "Theme"),
                 attribute("content", .stringAttributeType, optional: false),
                 attribute("imageName", .stringAttributeType),
-                attribute("likeCount", .integer64AttributeType, optional: false, defaultValue: 0),
-                attribute("commentCount", .integer64AttributeType, optional: false, defaultValue: 0),
+                attribute("reactionCount", .integer64AttributeType, optional: false, defaultValue: 0, renamingIdentifier: "likeCount"),
+                attribute("replyCount", .integer64AttributeType, optional: false, defaultValue: 0, renamingIdentifier: "commentCount"),
                 attribute("createdAt", .dateAttributeType),
                 attribute("updatedAt", .dateAttributeType)
             ]
         )
     }
 
-    private static func makePostLikeEntity() -> NSEntityDescription {
+    private static func makeEntryReactionEntity() -> NSEntityDescription {
         entity(
-            name: "PostLikeEntity",
+            name: "EntryReactionEntity",
+            renamingIdentifier: "PostLikeEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
-                attribute("postID", .UUIDAttributeType, optional: false),
-                attribute("userID", .UUIDAttributeType, optional: false),
+                attribute("entryID", .UUIDAttributeType, optional: false, renamingIdentifier: "postID"),
+                attribute("memberID", .UUIDAttributeType, optional: false, renamingIdentifier: "userID"),
                 attribute("createdAt", .dateAttributeType)
             ]
         )
     }
 
-    private static func makeCommentEntity() -> NSEntityDescription {
+    private static func makeReplyEntity() -> NSEntityDescription {
         entity(
-            name: "CommentEntity",
+            name: "ReplyEntity",
+            renamingIdentifier: "CommentEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
-                attribute("postID", .UUIDAttributeType, optional: false),
+                attribute("entryID", .UUIDAttributeType, optional: false, renamingIdentifier: "postID"),
                 attribute("authorID", .UUIDAttributeType, optional: false),
                 attribute("content", .stringAttributeType, optional: false),
                 attribute("createdAt", .dateAttributeType)
@@ -129,23 +134,25 @@ final class CoreDataStack {
         )
     }
 
-    private static func makeMessageThreadEntity() -> NSEntityDescription {
+    private static func makeNoteThreadEntity() -> NSEntityDescription {
         entity(
-            name: "MessageThreadEntity",
+            name: "NoteThreadEntity",
+            renamingIdentifier: "MessageThreadEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("participantAID", .UUIDAttributeType, optional: false),
                 attribute("participantBID", .UUIDAttributeType, optional: false),
-                attribute("lastMessageText", .stringAttributeType),
+                attribute("lastNoteText", .stringAttributeType, renamingIdentifier: "lastMessageText"),
                 attribute("unreadCount", .integer64AttributeType, optional: false, defaultValue: 0),
                 attribute("updatedAt", .dateAttributeType)
             ]
         )
     }
 
-    private static func makeMessageEntity() -> NSEntityDescription {
+    private static func makeNoteEntity() -> NSEntityDescription {
         entity(
-            name: "MessageEntity",
+            name: "NoteEntity",
+            renamingIdentifier: "MessageEntity",
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("threadID", .UUIDAttributeType, optional: false),
@@ -158,9 +165,14 @@ final class CoreDataStack {
         )
     }
 
-    private static func entity(name: String, attributes: [NSAttributeDescription]) -> NSEntityDescription {
+    private static func entity(
+        name: String,
+        renamingIdentifier: String? = nil,
+        attributes: [NSAttributeDescription]
+    ) -> NSEntityDescription {
         let entity = NSEntityDescription()
         entity.name = name
+        entity.renamingIdentifier = renamingIdentifier
         entity.managedObjectClassName = "NSManagedObject"
         entity.properties = attributes
         return entity
@@ -170,13 +182,15 @@ final class CoreDataStack {
         _ name: String,
         _ type: NSAttributeType,
         optional: Bool = true,
-        defaultValue: Any? = nil
+        defaultValue: Any? = nil,
+        renamingIdentifier: String? = nil
     ) -> NSAttributeDescription {
         let attribute = NSAttributeDescription()
         attribute.name = name
         attribute.attributeType = type
         attribute.isOptional = optional
         attribute.defaultValue = defaultValue
+        attribute.renamingIdentifier = renamingIdentifier
         return attribute
     }
 }

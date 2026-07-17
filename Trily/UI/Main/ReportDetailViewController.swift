@@ -244,8 +244,11 @@ final class ReportDetailViewController: UIViewController {
             .sorted()
             .map { reasons[$0].replacingOccurrences(of: "\n", with: " ") }
             .joined(separator: ", ")
-        showToast(title: "Report submitted", message: selectedReasons.isEmpty ? "No reason selected" : selectedReasons)
-        close()
+        performLoadingOperation(note: "Submitting report...") { [weak self] in
+            guard let self else { return }
+            showToast(title: "Report submitted", note: selectedReasons.isEmpty ? "No reason selected" : selectedReasons)
+            close()
+        }
     }
 
     private func close() {

@@ -5,38 +5,34 @@
 //  Created by myfy on 2026/7/10.
 //
 
-import UIKit
 import SnapKit
+import UIKit
 
-class TEmptyView: UIView {
+final class TEmptyView: UIView {
     private var imageCenterYConstraint: Constraint?
-
-    private lazy var imageView: UIImageView = {
-        let view = UIImageView()
-        view.contentMode = .scaleAspectFit
-        view.image = UIImage(named: "artboard_07")
-        return view
-    }()
+    private let artworkView = UIImageView(image: UIImage(named: "artboard_07"))
     
     override init(frame: CGRect) {
         super.init(frame: frame)
-        setUI()
+        buildViewHierarchy()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        setUI()
-    }
-
-    private func setUI() {
-        addSubview(imageView)
-        imageView.snp.makeConstraints { (make) in
-            make.centerX.equalToSuperview()
-            imageCenterYConstraint = make.centerY.equalToSuperview().offset(-40).constraint
-        }
+        buildViewHierarchy()
     }
 
     func setImageCenterYOffset(_ offset: CGFloat) {
         imageCenterYConstraint?.update(offset: offset)
+    }
+
+    private func buildViewHierarchy() {
+        isUserInteractionEnabled = false
+        artworkView.contentMode = .scaleAspectFit
+        addSubview(artworkView)
+        artworkView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            imageCenterYConstraint = make.centerY.equalToSuperview().offset(-40).constraint
+        }
     }
 }
