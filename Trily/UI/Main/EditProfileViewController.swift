@@ -168,7 +168,7 @@ final class EditProfileViewController: UIViewController {
         nameField.layer.cornerRadius = 16
         nameField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 1))
         nameField.leftViewMode = .always
-        nameField.returnKeyType = .done
+        nameField.enableKeyboardDismissal()
 
         bioTextView.backgroundColor = .white
         bioTextView.textColor = .black
@@ -177,6 +177,7 @@ final class EditProfileViewController: UIViewController {
         bioTextView.textContainerInset = UIEdgeInsets(top: 18, left: 16, bottom: 18, right: 16)
         bioTextView.layer.cornerRadius = 16
         bioTextView.delegate = self
+        bioTextView.addKeyboardDoneButton()
 
         bioPlaceholderLabel.attributedText = placeholder("Please enter")
         bioPlaceholderLabel.isUserInteractionEnabled = false

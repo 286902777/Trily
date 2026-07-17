@@ -145,6 +145,7 @@ final class ReportDetailViewController: UIViewController {
         descriptionTextView.tintColor = .black
         descriptionTextView.textContainerInset = UIEdgeInsets(top: 25, left: 16, bottom: 36, right: 16)
         descriptionTextView.textContainer.lineFragmentPadding = 0
+        descriptionTextView.addKeyboardDoneButton()
 
         placeholderLabel.text = "Supplementary description (optional)"
         placeholderLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)

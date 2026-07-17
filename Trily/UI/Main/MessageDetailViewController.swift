@@ -484,6 +484,7 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
 extension MessageDetailViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         sendText()
+        textField.resignFirstResponder()
         return true
     }
 }

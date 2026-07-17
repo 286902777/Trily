@@ -14,6 +14,7 @@ enum FormControls {
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
         field.clearButtonMode = .whileEditing
+        field.enableKeyboardDismissal()
         field.translatesAutoresizingMaskIntoConstraints = false
         field.heightAnchor.constraint(equalToConstant: 48).isActive = true
 

@@ -115,6 +115,8 @@ final class VideoCommentsViewController: UIViewController, UICollectionViewDataS
         textField.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         textField.textColor = .black
         textField.tintColor = .black
+        textField.enableKeyboardDismissal(returnKeyType: .send)
+        textField.addTarget(self, action: #selector(sendComment), for: .editingDidEndOnExit)
 
         sendButton.setImage(UIImage(systemName: "paperplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 27, weight: .regular)), for: .normal)
         sendButton.tintColor = .black
@@ -230,14 +232,15 @@ final class VideoCommentsViewController: UIViewController, UICollectionViewDataS
             return UICollectionViewCell()
         }
         let comment = comments[indexPath.item]
-        cell.configure(with: comment) { [weak self] in
-            self?.presentReportAction(targetUserID: comment.authorID)
-        }
-        cell.onAvatarTap = { [weak self, weak collectionView, weak cell] in
-            guard let self, let collectionView, let cell else { return }
-            guard let currentIndexPath = collectionView.indexPath(for: cell), self.comments.indices.contains(currentIndexPath.item) else { return }
-            self.openOtherProfile(item: self.comments[currentIndexPath.item])
-        }
+        cell.configure(
+            with: comment,
+            onAvatarTapped: { [weak self] in
+                self?.openOtherProfile(item: comment)
+            },
+            onMoreTapped: { [weak self] in
+                self?.presentReportAction(targetUserID: comment.authorID)
+            }
+        )
         return cell
     }
 
@@ -313,7 +316,7 @@ final class VideoCommentsViewController: UIViewController, UICollectionViewDataS
     }
 
     private func openOtherProfile(item: VideoCommentItem) {
-        guard !item.isOwn else { return }
+        guard !item.isOwn, item.authorID != session.currentUser?.id else { return }
         onProfileOpened()
         let presenter = presentingViewController
         dismiss(animated: false) {
@@ -388,13 +391,12 @@ private final class VideoCommentsPanelView: UIView {
 private final class VideoCommentCell: UICollectionViewCell {
     static let reuseIdentifier = "VideoCommentCell"
 
-    var onAvatarTap: (() -> Void)?
-
     private let cardView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
     private let messageLabel = UILabel()
     private let moreButton = UIButton(type: .custom)
+    private var onAvatarTapped: (() -> Void)?
     private var onMoreTapped: (() -> Void)?
 
     override init(frame: CGRect) {
@@ -408,17 +410,23 @@ private final class VideoCommentCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        onAvatarTap = nil
+        onAvatarTapped = nil
         onMoreTapped = nil
     }
 
-    func configure(with item: VideoCommentItem, onMoreTapped: @escaping () -> Void) {
+    func configure(
+        with item: VideoCommentItem,
+        onAvatarTapped: @escaping () -> Void,
+        onMoreTapped: @escaping () -> Void
+    ) {
         nameLabel.text = item.name
         messageLabel.text = item.message
         avatarImageView.image = UIImage(named: item.avatarImageName)
             ?? LocalImageStore.image(from: item.avatarImageName)
             ?? UIImage(named: "home_avatar")
+        avatarImageView.isUserInteractionEnabled = !item.isOwn
         moreButton.isHidden = item.isOwn
+        self.onAvatarTapped = item.isOwn ? nil : onAvatarTapped
         self.onMoreTapped = onMoreTapped
     }
 
@@ -440,13 +448,13 @@ private final class VideoCommentCell: UICollectionViewCell {
         avatarImageView.isUserInteractionEnabled = true
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
-        nameLabel.font = .monospacedSystemFont(ofSize: 17, weight: .bold)
+        nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .black
 
-        messageLabel.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
+        messageLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         messageLabel.textColor = .black
 
-        moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "black_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
         moreButton.addTarget(self, action: #selector(handleMoreTapped), for: .touchUpInside)
 
@@ -486,7 +494,7 @@ private final class VideoCommentCell: UICollectionViewCell {
     }
 
     @objc private func avatarTapped() {
-        onAvatarTap?()
+        onAvatarTapped?()
     }
 
     @objc private func handleMoreTapped() {

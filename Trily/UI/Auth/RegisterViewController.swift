@@ -167,6 +167,7 @@ final class RegisterViewController: UIViewController {
         field.autocorrectionType = .no
         field.clearButtonMode = .whileEditing
         field.keyboardType = isSecure ? .default : .emailAddress
+        field.enableKeyboardDismissal()
         field.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [

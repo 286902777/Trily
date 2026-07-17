@@ -151,6 +151,7 @@ final class ProfileSetupViewController: UIViewController {
 
         birthdayField.setDropdownVisible(true)
         locationField.setDropdownVisible(true)
+        nameField.enableKeyboardDismissal()
 
         contentView.addSubview(nameLabel)
         contentView.addSubview(nameField)

@@ -405,6 +405,7 @@ extension InterestAIChatViewController: UICollectionViewDataSource {
 extension InterestAIChatViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         sendText()
+        textField.resignFirstResponder()
         return true
     }
 }

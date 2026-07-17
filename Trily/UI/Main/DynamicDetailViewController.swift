@@ -228,7 +228,8 @@ final class DynamicDetailViewController: UIViewController {
         messageTextField.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         messageTextField.textColor = .black
         messageTextField.tintColor = .black
-        messageTextField.returnKeyType = .send
+        messageTextField.enableKeyboardDismissal(returnKeyType: .send)
+        messageTextField.addTarget(self, action: #selector(sendComment), for: .editingDidEndOnExit)
 
         sendButton.setImage(UIImage(named: "send"), for: .normal)
         sendButton.addTarget(self, action: #selector(sendComment), for: .touchUpInside)
@@ -417,6 +418,26 @@ final class DynamicDetailViewController: UIViewController {
         commentsEmptyCenterYConstraint?.update(offset: (commentsTop + commentsBottom) / 2)
     }
 
+    private func openCommentAuthorProfile(_ comment: DynamicComment) {
+        guard !comment.isOwn,
+              let authorID = comment.authorID,
+              authorID != session?.currentUser?.id else {
+            return
+        }
+
+        let controller = OtherProfileViewController(
+            name: comment.authorName,
+            avatarImageName: comment.avatarName,
+            userID: authorID,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
 }
 
 extension DynamicDetailViewController: UICollectionViewDelegate {
@@ -468,10 +489,16 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
             return UICollectionViewCell()
         }
         let comment = comments[indexPath.item]
-        cell.configure(with: comment) { [weak self] in
-            guard let targetUserID = comment.authorID else { return }
-            self?.presentReportAction(targetUserID: targetUserID)
-        }
+        cell.configure(
+            with: comment,
+            onAvatarTapped: { [weak self] in
+                self?.openCommentAuthorProfile(comment)
+            },
+            onMoreTapped: { [weak self] in
+                guard let targetUserID = comment.authorID else { return }
+                self?.presentReportAction(targetUserID: targetUserID)
+            }
+        )
         return cell
     }
 }
@@ -813,6 +840,7 @@ private final class DynamicCommentCell: UICollectionViewCell {
     private let nameLabel = UILabel()
     private let messageLabel = UILabel()
     private let moreButton = UIButton(type: .custom)
+    private var onAvatarTapped: (() -> Void)?
     private var onMoreTapped: (() -> Void)?
 
     override init(frame: CGRect) {
@@ -826,14 +854,21 @@ private final class DynamicCommentCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        onAvatarTapped = nil
         onMoreTapped = nil
     }
 
-    func configure(with comment: DynamicComment, onMoreTapped: @escaping () -> Void) {
+    func configure(
+        with comment: DynamicComment,
+        onAvatarTapped: @escaping () -> Void,
+        onMoreTapped: @escaping () -> Void
+    ) {
         avatarImageView.image = Self.avatarImage(for: comment.avatarName)
+        avatarImageView.isUserInteractionEnabled = !comment.isOwn
         nameLabel.text = comment.authorName
         messageLabel.text = comment.message
         moreButton.isHidden = comment.isOwn
+        self.onAvatarTapped = comment.isOwn ? nil : onAvatarTapped
         self.onMoreTapped = onMoreTapped
     }
 
@@ -854,6 +889,8 @@ private final class DynamicCommentCell: UICollectionViewCell {
         avatarImageView.layer.cornerRadius = 16
         avatarImageView.layer.borderWidth = 1.2
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
+        avatarImageView.isUserInteractionEnabled = true
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleAvatarTapped)))
 
         nameLabel.textColor = .white
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
@@ -878,7 +915,7 @@ private final class DynamicCommentCell: UICollectionViewCell {
         avatarImageView.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(16)
             make.top.equalToSuperview().offset(10)
-            make.width.height.equalTo(36)
+            make.width.height.equalTo(32)
         }
 
         nameLabel.snp.makeConstraints { make in
@@ -901,6 +938,10 @@ private final class DynamicCommentCell: UICollectionViewCell {
 
     @objc private func handleMoreTapped() {
         onMoreTapped?()
+    }
+
+    @objc private func handleAvatarTapped() {
+        onAvatarTapped?()
     }
 
     private static func avatarImage(for avatarName: String) -> UIImage? {

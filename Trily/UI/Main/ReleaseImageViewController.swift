@@ -149,6 +149,7 @@ final class ReleaseImageViewController: UIViewController {
         textView.tintColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
         textView.textContainerInset = UIEdgeInsets(top: 28, left: 24, bottom: 38, right: 24)
         textView.textContainer.lineFragmentPadding = 0
+        textView.addKeyboardDoneButton()
 
         placeholderLabel.text = "Please enter"
         placeholderLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
