@@ -4,10 +4,16 @@ import UIKit
 
 @MainActor
 final class VideoPlaybackViewController: UIViewController {
+    private let postID: UUID
     private let videoURL: URL?
     private let fallbackImageName: String
     private let caption: String
-    private let authorName: String
+    private let authorID: UUID
+    private let session: AppSession
+    private let userRepository: UserRepository
+    private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
+    private let onLogOut: () -> Void
 
     private let playerContainerView = UIView()
     private let fallbackImageView = UIImageView()
@@ -15,6 +21,9 @@ final class VideoPlaybackViewController: UIViewController {
     private let moreButton = UIButton(type: .custom)
     private let playButton = UIButton(type: .custom)
     private let reactionStack = UIStackView()
+    private let likeIconImageView = UIImageView()
+    private let likeCountLabel = UILabel()
+    private let commentCountLabel = UILabel()
     private let profileStack = UIStackView()
     private let avatarContainerView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
@@ -25,13 +34,32 @@ final class VideoPlaybackViewController: UIViewController {
     private var player: AVPlayer?
     private var playerLayer: AVPlayerLayer?
     private var endObserver: NSObjectProtocol?
+    private var controlsHideTimer: Timer?
     private var isPlaying = false
+    private var didReachPlaybackEnd = false
 
-    init(videoURL: URL?, fallbackImageName: String, caption: String, authorName: String) {
+    init(
+        postID: UUID,
+        videoURL: URL?,
+        fallbackImageName: String,
+        caption: String,
+        authorID: UUID,
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository,
+        onLogOut: @escaping () -> Void
+    ) {
+        self.postID = postID
         self.videoURL = videoURL
         self.fallbackImageName = fallbackImageName
         self.caption = caption
-        self.authorName = authorName
+        self.authorID = authorID
+        self.session = session
+        self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -56,15 +84,24 @@ final class VideoPlaybackViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        showPausedState()
+        refreshLikeState()
+        refreshCommentCount()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        startPlayback()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         pausePlayback()
+        controlsHideTimer?.invalidate()
+        controlsHideTimer = nil
     }
 
     deinit {
+        controlsHideTimer?.invalidate()
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }
@@ -87,7 +124,7 @@ final class VideoPlaybackViewController: UIViewController {
 
         view.addSubview(playerContainerView)
         playerContainerView.addSubview(fallbackImageView)
-        let playbackTapGesture = UITapGestureRecognizer(target: self, action: #selector(togglePlayback))
+        let playbackTapGesture = UITapGestureRecognizer(target: self, action: #selector(handleVideoTapped))
         playbackTapGesture.cancelsTouchesInView = false
         playerContainerView.addGestureRecognizer(playbackTapGesture)
 
@@ -111,6 +148,7 @@ final class VideoPlaybackViewController: UIViewController {
         )
 
         moreButton.setImage(UIImage(named: "artboard_04")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.isHidden = isOwnAuthor
         moreButton.backgroundColor = UIColor.white.withAlphaComponent(0.22)
         moreButton.layer.cornerRadius = 20
         moreButton.layer.borderWidth = 1
@@ -134,10 +172,8 @@ final class VideoPlaybackViewController: UIViewController {
     }
 
     private func setupPlayButton() {
-        playButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
-        playButton.tintColor = UIColor(red: 0.30, green: 0.18, blue: 0.22, alpha: 1)
-        playButton.backgroundColor = UIColor(red: 0.92, green: 0.67, blue: 0.96, alpha: 1)
-        playButton.layer.cornerRadius = 30
+        playButton.setImage(UIImage(named: "play")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        playButton.imageView?.contentMode = .scaleAspectFit
         playButton.addTarget(self, action: #selector(togglePlayback), for: .touchUpInside)
 
         view.addSubview(playButton)
@@ -153,12 +189,17 @@ final class VideoPlaybackViewController: UIViewController {
         reactionStack.spacing = 10
 
         reactionStack.addArrangedSubview(reactionPill(
-            image: UIImage(named: "like") ?? UIImage(systemName: "heart.fill"),
-            text: "124"
+            image: UIImage(named: "like_un") ?? UIImage(systemName: "heart"),
+            text: formattedLikeCount(),
+            label: likeCountLabel,
+            imageView: likeIconImageView,
+            action: #selector(toggleLike)
         ))
         reactionStack.addArrangedSubview(reactionPill(
             image: UIImage(named: "chat_icon") ?? UIImage(systemName: "message.fill"),
-            text: "124"
+            text: formattedCommentCount(),
+            label: commentCountLabel,
+            action: #selector(showComments)
         ))
 
         view.addSubview(reactionStack)
@@ -174,10 +215,13 @@ final class VideoPlaybackViewController: UIViewController {
         avatarContainerView.addSubview(followButton)
 
         avatarImageView.contentMode = .scaleAspectFill
+        avatarImageView.image = avatarImage()
         avatarImageView.clipsToBounds = true
-        avatarImageView.layer.cornerRadius = 18
+        avatarImageView.layer.cornerRadius = 20
         avatarImageView.layer.borderWidth = 1
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
+        avatarImageView.isUserInteractionEnabled = !isOwnAuthor
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openProfile)))
 
         followButton.setTitle("+", for: .normal)
         followButton.setTitleColor(.black, for: .normal)
@@ -186,7 +230,7 @@ final class VideoPlaybackViewController: UIViewController {
         followButton.layer.cornerRadius = 11
         followButton.addTarget(self, action: #selector(followAuthor), for: .touchUpInside)
 
-        authorLabel.text = authorName
+        authorLabel.text = author.displayName
         authorLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         authorLabel.textColor = .white
 
@@ -232,38 +276,52 @@ final class VideoPlaybackViewController: UIViewController {
         }
     }
 
-    private func reactionPill(image: UIImage?, text: String) -> UIView {
+    private func reactionPill(
+        image: UIImage?,
+        text: String,
+        label providedLabel: UILabel? = nil,
+        imageView providedImageView: UIImageView? = nil,
+        action: Selector? = nil
+    ) -> UIView {
         let container = UIView()
         container.backgroundColor = .white
         container.layer.cornerRadius = 17
         container.layer.masksToBounds = true
+        container.isUserInteractionEnabled = true
 
-        let imageView = UIImageView(image: image?.withRenderingMode(.alwaysOriginal))
+        if let action {
+            let tapGesture = UITapGestureRecognizer(target: self, action: action)
+            container.addGestureRecognizer(tapGesture)
+        }
+
+        let imageView = providedImageView ?? UIImageView()
+        imageView.image = image?.withRenderingMode(.alwaysOriginal)
         imageView.contentMode = .scaleAspectFit
 
-        let label = UILabel()
+        let label = providedLabel ?? UILabel()
         label.text = text
         label.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         label.textColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1)
 
-        container.addSubview(imageView)
-        container.addSubview(label)
+        let contentStackView = UIStackView(arrangedSubviews: [imageView, label])
+        contentStackView.axis = .horizontal
+        contentStackView.alignment = .center
+        contentStackView.spacing = 6
+        container.addSubview(contentStackView)
 
         container.snp.makeConstraints { make in
             make.width.equalTo(78)
             make.height.equalTo(34)
         }
 
-        imageView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(9)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(25)
+        contentStackView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.leading.greaterThanOrEqualToSuperview().offset(8)
+            make.trailing.lessThanOrEqualToSuperview().offset(-8)
         }
 
-        label.snp.makeConstraints { make in
-            make.leading.equalTo(imageView.snp.trailing).offset(6)
-            make.centerY.equalToSuperview()
-            make.trailing.lessThanOrEqualToSuperview().offset(-8)
+        imageView.snp.makeConstraints { make in
+            make.width.height.equalTo(25)
         }
 
         return container
@@ -287,8 +345,8 @@ final class VideoPlaybackViewController: UIViewController {
             object: player.currentItem,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
-                self?.replay()
+            Task { @MainActor [weak self] in
+                self?.finishPlayback()
             }
         }
     }
@@ -298,10 +356,14 @@ final class VideoPlaybackViewController: UIViewController {
             showPausedState()
             return
         }
+        if didReachPlaybackEnd {
+            didReachPlaybackEnd = false
+            player.seek(to: .zero)
+        }
         player.play()
         isPlaying = true
-        playButton.alpha = 0
-        playButton.setImage(UIImage(systemName: "pause.fill"), for: .normal)
+        playButton.setImage(UIImage(named: "pause")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        showPlaybackControlTemporarily()
     }
 
     private func pausePlayback() {
@@ -311,13 +373,54 @@ final class VideoPlaybackViewController: UIViewController {
 
     private func showPausedState() {
         isPlaying = false
-        playButton.alpha = 1
-        playButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
+        playButton.setImage(UIImage(named: "play")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        showPlaybackControlTemporarily()
     }
 
-    private func replay() {
-        player?.seek(to: .zero)
-        startPlayback()
+    private func showPlaybackControlTemporarily() {
+        controlsHideTimer?.invalidate()
+        playButton.layer.removeAllAnimations()
+        playButton.isHidden = false
+        UIView.animate(
+            withDuration: 0.18,
+            delay: 0,
+            options: [.beginFromCurrentState, .allowUserInteraction],
+            animations: {
+                self.playButton.alpha = 1
+            }
+        )
+
+        let timer = Timer(timeInterval: 3, target: self, selector: #selector(hidePlaybackControl), userInfo: nil, repeats: false)
+        controlsHideTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    @objc private func hidePlaybackControl() {
+        controlsHideTimer = nil
+        UIView.animate(
+            withDuration: 0.22,
+            delay: 0,
+            options: [.beginFromCurrentState, .allowUserInteraction],
+            animations: {
+                self.playButton.alpha = 0
+            },
+            completion: { [weak self] finished in
+                guard let self, finished, self.playButton.alpha == 0 else { return }
+                self.playButton.isHidden = true
+            }
+        )
+    }
+
+    private func finishPlayback() {
+        player?.pause()
+        didReachPlaybackEnd = true
+        isPlaying = false
+        controlsHideTimer?.invalidate()
+        controlsHideTimer = nil
+        playButton.layer.removeAllAnimations()
+        playButton.setImage(UIImage(named: "play")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        playButton.isHidden = false
+        playButton.alpha = 1
     }
 
     @objc private func togglePlayback() {
@@ -333,11 +436,134 @@ final class VideoPlaybackViewController: UIViewController {
         }
     }
 
+    @objc private func handleVideoTapped() {
+        showPlaybackControlTemporarily()
+    }
+
     @objc private func showMore() {
-        showToast(title: "Video", message: "More actions will be added later.")
+        let controller = ReportActionViewController(
+            currentUserID: session.currentUser?.id,
+            targetUserID: authorID,
+            userRepository: userRepository,
+            onShielded: { [weak self] in
+                self?.navigationController?.popViewController(animated: true)
+            }
+        )
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
+    }
+
+    @objc private func showComments() {
+        let controller = VideoCommentsViewController(
+            postID: postID,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onCommentsChanged: { [weak self] in
+                self?.refreshCommentCount()
+            },
+            onProfileOpened: { [weak self] in
+                self?.pausePlayback()
+            }
+        )
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: false)
+    }
+
+    private func refreshCommentCount() {
+        commentCountLabel.text = formattedCommentCount()
+    }
+
+    private func refreshLikeState() {
+        likeCountLabel.text = formattedLikeCount()
+        guard let userID = session.currentUser?.id else {
+            likeIconImageView.image = UIImage(named: "like_un")
+            return
+        }
+        let isLiked = (try? postRepository.isPostLiked(postID: postID, userID: userID)) ?? false
+        updateLikeIcon(isLiked: isLiked)
+    }
+
+    @objc private func toggleLike() {
+        guard let userID = session.currentUser?.id else {
+            showToast(title: "Like", message: "Please log in first.")
+            return
+        }
+
+        do {
+            let state = try postRepository.togglePostLike(postID: postID, userID: userID)
+            likeCountLabel.text = "\(state.likeCount)"
+            updateLikeIcon(isLiked: state.isLiked)
+            NotificationCenter.default.post(name: .trilyPostLikeChanged, object: state)
+        } catch {
+            showToast(title: "Like", message: "Unable to update the like right now.")
+        }
+    }
+
+    private func updateLikeIcon(isLiked: Bool) {
+        let imageName = isLiked ? "like" : "like_un"
+        likeIconImageView.image = UIImage(named: imageName)?.withRenderingMode(.alwaysOriginal)
+    }
+
+    private func formattedLikeCount() -> String {
+        let post = try? postRepository.fetchPost(id: postID)
+        let count = post?.likeCount ?? 0
+        return "\(count)"
+    }
+
+    private func formattedCommentCount() -> String {
+        let count = (try? commentRepository.commentCount(postID: postID)) ?? 0
+        return "\(count)"
     }
 
     @objc private func followAuthor() {
-        showToast(title: authorName, message: "Follow will be added later.")
+        showToast(title: author.displayName, message: "Follow will be added later.")
+    }
+
+    @objc private func openProfile() {
+        guard !isOwnAuthor else { return }
+        let controller = OtherProfileViewController(
+                name: author.displayName,
+                avatarImageName: author.avatarName,
+                userID: author.id,
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository,
+                onLogOut: onLogOut
+            )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private var author: UserRecord {
+        guard let object = try? userRepository.user(id: authorID) else {
+            return UserRecord(
+                id: authorID,
+                account: "",
+                email: "",
+                displayName: "Apien",
+                avatarName: "home_avatar",
+                bio: "",
+                birthday: "",
+                location: "",
+                gender: "",
+                isGuest: false
+            )
+        }
+        return userRepository.record(from: object)
+    }
+
+    private var isOwnAuthor: Bool {
+        session.currentUser?.id == authorID
+    }
+
+    private func avatarImage() -> UIImage? {
+        UIImage(named: author.avatarName)
+            ?? LocalImageStore.image(from: author.avatarName)
+            ?? UIImage(named: "home_avatar")
     }
 }

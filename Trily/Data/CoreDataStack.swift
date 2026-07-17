@@ -18,6 +18,11 @@ final class CoreDataStack {
             container.persistentStoreDescriptions = [description]
         }
 
+        container.persistentStoreDescriptions.forEach { description in
+            description.shouldMigrateStoreAutomatically = true
+            description.shouldInferMappingModelAutomatically = true
+        }
+
         container.loadPersistentStores { _, error in
             if let error {
                 fatalError("Core Data store failed to load: \(error)")
@@ -39,6 +44,8 @@ final class CoreDataStack {
             makeUserEntity(),
             makeUserRelationEntity(),
             makePostEntity(),
+            makePostLikeEntity(),
+            makeCommentEntity(),
             makeMessageThreadEntity(),
             makeMessageEntity()
         ]
@@ -51,10 +58,14 @@ final class CoreDataStack {
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("account", .stringAttributeType),
+                attribute("email", .stringAttributeType),
                 attribute("passwordHash", .stringAttributeType),
                 attribute("displayName", .stringAttributeType),
                 attribute("avatarName", .stringAttributeType),
                 attribute("bio", .stringAttributeType),
+                attribute("birthday", .stringAttributeType),
+                attribute("location", .stringAttributeType),
+                attribute("gender", .stringAttributeType),
                 attribute("isGuest", .booleanAttributeType, optional: false, defaultValue: false),
                 attribute("createdAt", .dateAttributeType),
                 attribute("updatedAt", .dateAttributeType)
@@ -81,12 +92,39 @@ final class CoreDataStack {
             attributes: [
                 attribute("id", .UUIDAttributeType, optional: false),
                 attribute("authorID", .UUIDAttributeType, optional: false),
+                attribute("postType", .stringAttributeType, optional: false, defaultValue: PostType.dynamic.rawValue),
+                attribute("theme", .stringAttributeType, optional: false, defaultValue: "Theme"),
                 attribute("content", .stringAttributeType, optional: false),
                 attribute("imageName", .stringAttributeType),
                 attribute("likeCount", .integer64AttributeType, optional: false, defaultValue: 0),
                 attribute("commentCount", .integer64AttributeType, optional: false, defaultValue: 0),
                 attribute("createdAt", .dateAttributeType),
                 attribute("updatedAt", .dateAttributeType)
+            ]
+        )
+    }
+
+    private static func makePostLikeEntity() -> NSEntityDescription {
+        entity(
+            name: "PostLikeEntity",
+            attributes: [
+                attribute("id", .UUIDAttributeType, optional: false),
+                attribute("postID", .UUIDAttributeType, optional: false),
+                attribute("userID", .UUIDAttributeType, optional: false),
+                attribute("createdAt", .dateAttributeType)
+            ]
+        )
+    }
+
+    private static func makeCommentEntity() -> NSEntityDescription {
+        entity(
+            name: "CommentEntity",
+            attributes: [
+                attribute("id", .UUIDAttributeType, optional: false),
+                attribute("postID", .UUIDAttributeType, optional: false),
+                attribute("authorID", .UUIDAttributeType, optional: false),
+                attribute("content", .stringAttributeType, optional: false),
+                attribute("createdAt", .dateAttributeType)
             ]
         )
     }

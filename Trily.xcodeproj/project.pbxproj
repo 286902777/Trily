@@ -156,10 +156,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Trily/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Trily needs access to your camera to capture your travel highlights, support live video calls, and let you take a new profile photo directly.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Trily needs access to your microphone to let you record travel video logs, send voice messages, and make video calls with other travelers.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Trily needs access to your photos to let you choose, upload, and share beautiful memories or select a profile picture from your gallery.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -191,10 +194,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Trily/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Trily needs access to your camera to capture your travel highlights, support live video calls, and let you take a new profile photo directly.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Trily needs access to your microphone to let you record travel video logs, send voice messages, and make video calls with other travelers.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Trily needs access to your photos to let you choose, upload, and share beautiful memories or select a profile picture from your gallery.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

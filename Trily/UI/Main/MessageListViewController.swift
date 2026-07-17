@@ -2,24 +2,46 @@ import SnapKit
 import UIKit
 
 private struct MessageCardItem {
+    let threadID: UUID
+    let userID: UUID
     let name: String
+    let avatarName: String
     let message: String
     let unreadCount: Int64
 }
 
 @MainActor
 final class MessageListViewController: UIViewController, UICollectionViewDataSource {
+    private let session: AppSession
+    private let userRepository: UserRepository
+    private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
     private let messageRepository: MessageRepository
+    private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let titleLabel = UILabel()
     private lazy var collectionView = UICollectionView(
         frame: .zero,
         collectionViewLayout: Self.makeLayout()
     )
+    private let emptyView = TEmptyView()
+    private var blockListObserver: NSObjectProtocol?
     private var items: [MessageCardItem] = []
 
-    init(messageRepository: MessageRepository) {
+    init(
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository,
+        messageRepository: MessageRepository,
+        onLogOut: @escaping () -> Void
+    ) {
+        self.session = session
+        self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
         self.messageRepository = messageRepository
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -33,11 +55,27 @@ final class MessageListViewController: UIViewController, UICollectionViewDataSou
         setupView()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadItems()
+        collectionView.reloadData()
+        updateEmptyState()
+    }
+
     private func setupView() {
         view.backgroundColor = .black
         setupBackground()
         setupTitle()
         setupCollectionView()
+        setupEmptyView()
+        setupBlockListObserver()
+        updateEmptyState()
+    }
+
+    deinit {
+        if let blockListObserver {
+            NotificationCenter.default.removeObserver(blockListObserver)
+        }
     }
 
     private func setupBackground() {
@@ -66,6 +104,8 @@ final class MessageListViewController: UIViewController, UICollectionViewDataSou
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
         collectionView.showsVerticalScrollIndicator = false
+        collectionView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 108, right: 0)
+        collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 0, left: 0, bottom: 108, right: 0)
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.dataSource = self
         collectionView.register(MessageCardCell.self, forCellWithReuseIdentifier: MessageCardCell.reuseIdentifier)
@@ -73,33 +113,74 @@ final class MessageListViewController: UIViewController, UICollectionViewDataSou
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.bottom.equalToSuperview()
-            make.top.equalTo(titleLabel.snp.bottom).offset(22)
+            make.top.equalTo(titleLabel.snp.bottom).offset(16)
+        }
+    }
+
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
         }
     }
 
     private func loadItems() {
-        let threads = (try? messageRepository.fetchThreads()) ?? []
-        items = threads.map {
-            MessageCardItem(
-                name: "Thomson",
-                message: $0.lastMessageText.isEmpty ? Self.defaultMessage : $0.lastMessageText,
-                unreadCount: $0.unreadCount
+        guard let currentUserID = session.currentUser?.id else {
+            items = []
+            notifyUnreadCountChanged()
+            return
+        }
+        let threads = (try? messageRepository.fetchThreads(currentUserID: currentUserID)) ?? []
+        let blockedUserIDs = (try? userRepository.blockedUserIDs(for: currentUserID)) ?? []
+        items = threads.compactMap { thread in
+            let otherUserID = thread.participantAID == currentUserID
+                ? thread.participantBID
+                : thread.participantAID
+            guard otherUserID != currentUserID else { return nil }
+            guard !blockedUserIDs.contains(otherUserID) else { return nil }
+            guard let object = try? userRepository.user(id: otherUserID) else { return nil }
+            let user = userRepository.record(from: object)
+            return MessageCardItem(
+                threadID: thread.id,
+                userID: user.id,
+                name: user.displayName,
+                avatarName: user.avatarName,
+                message: thread.lastMessageText,
+                unreadCount: thread.unreadCount
             )
         }
-
-        while items.count < 6 {
-            let shouldShowUnread = items.count != 3
-            items.append(
-                MessageCardItem(
-                    name: "Thomson",
-                    message: Self.defaultMessage,
-                    unreadCount: shouldShowUnread ? 1 : 0
-                )
-            )
-        }
+        notifyUnreadCountChanged()
     }
 
-    private static let defaultMessage = "Hello, I'm very glad to meet you. Your video is really wonderful."
+    private func notifyUnreadCountChanged() {
+        let unreadCount = items.reduce(Int64(0)) { $0 + $1.unreadCount }
+        NotificationCenter.default.post(
+            name: .trilyUnreadMessageCountChanged,
+            object: nil,
+            userInfo: ["unreadCount": unreadCount]
+        )
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = items.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
+    }
+
+    private func setupBlockListObserver() {
+        blockListObserver = NotificationCenter.default.addObserver(
+            forName: .trilyBlockListChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.loadItems()
+                self?.collectionView.reloadData()
+                self?.updateEmptyState()
+            }
+        }
+    }
 
     private static func makeLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
@@ -117,7 +198,7 @@ final class MessageListViewController: UIViewController, UICollectionViewDataSou
 
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = 16
-        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 24, trailing: 20)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
         return UICollectionViewCompositionalLayout(section: section)
     }
 
@@ -133,14 +214,74 @@ final class MessageListViewController: UIViewController, UICollectionViewDataSou
             return UICollectionViewCell()
         }
         cell.configure(with: items[indexPath.item])
-        cell.onChat = { [weak self] in
-            self?.showMessageDetail()
+        cell.onChat = { [weak self, weak collectionView, weak cell] in
+            guard let self, let collectionView, let cell,
+                  let currentIndexPath = collectionView.indexPath(for: cell),
+                  self.items.indices.contains(currentIndexPath.item) else { return }
+            self.showMessageDetail(item: self.items[currentIndexPath.item])
+        }
+        cell.onAvatarTap = { [weak self, weak collectionView, weak cell] in
+            guard let self, let collectionView, let cell else { return }
+            guard let currentIndexPath = collectionView.indexPath(for: cell), self.items.indices.contains(currentIndexPath.item) else { return }
+            self.showOtherProfile(item: self.items[currentIndexPath.item])
         }
         return cell
     }
 
-    private func showMessageDetail() {
-        let viewController = MessageDetailViewController()
+    private func showMessageDetail(item: MessageCardItem) {
+        guard let currentUserID = session.currentUser?.id,
+              (try? userRepository.isBlocked(
+                  currentUserID: currentUserID,
+                  targetUserID: item.userID
+              )) != true else {
+            loadItems()
+            collectionView.reloadData()
+            updateEmptyState()
+            return
+        }
+        if (try? messageRepository.markThreadRead(
+               threadID: item.threadID,
+               currentUserID: currentUserID
+            )) != nil {
+            loadItems()
+            collectionView.reloadData()
+        }
+
+        let viewController = MessageDetailViewController(
+            threadID: item.threadID,
+            otherUserID: item.userID,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            messageRepository: messageRepository,
+            onLogOut: onLogOut
+        )
+        viewController.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(viewController, animated: true)
+    }
+
+    private func showOtherProfile(item: MessageCardItem) {
+        guard let currentUserID = session.currentUser?.id,
+              (try? userRepository.isBlocked(
+                  currentUserID: currentUserID,
+                  targetUserID: item.userID
+              )) != true else {
+            loadItems()
+            collectionView.reloadData()
+            updateEmptyState()
+            return
+        }
+        let viewController = OtherProfileViewController(
+            name: item.name,
+            avatarImageName: item.avatarName,
+            userID: item.userID,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
         viewController.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(viewController, animated: true)
     }
@@ -151,6 +292,7 @@ private final class MessageCardCell: UICollectionViewCell {
     static let reuseIdentifier = "MessageCardCell"
 
     var onChat: (() -> Void)?
+    var onAvatarTap: (() -> Void)?
 
     private let cardView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
@@ -159,7 +301,7 @@ private final class MessageCardCell: UICollectionViewCell {
     private let messageLabel = UILabel()
     private let unreadBadgeLabel = UILabel()
     private let chatButton = UIButton(type: .custom)
-    private let chatIconView = UIImageView(image: UIImage(systemName: "heart.fill"))
+    private let chatIconView = UIImageView(image: UIImage(named: "chat_cell_c"))
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -173,11 +315,16 @@ private final class MessageCardCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         onChat = nil
+        onAvatarTap = nil
         unreadBadgeLabel.isHidden = true
         unreadBadgeLabel.text = nil
+        avatarImageView.image = nil
     }
 
     func configure(with item: MessageCardItem) {
+        avatarImageView.image = UIImage(named: item.avatarName)
+            ?? LocalImageStore.image(from: item.avatarName)
+            ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         messageLabel.text = item.message
         unreadBadgeLabel.text = item.unreadCount > 99 ? "99+" : "\(item.unreadCount)"
@@ -201,6 +348,8 @@ private final class MessageCardCell: UICollectionViewCell {
         avatarImageView.layer.borderWidth = 1
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         avatarImageView.clipsToBounds = true
+        avatarImageView.isUserInteractionEnabled = true
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 15, weight: .regular)
         nameLabel.textColor = .white
@@ -222,7 +371,7 @@ private final class MessageCardCell: UICollectionViewCell {
         unreadBadgeLabel.layer.masksToBounds = true
         unreadBadgeLabel.isHidden = true
 
-        chatButton.setTitle("Chat", for: .normal)
+        chatButton.setTitle("  Chat", for: .normal)
         chatButton.setTitleColor(UIColor(red: 0.20, green: 0.17, blue: 0.24, alpha: 1), for: .normal)
         chatButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .bold)
         chatButton.backgroundColor = UIColor(red: 0.92, green: 0.66, blue: 0.98, alpha: 1)
@@ -289,5 +438,9 @@ private final class MessageCardCell: UICollectionViewCell {
 
     @objc private func chat() {
         onChat?()
+    }
+
+    @objc private func avatarTapped() {
+        onAvatarTap?()
     }
 }

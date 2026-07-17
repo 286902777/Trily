@@ -16,7 +16,7 @@
 - Swift 5 is enabled and default MainActor isolation is active.
 - Do not add storyboard scenes or depend on Interface Builder outlets/actions.
 - Do not change the bundle identifier, deployment target, signing settings, or supported devices unless required.
-- Do not submit Xcode user-state files such as `*.xcuserstate`, `xcuserdata/`, or local DerivedData.
+- Do not submit Xcode user-state files such as `*.xcuserstate`, `xcuserdata/`.
 - There is no test target, so run at least one build after changes.
 
 ---
@@ -458,7 +458,7 @@ Expected: `AuthFlowController.swift` and `AuthEntryViewController.swift` import 
 Run:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 Expected: build succeeds. If package resolution fails due sandboxed network access, rerun the same command with escalated permission and ask the user to allow dependency resolution.

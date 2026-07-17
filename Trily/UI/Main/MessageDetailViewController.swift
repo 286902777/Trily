@@ -8,7 +8,7 @@ private enum ChatMessageKind {
 }
 
 private struct ChatMessage {
-    let id = UUID()
+    let id: UUID
     let isOutgoing: Bool
     let kind: ChatMessageKind
     let time: String
@@ -16,6 +16,14 @@ private struct ChatMessage {
 
 @MainActor
 final class MessageDetailViewController: UIViewController, UICollectionViewDataSource {
+    private let threadID: UUID?
+    private let otherUserID: UUID?
+    private let session: AppSession?
+    private let userRepository: UserRepository?
+    private let postRepository: PostRepository?
+    private let commentRepository: CommentRepository?
+    private let messageRepository: MessageRepository?
+    private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
@@ -31,12 +39,35 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
         frame: .zero,
         collectionViewLayout: Self.makeLayout()
     )
+    private let emptyView = TEmptyView()
 
-    private var messages: [ChatMessage] = [
-        ChatMessage(isOutgoing: false, kind: .text("Hello, I am interested\nin your stuff."), time: "12:00"),
-        ChatMessage(isOutgoing: true, kind: .text("OK, if you have anything you\nwant to know, you can ask me"), time: "12:00"),
-        ChatMessage(isOutgoing: true, kind: .image(UIImage(named: "home_like_pool") ?? UIImage()), time: "12:00")
-    ]
+    private var otherUser: UserRecord?
+    private var messages: [ChatMessage] = []
+
+    init(
+        threadID: UUID? = nil,
+        otherUserID: UUID? = nil,
+        session: AppSession? = nil,
+        userRepository: UserRepository? = nil,
+        postRepository: PostRepository? = nil,
+        commentRepository: CommentRepository? = nil,
+        messageRepository: MessageRepository? = nil,
+        onLogOut: @escaping () -> Void = {}
+    ) {
+        self.threadID = threadID
+        self.otherUserID = otherUserID
+        self.session = session
+        self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
+        self.messageRepository = messageRepository
+        self.onLogOut = onLogOut
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -44,6 +75,7 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        loadUserAndMessages()
         setupView()
     }
 
@@ -80,13 +112,16 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
             }
         )
 
+        avatarImageView.image = avatarImage(for: otherUser)
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.layer.cornerRadius = 20
         avatarImageView.layer.borderWidth = 1.0
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         avatarImageView.clipsToBounds = true
+        avatarImageView.isUserInteractionEnabled = true
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openOtherProfile)))
 
-        nameLabel.text = "Apien"
+        nameLabel.text = otherUser?.displayName ?? "Chat"
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .white
         nameLabel.adjustsFontSizeToFitWidth = true
@@ -96,6 +131,8 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
         configureHeaderImageButton(videoButton, imageName: "video_nav")
         configureHeaderImageButton(moreButton, imageName: "icon_more_nav")
         imageButton.addTarget(self, action: #selector(selectImage), for: .touchUpInside)
+        videoButton.addTarget(self, action: #selector(openVideoCall), for: .touchUpInside)
+        moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
         moreButton.backgroundColor = UIColor.white.withAlphaComponent(0.12)
         moreButton.layer.cornerRadius = 20
 
@@ -171,6 +208,7 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
 
         view.insertSubview(messagesPanelView, belowSubview: inputBarView)
         messagesPanelView.addSubview(collectionView)
+        messagesPanelView.addSubview(emptyView)
 
         messagesPanelView.snp.makeConstraints { make in
             make.leading.bottom.trailing.equalToSuperview()
@@ -182,6 +220,13 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
             make.top.equalTo(20)
             make.bottom.equalTo(inputBarView.snp.top).offset(-20)
         }
+
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
+        }
+
+        updateEmptyState()
     }
 
     private func setupInputBar() {
@@ -245,8 +290,35 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
     @objc private func sendText() {
         let text = messageTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !text.isEmpty else { return }
+        if let currentUserID = session?.currentUser?.id,
+           let targetUserID = otherUser?.id ?? otherUserID,
+           (try? userRepository?.isBlocked(
+               currentUserID: currentUserID,
+               targetUserID: targetUserID
+           )) == true {
+            showToast(title: "Chat", message: "This user is in your blacklist.")
+            return
+        }
         messageTextField.text = nil
-        appendMessage(ChatMessage(isOutgoing: true, kind: .text(text), time: "12:00"))
+
+        if let threadID,
+           let senderID = session?.currentUser?.id,
+           let receiverID = otherUser?.id,
+           let record = try? messageRepository?.sendMessage(
+               threadID: threadID,
+               senderID: senderID,
+               receiverID: receiverID,
+               text: text
+           ) {
+            appendMessage(chatMessage(from: record, currentUserID: senderID))
+        } else {
+            appendMessage(ChatMessage(
+                id: UUID(),
+                isOutgoing: true,
+                kind: .text(text),
+                time: Self.timeFormatter.string(from: Date())
+            ))
+        }
     }
 
     @objc private func selectImage() {
@@ -259,15 +331,98 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
         present(picker, animated: true)
     }
 
+    @objc private func openOtherProfile() {
+        guard let otherUser else { return }
+        let controller = OtherProfileViewController(
+            name: otherUser.displayName,
+            avatarImageName: otherUser.avatarName,
+            userID: otherUser.id,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openVideoCall() {
+        let controller = VideoCallViewController(contactName: nameLabel.text ?? "Apien")
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func showMore() {
+        let controller = ReportActionViewController(
+            currentUserID: session?.currentUser?.id,
+            targetUserID: otherUser?.id ?? otherUserID,
+            userRepository: userRepository,
+            onShielded: { [weak self] in
+                self?.navigationController?.popViewController(animated: true)
+            }
+        )
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
+    }
+
     private func appendMessage(_ message: ChatMessage) {
         let indexPath = IndexPath(item: messages.count, section: 0)
         messages.append(message)
+        updateEmptyState()
         collectionView.performBatchUpdates {
             collectionView.insertItems(at: [indexPath])
         } completion: { [weak self] _ in
             self?.scrollToBottom(animated: true)
         }
     }
+
+    private func loadUserAndMessages() {
+        if let otherUserID,
+           let userRepository,
+           let object = try? userRepository.user(id: otherUserID) {
+            otherUser = userRepository.record(from: object)
+        }
+
+        guard let threadID, let currentUserID = session?.currentUser?.id else {
+            messages = []
+            return
+        }
+        if let messageRepository,
+           (try? messageRepository.markThreadRead(
+               threadID: threadID,
+               currentUserID: currentUserID
+           )) != nil {
+            NotificationCenter.default.post(name: .trilyUnreadMessageCountChanged, object: nil)
+        }
+        let records = (try? messageRepository?.fetchMessages(threadID: threadID)) ?? []
+        messages = records.map { chatMessage(from: $0, currentUserID: currentUserID) }
+    }
+
+    private func chatMessage(from record: MessageRecord, currentUserID: UUID) -> ChatMessage {
+        ChatMessage(
+            id: record.id,
+            isOutgoing: record.senderID == currentUserID,
+            kind: .text(record.text),
+            time: Self.timeFormatter.string(from: record.createdAt)
+        )
+    }
+
+    private func avatarImage(for user: UserRecord?) -> UIImage? {
+        guard let avatarName = user?.avatarName, !avatarName.isEmpty else {
+            return UIImage(named: "home_avatar")
+        }
+        return UIImage(named: avatarName)
+            ?? LocalImageStore.image(from: avatarName)
+            ?? UIImage(named: "home_avatar")
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
 
     private func scrollToBottom(animated: Bool) {
         guard !messages.isEmpty else { return }
@@ -276,6 +431,12 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
             at: .bottom,
             animated: animated
         )
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = messages.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -292,7 +453,13 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
             ) as? ChatTextMessageCell else {
                 return UICollectionViewCell()
             }
-            cell.configure(text: text, time: message.time, isOutgoing: message.isOutgoing)
+            let user = message.isOutgoing ? session?.currentUser : otherUser
+            cell.configure(
+                text: text,
+                time: message.time,
+                isOutgoing: message.isOutgoing,
+                avatarImage: avatarImage(for: user)
+            )
             return cell
 
         case .image(let image):
@@ -302,7 +469,13 @@ final class MessageDetailViewController: UIViewController, UICollectionViewDataS
             ) as? ChatImageMessageCell else {
                 return UICollectionViewCell()
             }
-            cell.configure(image: image, time: message.time, isOutgoing: message.isOutgoing)
+            let user = message.isOutgoing ? session?.currentUser : otherUser
+            cell.configure(
+                image: image,
+                time: message.time,
+                isOutgoing: message.isOutgoing,
+                avatarImage: avatarImage(for: user)
+            )
             return cell
         }
     }
@@ -327,7 +500,12 @@ extension MessageDetailViewController: PHPickerViewControllerDelegate {
         itemProvider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
             guard let image = object as? UIImage else { return }
             Task { @MainActor in
-                self?.appendMessage(ChatMessage(isOutgoing: true, kind: .image(image), time: "12:00"))
+                self?.appendMessage(ChatMessage(
+                    id: UUID(),
+                    isOutgoing: true,
+                    kind: .image(image),
+                    time: Self.timeFormatter.string(from: Date())
+                ))
             }
         }
     }
@@ -351,8 +529,8 @@ private final class ChatTextMessageCell: UICollectionViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(text: String, time: String, isOutgoing: Bool) {
-        avatarImageView.image = UIImage(named: isOutgoing ? "home_like_sunset" : "home_avatar")
+    func configure(text: String, time: String, isOutgoing: Bool, avatarImage: UIImage?) {
+        avatarImageView.image = avatarImage
         messageLabel.text = text
         timeLabel.text = time
         bubbleView.backgroundColor = isOutgoing
@@ -440,8 +618,8 @@ private final class ChatImageMessageCell: UICollectionViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(image: UIImage, time: String, isOutgoing: Bool) {
-        avatarImageView.image = UIImage(named: isOutgoing ? "home_like_sunset" : "home_avatar")
+    func configure(image: UIImage, time: String, isOutgoing: Bool, avatarImage: UIImage?) {
+        avatarImageView.image = avatarImage
         messageImageView.image = image
         timeLabel.text = time
 

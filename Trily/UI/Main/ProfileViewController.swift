@@ -2,19 +2,25 @@ import SnapKit
 import UIKit
 
 private struct ProfileWorkItem {
+    let postID: UUID
+    let type: PostType
     let title: String
-    let showsTheme: Bool
-    let showsPlayButton: Bool
-    let backgroundColor: UIColor
-    let accentColor: UIColor
+    let imageName: String
+    let theme: String
+    let likeCount: Int64
+    let isLiked: Bool
 }
 
 @MainActor
 final class ProfileViewController: UIViewController, UICollectionViewDataSource {
     private let session: AppSession
     private let userRepository: UserRepository
+    private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
+    private let onLogOut: () -> Void
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
+    private let headerGradientLayer = CAGradientLayer()
     private let walletButton = UIButton(type: .custom)
     private let settingsButton = UIButton(type: .custom)
     private let avatarImageView = UIImageView()
@@ -27,34 +33,24 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         frame: .zero,
         collectionViewLayout: Self.makeWorksLayout()
     )
+    private let emptyView = TEmptyView()
+    private var postLikeObserver: NSObjectProtocol?
+    private var profileChangedObserver: NSObjectProtocol?
 
-    private let works: [ProfileWorkItem] = [
-        ProfileWorkItem(
-            title: "The meaning of traveling lies in encountering a different version of oneself.",
-            showsTheme: false,
-            showsPlayButton: false,
-            backgroundColor: UIColor(red: 0.56, green: 0.36, blue: 0.34, alpha: 1),
-            accentColor: UIColor(red: 0.78, green: 0.18, blue: 0.22, alpha: 1)
-        ),
-        ProfileWorkItem(
-            title: "The meaning of traveling lies in encountering a different version of oneself.",
-            showsTheme: true,
-            showsPlayButton: true,
-            backgroundColor: UIColor(red: 0.22, green: 0.48, blue: 0.58, alpha: 1),
-            accentColor: UIColor(red: 0.91, green: 0.94, blue: 0.42, alpha: 1)
-        ),
-        ProfileWorkItem(
-            title: "The meaning of traveling lies in encountering a different version of oneself.",
-            showsTheme: true,
-            showsPlayButton: false,
-            backgroundColor: UIColor(red: 0.31, green: 0.45, blue: 0.24, alpha: 1),
-            accentColor: UIColor(red: 0.94, green: 0.44, blue: 0.36, alpha: 1)
-        )
-    ]
+    private var works: [ProfileWorkItem] = []
 
-    init(session: AppSession, userRepository: UserRepository) {
+    init(
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository,
+        onLogOut: @escaping () -> Void
+    ) {
         self.session = session
         self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -64,8 +60,33 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        loadWorks()
         setupView()
         configureProfile()
+        setupPostLikeObserver()
+        setupProfileChangedObserver()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadWorks()
+        collectionView.reloadData()
+        updateEmptyState()
+        configureProfile()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        headerGradientLayer.frame = headerOverlayView.bounds
+    }
+
+    deinit {
+        if let postLikeObserver {
+            NotificationCenter.default.removeObserver(postLikeObserver)
+        }
+        if let profileChangedObserver {
+            NotificationCenter.default.removeObserver(profileChangedObserver)
+        }
     }
 
     private func setupView() {
@@ -74,6 +95,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         setupProfileInfo()
         setupWorksHeader()
         setupCollectionView()
+        setupEmptyView()
+        updateEmptyState()
     }
 
     private func setupHeader() {
@@ -81,7 +104,15 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         headerImageView.contentMode = .scaleAspectFill
         headerImageView.clipsToBounds = true
 
-        headerOverlayView.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        headerOverlayView.backgroundColor = .clear
+        headerGradientLayer.colors = [
+            UIColor.black.withAlphaComponent(0).cgColor,
+            UIColor.black.withAlphaComponent(0.7).cgColor
+        ]
+        headerGradientLayer.locations = [0, 1]
+        headerGradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        headerGradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        headerOverlayView.layer.addSublayer(headerGradientLayer)
 
         walletButton.setImage(UIImage(named: "group_10"), for: .normal)
         walletButton.accessibilityLabel = "Wallet"
@@ -133,6 +164,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
 
         fansLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         fansLabel.textColor = .white.withAlphaComponent(0.86)
+        fansLabel.isUserInteractionEnabled = true
+        fansLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openFans)))
 
         followLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         followLabel.textColor = .white.withAlphaComponent(0.86)
@@ -205,8 +238,11 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         collectionView.backgroundColor = .clear
         collectionView.showsVerticalScrollIndicator = false
         collectionView.alwaysBounceVertical = true
-        collectionView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 22, right: 0)
+        collectionView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 108, right: 0)
+        collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 4, left: 0, bottom: 108, right: 0)
+        collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.dataSource = self
+        collectionView.delegate = self
         collectionView.register(ProfileWorkCell.self, forCellWithReuseIdentifier: ProfileWorkCell.reuseIdentifier)
 
         view.addSubview(collectionView)
@@ -217,26 +253,129 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         }
     }
 
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
+        }
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = works.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
+    }
+
+    private func loadWorks() {
+        guard let userID = session.currentUser?.id else {
+            works = []
+            return
+        }
+
+        let posts = (try? postRepository.fetchPosts(authorID: userID)) ?? []
+        works = posts.map {
+            ProfileWorkItem(
+                postID: $0.id,
+                type: $0.type,
+                title: $0.content,
+                imageName: $0.imageName,
+                theme: $0.theme,
+                likeCount: $0.likeCount,
+                isLiked: (try? postRepository.isPostLiked(postID: $0.id, userID: userID)) ?? false
+            )
+        }
+    }
+
+    private func setupPostLikeObserver() {
+        postLikeObserver = NotificationCenter.default.addObserver(
+            forName: .trilyPostLikeChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.loadWorks()
+                self?.collectionView.reloadData()
+            }
+        }
+    }
+
+    private func setupProfileChangedObserver() {
+        profileChangedObserver = NotificationCenter.default.addObserver(
+            forName: .trilyCurrentUserProfileChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.configureProfile()
+                self.loadWorks()
+                self.collectionView.reloadData()
+                self.updateEmptyState()
+            }
+        }
+    }
+
+    private func openPost(_ item: ProfileWorkItem) {
+        guard let post = try? postRepository.fetchPost(id: item.postID) else { return }
+
+        let controller: UIViewController
+        switch post.type {
+        case .video:
+            controller = VideoPlaybackViewController(
+                postID: post.id,
+                videoURL: LocalVideoStore.localVideoURL(from: post.imageName),
+                fallbackImageName: post.imageName,
+                caption: post.content,
+                authorID: post.authorID,
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository,
+                onLogOut: onLogOut
+            )
+        case .dynamic:
+            controller = DynamicDetailViewController(
+                postID: post.id,
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository
+            )
+        }
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
     private func configureProfile() {
         let user = session.currentUser
         let displayName = user?.displayName.isEmpty == false ? user?.displayName ?? "" : "Zach Estes"
         let bio = user?.bio.isEmpty == false ? user?.bio ?? "" : "The wind is coming from a distant\nplace. It wouldn't hurt to take a\nlook."
         let stats = displayStats()
 
+        headerImageView.image = profileAvatarImage()
+        avatarImageView.image = profileAvatarImage()
+        avatarImageView.contentMode = .scaleAspectFill
         nameLabel.text = displayName
         bioLabel.text = bio
         fansLabel.attributedText = statText(title: "Fans", value: stats.fans)
         followLabel.attributedText = statText(title: "Follow", value: stats.follow)
     }
 
+    private func profileAvatarImage() -> UIImage? {
+        guard let avatarName = session.currentUser?.avatarName else {
+            return UIImage(named: "home_avatar")
+        }
+        return UIImage(named: avatarName)
+            ?? LocalImageStore.image(from: avatarName)
+            ?? UIImage(named: "home_avatar")
+    }
+
     private func displayStats() -> (fans: Int, follow: Int) {
         guard let user = session.currentUser, let stats = try? userRepository.profileStats(for: user.id) else {
-            return (100, 100)
+            return (0, 0)
         }
-        return (
-            stats.followerCount == 0 ? 100 : stats.followerCount,
-            stats.followingCount == 0 ? 100 : stats.followingCount
-        )
+        return (stats.followerCount, stats.followingCount)
     }
 
     private func dottedLine() -> UILabel {
@@ -270,19 +409,41 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     @objc private func openSettings() {
-        let controller = SettingsViewController()
+        let controller = SettingsViewController(
+            session: session,
+            userRepository: userRepository,
+            onLogOut: onLogOut
+        )
         controller.hidesBottomBarWhenPushed = true
         self.navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func openWallet() {
-        let controller = MyDiamondsViewController()
+        let controller = MyDiamondsViewController(session: session)
         controller.hidesBottomBarWhenPushed = true
         self.navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func openFollow() {
-        let controller = FollowViewController()
+        let controller = FollowViewController(
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
+        controller.hidesBottomBarWhenPushed = true
+        self.navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openFans() {
+        let controller = FansViewController(
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
         controller.hidesBottomBarWhenPushed = true
         self.navigationController?.pushViewController(controller, animated: true)
     }
@@ -316,17 +477,26 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 }
 
+extension ProfileViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        guard works.indices.contains(indexPath.item) else { return }
+        collectionView.deselectItem(at: indexPath, animated: true)
+        openPost(works[indexPath.item])
+    }
+}
+
 @MainActor
 private final class ProfileWorkCell: UICollectionViewCell {
     static let reuseIdentifier = "ProfileWorkCell"
 
     private let cardView = UIView()
     private let imageView = UIImageView()
+    private let themeContainerView = UIView()
     private let themeLabel = UILabel()
     private let playButton = UIImageView()
-    private let floatingHeartsLabel = UILabel()
     private let likeBadgeView = UIView()
-    private let likeIconView = UIImageView(image: UIImage(systemName: "heart.fill"))
+    private let likeContentStackView = UIStackView()
+    private let likeIconView = UIImageView(image: UIImage(named: "like_un"))
     private let likeCountLabel = UILabel()
     private let descriptionLabel = UILabel()
 
@@ -341,15 +511,26 @@ private final class ProfileWorkCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        themeLabel.isHidden = true
+        themeLabel.text = nil
+        themeContainerView.isHidden = true
         playButton.isHidden = true
     }
 
     func configure(with item: ProfileWorkItem) {
-        imageView.backgroundColor = item.backgroundColor
-        themeLabel.isHidden = !item.showsTheme
-        playButton.isHidden = !item.showsPlayButton
-        playButton.tintColor = item.accentColor
+        imageView.image = nil
+        if let videoURL = LocalVideoStore.localVideoURL(from: item.imageName) {
+            imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
+        } else if let localImage = LocalImageStore.image(from: item.imageName) {
+            imageView.image = localImage
+        } else {
+            imageView.image = UIImage(named: item.imageName)
+        }
+        themeLabel.text = "# \(item.theme)"
+        themeContainerView.isHidden = false
+        playButton.isHidden = item.type != .video
+        playButton.tintColor = UIColor(red: 0.91, green: 0.94, blue: 0.42, alpha: 1)
+        likeCountLabel.text = "\(item.likeCount)"
+        likeIconView.image = UIImage(named: item.isLiked ? "like" : "like_un")?.withRenderingMode(.alwaysOriginal)
         descriptionLabel.text = item.title
     }
 
@@ -368,15 +549,19 @@ private final class ProfileWorkCell: UICollectionViewCell {
         imageView.layer.cornerRadius = 15
         imageView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         imageView.layer.masksToBounds = true
+        imageView.contentMode = .scaleAspectFill
+        imageView.backgroundColor = UIColor(red: 0.20, green: 0.23, blue: 0.18, alpha: 1)
 
-        themeLabel.text = "# Theme"
+        themeContainerView.backgroundColor = .white
+        themeContainerView.layer.cornerRadius = 11
+        themeContainerView.layer.masksToBounds = true
+        themeContainerView.isHidden = true
+
         themeLabel.font = .monospacedSystemFont(ofSize: 10, weight: .medium)
         themeLabel.textColor = .black
         themeLabel.textAlignment = .center
-        themeLabel.backgroundColor = .white
-        themeLabel.layer.cornerRadius = 10
-        themeLabel.layer.masksToBounds = true
-        themeLabel.isHidden = true
+        themeLabel.numberOfLines = 1
+        themeLabel.lineBreakMode = .byTruncatingTail
 
         playButton.image = UIImage(systemName: "play.fill")
         playButton.backgroundColor = UIColor.white.withAlphaComponent(0.72)
@@ -384,22 +569,20 @@ private final class ProfileWorkCell: UICollectionViewCell {
         playButton.contentMode = .center
         playButton.isHidden = true
 
-        floatingHeartsLabel.text = "♥\n♥\n♥"
-        floatingHeartsLabel.font = .systemFont(ofSize: 22, weight: .bold)
-        floatingHeartsLabel.textColor = UIColor(red: 1.0, green: 0.24, blue: 0.31, alpha: 0.82)
-        floatingHeartsLabel.numberOfLines = 3
-        floatingHeartsLabel.textAlignment = .center
-
         likeBadgeView.backgroundColor = .white
         likeBadgeView.layer.cornerRadius = 13
         likeBadgeView.layer.masksToBounds = true
 
-        likeIconView.tintColor = UIColor(red: 1.0, green: 0.24, blue: 0.31, alpha: 1)
         likeIconView.contentMode = .scaleAspectFit
+
+        likeContentStackView.axis = .horizontal
+        likeContentStackView.alignment = .center
+        likeContentStackView.spacing = 4
 
         likeCountLabel.text = "124"
         likeCountLabel.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
         likeCountLabel.textColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1)
+        likeCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         descriptionLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         descriptionLabel.textColor = .white
@@ -407,12 +590,13 @@ private final class ProfileWorkCell: UICollectionViewCell {
 
         contentView.addSubview(cardView)
         cardView.addSubview(imageView)
-        cardView.addSubview(themeLabel)
+        cardView.addSubview(themeContainerView)
+        themeContainerView.addSubview(themeLabel)
         cardView.addSubview(playButton)
-        cardView.addSubview(floatingHeartsLabel)
         cardView.addSubview(likeBadgeView)
-        likeBadgeView.addSubview(likeIconView)
-        likeBadgeView.addSubview(likeCountLabel)
+        likeBadgeView.addSubview(likeContentStackView)
+        likeContentStackView.addArrangedSubview(likeIconView)
+        likeContentStackView.addArrangedSubview(likeCountLabel)
         cardView.addSubview(descriptionLabel)
 
         cardView.snp.makeConstraints { make in
@@ -424,10 +608,15 @@ private final class ProfileWorkCell: UICollectionViewCell {
             make.height.equalTo(178)
         }
 
-        themeLabel.snp.makeConstraints { make in
+        themeContainerView.snp.makeConstraints { make in
             make.leading.top.equalTo(imageView).offset(8)
-            make.width.equalTo(58)
             make.height.equalTo(22)
+            make.trailing.lessThanOrEqualTo(imageView).offset(-8)
+        }
+
+        themeLabel.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(12)
+            make.centerY.equalToSuperview()
         }
 
         playButton.snp.makeConstraints { make in
@@ -435,29 +624,21 @@ private final class ProfileWorkCell: UICollectionViewCell {
             make.width.height.equalTo(36)
         }
 
-        floatingHeartsLabel.snp.makeConstraints { make in
-            make.trailing.equalTo(imageView).offset(-15)
-            make.bottom.equalTo(imageView).offset(-24)
-            make.width.equalTo(28)
-        }
-
         likeBadgeView.snp.makeConstraints { make in
             make.trailing.equalTo(imageView).offset(-9)
             make.bottom.equalTo(imageView).offset(-16)
-            make.width.equalTo(55)
+            make.width.greaterThanOrEqualTo(55)
             make.height.equalTo(26)
         }
 
-        likeIconView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(7)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(16)
+        likeContentStackView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.leading.greaterThanOrEqualToSuperview().offset(7)
+            make.trailing.lessThanOrEqualToSuperview().offset(-7)
         }
 
-        likeCountLabel.snp.makeConstraints { make in
-            make.leading.equalTo(likeIconView.snp.trailing).offset(4)
-            make.centerY.equalToSuperview()
-            make.trailing.lessThanOrEqualToSuperview().offset(-7)
+        likeIconView.snp.makeConstraints { make in
+            make.width.height.equalTo(16)
         }
 
         descriptionLabel.snp.makeConstraints { make in

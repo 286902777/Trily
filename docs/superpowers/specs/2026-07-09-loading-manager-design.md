@@ -24,5 +24,5 @@ Add a reusable full-screen loading overlay for UIKit view controllers in Trily.
 The project currently has no test target, so verification is a simulator build:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```

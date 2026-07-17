@@ -9,6 +9,8 @@ import UIKit
 import SnapKit
 
 class TEmptyView: UIView {
+    private var imageCenterYConstraint: Constraint?
+
     private lazy var imageView: UIImageView = {
         let view = UIImageView()
         view.contentMode = .scaleAspectFit
@@ -30,7 +32,11 @@ class TEmptyView: UIView {
         addSubview(imageView)
         imageView.snp.makeConstraints { (make) in
             make.centerX.equalToSuperview()
-            make.centerY.equalToSuperview().offset(-40)
+            imageCenterYConstraint = make.centerY.equalToSuperview().offset(-40).constraint
         }
+    }
+
+    func setImageCenterYOffset(_ offset: CGFloat) {
+        imageCenterYConstraint?.update(offset: offset)
     }
 }

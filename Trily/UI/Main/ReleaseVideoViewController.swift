@@ -10,6 +10,8 @@ final class ReleaseVideoViewController: UIViewController {
     private let onPostCreated: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
+    private let scrollView = UIScrollView()
+    private let contentView = UIView()
     private let textContainerView = UIView()
     private let textView = UITextView()
     private let placeholderLabel = UILabel()
@@ -18,6 +20,9 @@ final class ReleaseVideoViewController: UIViewController {
     private let videoButton = UIButton(type: .custom)
     private let videoIconView = UIImageView(image: UIImage(systemName: "camera"))
     private let thumbnailImageView = UIImageView()
+    private let themeTitleLabel = UILabel()
+    private let themeContainerView = UIView()
+    private let themeTextField = UITextField()
     private let releaseButton = UIButton(type: .custom)
 
     private var selectedVideoURL: URL?
@@ -49,8 +54,10 @@ final class ReleaseVideoViewController: UIViewController {
         view.backgroundColor = .black
         setupBackground()
         setupBackButton()
+        setupScrollView()
         setupTextBox()
         setupUpload()
+        setupTheme()
         setupReleaseButton()
     }
 
@@ -94,29 +101,29 @@ final class ReleaseVideoViewController: UIViewController {
 
         textView.backgroundColor = .clear
         textView.delegate = self
-        textView.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        textView.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         textView.textColor = .white
         textView.tintColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
         textView.textContainerInset = UIEdgeInsets(top: 28, left: 24, bottom: 38, right: 24)
         textView.textContainer.lineFragmentPadding = 0
 
         placeholderLabel.text = "Please enter"
-        placeholderLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        placeholderLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         placeholderLabel.textColor = .white
 
-        countLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
+        countLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         countLabel.textColor = .white
         countLabel.textAlignment = .right
 
-        view.addSubview(textContainerView)
+        contentView.addSubview(textContainerView)
         textContainerView.addSubview(textView)
         textContainerView.addSubview(placeholderLabel)
         textContainerView.addSubview(countLabel)
 
         textContainerView.snp.makeConstraints { make in
-            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(navigationBar.snp.bottom).offset(50)
+            make.leading.equalTo(contentView.safeAreaLayoutGuide).offset(20)
+            make.trailing.equalTo(contentView.safeAreaLayoutGuide).offset(-20)
+            make.top.equalToSuperview().offset(50)
             make.height.equalTo(220)
         }
 
@@ -125,7 +132,7 @@ final class ReleaseVideoViewController: UIViewController {
         }
 
         placeholderLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(32)
+            make.leading.equalToSuperview().offset(20)
             make.top.equalToSuperview().offset(29)
         }
 
@@ -135,9 +142,31 @@ final class ReleaseVideoViewController: UIViewController {
         }
     }
 
+    private func setupScrollView() {
+        scrollView.backgroundColor = .clear
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.alwaysBounceVertical = true
+        scrollView.keyboardDismissMode = .interactive
+        scrollView.contentInsetAdjustmentBehavior = .never
+
+        view.addSubview(scrollView)
+        scrollView.addSubview(contentView)
+
+        scrollView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.equalTo(navigationBar.snp.bottom)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-126)
+        }
+
+        contentView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+            make.width.equalTo(scrollView)
+        }
+    }
+
     private func setupUpload() {
         uploadTitleLabel.text = "Upload (video)"
-        uploadTitleLabel.font = .monospacedSystemFont(ofSize: 28, weight: .bold)
+        uploadTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         uploadTitleLabel.textColor = .white
 
         videoButton.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
@@ -160,8 +189,8 @@ final class ReleaseVideoViewController: UIViewController {
         thumbnailImageView.isUserInteractionEnabled = false
         videoIconView.isUserInteractionEnabled = false
 
-        view.addSubview(uploadTitleLabel)
-        view.addSubview(videoButton)
+        contentView.addSubview(uploadTitleLabel)
+        contentView.addSubview(videoButton)
         videoButton.addSubview(thumbnailImageView)
         videoButton.addSubview(videoIconView)
 
@@ -186,10 +215,60 @@ final class ReleaseVideoViewController: UIViewController {
         }
     }
 
+    private func setupTheme() {
+        themeTitleLabel.text = "Theme"
+        themeTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        themeTitleLabel.textColor = .white
+
+        themeContainerView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
+        themeContainerView.layer.cornerRadius = 28
+        themeContainerView.layer.borderWidth = 1
+        themeContainerView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
+        themeContainerView.layer.shadowColor = UIColor.white.cgColor
+        themeContainerView.layer.shadowOpacity = 0.16
+        themeContainerView.layer.shadowOffset = .zero
+        themeContainerView.layer.shadowRadius = 8
+
+        themeTextField.attributedPlaceholder = NSAttributedString(
+            string: "Please enter",
+            attributes: [
+                .foregroundColor: UIColor.white,
+                .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+            ]
+        )
+        themeTextField.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        themeTextField.textColor = .white
+        themeTextField.tintColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+        themeTextField.returnKeyType = .done
+        themeTextField.autocapitalizationType = .words
+        themeTextField.addTarget(self, action: #selector(finishThemeEditing), for: .editingDidEndOnExit)
+
+        contentView.addSubview(themeTitleLabel)
+        contentView.addSubview(themeContainerView)
+        themeContainerView.addSubview(themeTextField)
+
+        themeTitleLabel.snp.makeConstraints { make in
+            make.leading.equalTo(textContainerView)
+            make.top.equalTo(videoButton.snp.bottom).offset(34)
+        }
+
+        themeContainerView.snp.makeConstraints { make in
+            make.leading.trailing.equalTo(textContainerView)
+            make.top.equalTo(themeTitleLabel.snp.bottom).offset(26)
+            make.height.equalTo(72)
+            make.bottom.equalToSuperview().offset(-32)
+        }
+
+        themeTextField.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(20)
+            make.centerY.equalToSuperview()
+        }
+    }
+
     private func setupReleaseButton() {
         releaseButton.setTitle("Release", for: .normal)
         releaseButton.setTitleColor(.black, for: .normal)
-        releaseButton.titleLabel?.font = .monospacedSystemFont(ofSize: 28, weight: .bold)
+        releaseButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         releaseButton.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
         releaseButton.layer.cornerRadius = 31
         releaseButton.layer.borderWidth = 1
@@ -201,7 +280,7 @@ final class ReleaseVideoViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(48)
             make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-48)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-98)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-32)
             make.width.equalTo(288).priority(.high)
             make.height.equalTo(62)
         }
@@ -235,6 +314,12 @@ final class ReleaseVideoViewController: UIViewController {
             return
         }
 
+        let theme = themeTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !theme.isEmpty else {
+            showToast(title: "Release", message: "Please enter a theme.")
+            return
+        }
+
         guard let selectedVideoFileName else {
             showToast(title: "Release", message: "Please select a video.")
             return
@@ -246,17 +331,23 @@ final class ReleaseVideoViewController: UIViewController {
         }
 
         do {
-            _ = try postRepository.createPost(
+            let post = try postRepository.createVideoPost(
                 authorID: authorID,
                 content: content,
-                videoFileName: selectedVideoFileName
+                videoFileName: selectedVideoFileName,
+                theme: theme
             )
+            NotificationCenter.default.post(name: .trilyPostCreated, object: post)
             onPostCreated()
             navigationController?.popViewController(animated: true)
             showToast(title: "Release", message: "Upload successful.")
         } catch {
             showToast(title: "Release", message: "Failed to save the video. Please try again.")
         }
+    }
+
+    @objc private func finishThemeEditing() {
+        themeTextField.resignFirstResponder()
     }
 
     private func updateSelectedVideo(_ url: URL) {

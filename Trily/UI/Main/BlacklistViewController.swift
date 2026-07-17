@@ -2,13 +2,16 @@ import SnapKit
 import UIKit
 
 private struct BlacklistItem: Hashable {
-    let id = UUID()
+    let id: UUID
     let name: String
     let bio: String
+    let avatarName: String
 }
 
 @MainActor
 final class BlacklistViewController: UIViewController, UICollectionViewDataSource {
+    private let currentUserID: UUID
+    private let userRepository: UserRepository
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
@@ -17,15 +20,29 @@ final class BlacklistViewController: UIViewController, UICollectionViewDataSourc
         collectionViewLayout: Self.makeLayout()
     )
 
-    private var items: [BlacklistItem] = [
-        BlacklistItem(name: "Apien", bio: "Nice to meet you all."),
-        BlacklistItem(name: "Apien", bio: "Nice to meet you all."),
-        BlacklistItem(name: "Apien", bio: "Nice to meet you all.")
-    ]
+    private var items: [BlacklistItem] = []
+
+    init(currentUserID: UUID, userRepository: UserRepository) {
+        self.currentUserID = currentUserID
+        self.userRepository = userRepository
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        loadItems()
         setupView()
+        updateEmptyState()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadItems()
+        collectionView.reloadData()
         updateEmptyState()
     }
 
@@ -116,11 +133,35 @@ final class BlacklistViewController: UIViewController, UICollectionViewDataSourc
 
     private func removeItem(at indexPath: IndexPath) {
         guard indexPath.item < items.count else { return }
+        let item = items[indexPath.item]
+        do {
+            try userRepository.unblockUser(currentUserID: currentUserID, targetUserID: item.id)
+        } catch {
+            showToast(title: "Blacklist", message: "Unable to remove this user right now.")
+            return
+        }
         collectionView.performBatchUpdates {
             items.remove(at: indexPath.item)
             collectionView.deleteItems(at: [indexPath])
         } completion: { [weak self] _ in
             self?.updateEmptyState()
+        }
+        NotificationCenter.default.post(
+            name: .trilyBlockListChanged,
+            object: item.id,
+            userInfo: ["currentUserID": currentUserID]
+        )
+    }
+
+    private func loadItems() {
+        let users = (try? userRepository.blockedUsers(for: currentUserID)) ?? []
+        items = users.map {
+            BlacklistItem(
+                id: $0.id,
+                name: $0.displayName,
+                bio: $0.bio,
+                avatarName: $0.avatarName
+            )
         }
     }
 
@@ -173,6 +214,9 @@ private final class BlacklistCell: UICollectionViewCell {
     }
 
     func configure(with item: BlacklistItem) {
+        avatarImageView.image = UIImage(named: item.avatarName)
+            ?? LocalImageStore.image(from: item.avatarName)
+            ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         bioLabel.text = item.bio
     }
@@ -233,7 +277,7 @@ private final class BlacklistCell: UICollectionViewCell {
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(removeButton.snp.leading).offset(-16)
-            make.top.equalTo(avatarImageView.snp.bottom).offset(12)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(10)
         }
 
         removeButton.snp.makeConstraints { make in

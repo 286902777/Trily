@@ -4,7 +4,9 @@ import UIKit
 @MainActor
 final class HomeViewController: UIViewController {
     private let session: AppSession
+    private let userRepository: UserRepository
     private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
@@ -18,18 +20,24 @@ final class HomeViewController: UIViewController {
     private let sectionTitleLabel = UILabel()
     private let addButton = UIButton(type: .custom)
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeRecommendationsLayout())
+    private let emptyView = TEmptyView()
     private var dataSource: UICollectionViewDiffableDataSource<Int, HomeRecommendation>?
+    private var postCreatedObserver: NSObjectProtocol?
+    private var blockListObserver: NSObjectProtocol?
+    private var profileChangedObserver: NSObjectProtocol?
 
-    private var recommendations: [HomeRecommendation] = [
-        HomeRecommendation(imageName: "home_like_park", caption: "Setting out is always the most meaningful thing."),
-        HomeRecommendation(imageName: "home_like_castle", caption: "Setting out is always the most meaningful thing."),
-        HomeRecommendation(imageName: "home_like_pool", caption: "Setting out is always the most meaningful thing."),
-        HomeRecommendation(imageName: "home_like_sunset", caption: "Setting out is always the most meaningful thing.")
-    ]
+    private var recommendations: [HomeRecommendation] = []
 
-    init(session: AppSession, postRepository: PostRepository) {
+    init(
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository
+    ) {
         self.session = session
+        self.userRepository = userRepository
         self.postRepository = postRepository
+        self.commentRepository = commentRepository
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -40,8 +48,29 @@ final class HomeViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
-        reloadRecommendations()
-        applyRecommendations()
+        setupPostCreatedObserver()
+        setupBlockListObserver()
+        setupProfileChangedObserver()
+        refreshRecommendations(animatingDifferences: false)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        nameLabel.text = displayName()
+        avatarImageView.image = currentUserAvatarImage()
+        refreshRecommendations(animatingDifferences: false)
+    }
+
+    deinit {
+        if let postCreatedObserver {
+            NotificationCenter.default.removeObserver(postCreatedObserver)
+        }
+        if let blockListObserver {
+            NotificationCenter.default.removeObserver(blockListObserver)
+        }
+        if let profileChangedObserver {
+            NotificationCenter.default.removeObserver(profileChangedObserver)
+        }
     }
 
     private func setupView() {
@@ -51,6 +80,7 @@ final class HomeViewController: UIViewController {
         setupAICard()
         setupRecommendationHeader()
         setupCollectionView()
+        setupEmptyView()
     }
 
     private func setupBackground() {
@@ -64,6 +94,7 @@ final class HomeViewController: UIViewController {
     }
 
     private func setupProfileHeader() {
+        avatarImageView.image = currentUserAvatarImage()
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
         avatarImageView.layer.cornerRadius = 29
@@ -124,6 +155,7 @@ final class HomeViewController: UIViewController {
         beginButton.backgroundColor = .black
         beginButton.layer.cornerRadius = 14
         beginButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        beginButton.addTarget(self, action: #selector(openInterestAI), for: .touchUpInside)
 
         view.addSubview(aiCardView)
         aiCardView.addSubview(aiBackgroundImageView)
@@ -144,10 +176,8 @@ final class HomeViewController: UIViewController {
         }
 
         aiPersonImageView.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(1)
+            make.top.trailing.equalToSuperview()
             make.bottom.equalToSuperview().offset(16)
-            make.width.equalTo(132)
-            make.height.equalTo(176)
         }
 
         aiTitleLabel.snp.makeConstraints { make in
@@ -180,7 +210,7 @@ final class HomeViewController: UIViewController {
         addButton.layer.cornerRadius = 14
         addButton.layer.borderWidth = 2
         addButton.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
-        addButton.addTarget(self, action: #selector(openReleaseVideo), for: .touchUpInside)
+        addButton.addTarget(self, action: #selector(openReleaseImage), for: .touchUpInside)
 
         view.addSubview(sectionTitleLabel)
         view.addSubview(addButton)
@@ -201,6 +231,8 @@ final class HomeViewController: UIViewController {
     private func setupCollectionView() {
         collectionView.backgroundColor = .clear
         collectionView.showsVerticalScrollIndicator = false
+        collectionView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 108, right: 0)
+        collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 0, left: 0, bottom: 108, right: 0)
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.delegate = self
         collectionView.register(HomeRecommendationCell.self, forCellWithReuseIdentifier: HomeRecommendationCell.reuseIdentifier)
@@ -226,37 +258,107 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func applyRecommendations() {
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
+        }
+    }
+
+    private func applyRecommendations(animatingDifferences: Bool) {
         var snapshot = NSDiffableDataSourceSnapshot<Int, HomeRecommendation>()
         snapshot.appendSections([0])
         snapshot.appendItems(recommendations)
-        dataSource?.apply(snapshot, animatingDifferences: false)
+        dataSource?.apply(snapshot, animatingDifferences: animatingDifferences)
+        updateEmptyState()
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = recommendations.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
     }
 
     private func reloadRecommendations() {
-        let posts = (try? postRepository.fetchPosts()) ?? []
-        let postRecommendations = posts.map {
-            HomeRecommendation(imageName: $0.imageName, caption: $0.content)
+        guard let currentUserID = session.currentUser?.id else {
+            recommendations = []
+            return
         }
-        guard !postRecommendations.isEmpty else { return }
-        recommendations = postRecommendations
+
+        let posts = (try? postRepository.fetchHomePosts(currentUserID: currentUserID)) ?? []
+        recommendations = posts.map {
+            HomeRecommendation(
+                id: $0.id,
+                authorID: $0.authorID,
+                imageName: $0.imageName,
+                theme: $0.theme,
+                caption: $0.content
+            )
+        }
     }
 
     private func refreshAfterPostCreated() {
+        refreshRecommendations(animatingDifferences: true)
+    }
+
+    private func refreshRecommendations(animatingDifferences: Bool) {
         reloadRecommendations()
-        applyRecommendations()
+        applyRecommendations(animatingDifferences: animatingDifferences)
+    }
+
+    private func setupPostCreatedObserver() {
+        postCreatedObserver = NotificationCenter.default.addObserver(
+            forName: .trilyPostCreated,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            Task { @MainActor [weak self] in
+                if let post = notification.object as? PostRecord, post.type != .dynamic {
+                    return
+                }
+                self?.refreshRecommendations(animatingDifferences: true)
+            }
+        }
+    }
+
+    private func setupBlockListObserver() {
+        blockListObserver = NotificationCenter.default.addObserver(
+            forName: .trilyBlockListChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshRecommendations(animatingDifferences: true)
+            }
+        }
+    }
+
+    private func setupProfileChangedObserver() {
+        profileChangedObserver = NotificationCenter.default.addObserver(
+            forName: .trilyCurrentUserProfileChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.nameLabel.text = self.displayName()
+                self.avatarImageView.image = self.currentUserAvatarImage()
+                self.refreshRecommendations(animatingDifferences: false)
+            }
+        }
     }
 
     private func makeRecommendationsLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1.0),
-            heightDimension: .fractionalHeight(1.0)
+            heightDimension: .estimated(233)
         )
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
 
         let groupSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1.0),
-            heightDimension: .absolute(233)
+            heightDimension: .estimated(233)
         )
         let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
         group.interItemSpacing = .fixed(20)
@@ -274,8 +376,17 @@ final class HomeViewController: UIViewController {
         return name
     }
 
-    @objc private func openReleaseVideo() {
-        let controller = ReleaseVideoViewController(
+    private func currentUserAvatarImage() -> UIImage? {
+        guard let avatarName = session.currentUser?.avatarName, !avatarName.isEmpty else {
+            return UIImage(named: "home_avatar")
+        }
+        return UIImage(named: avatarName)
+            ?? LocalImageStore.image(from: avatarName)
+            ?? UIImage(named: "home_avatar")
+    }
+
+    @objc private func openReleaseImage() {
+        let controller = ReleaseImageViewController(
             session: session,
             postRepository: postRepository,
             onPostCreated: { [weak self] in
@@ -285,15 +396,29 @@ final class HomeViewController: UIViewController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    private func openVideoPlayer(for recommendation: HomeRecommendation) {
-        let controller = VideoPlaybackViewController(
-            videoURL: LocalVideoStore.localVideoURL(from: recommendation.imageName),
-            fallbackImageName: recommendation.imageName,
-            caption: recommendation.caption,
-            authorName: displayName()
+    @objc private func openInterestAI() {
+        let controller = InterestAIViewController()
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func openDynamicDetail(at indexPath: IndexPath, recommendation: HomeRecommendation) {
+        let controller = DynamicDetailViewController(
+            postID: recommendation.id,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository
         )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func authorName(for authorID: UUID) -> String {
+        guard let object = try? userRepository.user(id: authorID) else {
+            return "Apien"
+        }
+        return userRepository.record(from: object).displayName
     }
 }
 
@@ -301,13 +426,15 @@ extension HomeViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let recommendation = dataSource?.itemIdentifier(for: indexPath) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
-        openVideoPlayer(for: recommendation)
+        openDynamicDetail(at: indexPath, recommendation: recommendation)
     }
 }
 
 nonisolated private struct HomeRecommendation: Hashable, Sendable {
-    let id = UUID()
+    let id: UUID
+    let authorID: UUID
     let imageName: String
+    let theme: String
     let caption: String
 }
 
@@ -315,6 +442,8 @@ private final class HomeRecommendationCell: UICollectionViewCell {
     static let reuseIdentifier = "HomeRecommendationCell"
 
     private let imageView = UIImageView()
+    private let themeContainerView = UIView()
+    private let themeLabel = UILabel()
     private let captionLabel = UILabel()
 
     override init(frame: CGRect) {
@@ -329,15 +458,19 @@ private final class HomeRecommendationCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         imageView.image = nil
+        themeLabel.text = nil
         captionLabel.text = nil
     }
 
     func configure(with recommendation: HomeRecommendation) {
         if let videoURL = LocalVideoStore.localVideoURL(from: recommendation.imageName) {
             imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
+        } else if let localImage = LocalImageStore.image(from: recommendation.imageName) {
+            imageView.image = localImage
         } else {
             imageView.image = UIImage(named: recommendation.imageName) ?? UIImage(named: "home_like_park")
         }
+        themeLabel.text = "# \(recommendation.theme)"
         captionLabel.text = recommendation.caption
     }
 
@@ -352,11 +485,24 @@ private final class HomeRecommendationCell: UICollectionViewCell {
         imageView.clipsToBounds = true
         imageView.layer.cornerRadius = 12
 
+        themeContainerView.backgroundColor = .white
+        themeContainerView.layer.cornerRadius = 11
+        themeContainerView.layer.masksToBounds = true
+
+        themeLabel.text = "# Theme"
+        themeLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
+        themeLabel.textColor = .black
+        themeLabel.textAlignment = .center
+        themeLabel.numberOfLines = 1
+
         captionLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         captionLabel.textColor = .white
         captionLabel.numberOfLines = 2
+        captionLabel.lineBreakMode = .byTruncatingTail
 
         contentView.addSubview(imageView)
+        contentView.addSubview(themeContainerView)
+        themeContainerView.addSubview(themeLabel)
         contentView.addSubview(captionLabel)
 
         imageView.snp.makeConstraints { make in
@@ -364,10 +510,21 @@ private final class HomeRecommendationCell: UICollectionViewCell {
             make.height.equalTo(imageView.snp.width).multipliedBy(180.0 / 140.0)
         }
 
+        themeContainerView.snp.makeConstraints { make in
+            make.leading.top.equalToSuperview().offset(16)
+            make.height.equalTo(22)
+        }
+
+        themeLabel.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(12)
+            make.centerY.equalToSuperview()
+        }
+
         captionLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(8)
             make.top.equalTo(imageView.snp.bottom).offset(9)
-            make.bottom.lessThanOrEqualToSuperview().offset(-8)
+            make.height.equalTo(36)
+            make.bottom.equalToSuperview().offset(-8)
         }
     }
 }

@@ -8,7 +8,7 @@ final class RegisterViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let signUpImageView = UIImageView(image: UIImage(named: "sign_up"))
-    private let accountField = UITextField()
+    private let emailField = UITextField()
     private let passwordField = UITextField()
     private let confirmPasswordField = UITextField()
     private let signUpButton = UIButton(type: .custom)
@@ -80,12 +80,15 @@ final class RegisterViewController: UIViewController {
         let emailLabel = fieldLabel("Email")
         let passwordLabel = fieldLabel("Password")
 
-        configureField(accountField, placeholder: "Enter email address", isSecure: false)
+        configureField(emailField, placeholder: "Enter email address", isSecure: false)
         configureField(passwordField, placeholder: "Enter new password", isSecure: true)
         configureField(confirmPasswordField, placeholder: "Enter new password again", isSecure: true)
+        emailField.textContentType = .emailAddress
+        passwordField.textContentType = .newPassword
+        confirmPasswordField.textContentType = .newPassword
 
         view.addSubview(emailLabel)
-        view.addSubview(accountField)
+        view.addSubview(emailField)
         view.addSubview(passwordLabel)
         view.addSubview(passwordField)
         view.addSubview(confirmPasswordField)
@@ -95,7 +98,7 @@ final class RegisterViewController: UIViewController {
             make.top.equalTo(signUpImageView.snp.bottom).offset(50)
         }
 
-        accountField.snp.makeConstraints { make in
+        emailField.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
             make.top.equalTo(emailLabel.snp.bottom).offset(14)
@@ -103,18 +106,18 @@ final class RegisterViewController: UIViewController {
         }
 
         passwordLabel.snp.makeConstraints { make in
-            make.leading.equalTo(accountField)
-            make.top.equalTo(accountField.snp.bottom).offset(38)
+            make.leading.equalTo(emailField)
+            make.top.equalTo(emailField.snp.bottom).offset(38)
         }
 
         passwordField.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(accountField)
+            make.leading.trailing.equalTo(emailField)
             make.top.equalTo(passwordLabel.snp.bottom).offset(14)
             make.height.equalTo(62)
         }
 
         confirmPasswordField.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(accountField)
+            make.leading.trailing.equalTo(emailField)
             make.top.equalTo(passwordField.snp.bottom).offset(14)
             make.height.equalTo(62)
         }
@@ -139,8 +142,8 @@ final class RegisterViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.width.equalTo(230)
             make.height.equalTo(62)
-            make.top.greaterThanOrEqualTo(confirmPasswordField.snp.bottom).offset(88).priority(.low)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-123)
+            make.top.greaterThanOrEqualTo(confirmPasswordField.snp.bottom).offset(32).priority(.low)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-40)
         }
     }
 
@@ -178,17 +181,41 @@ final class RegisterViewController: UIViewController {
     }
 
     @objc private func handleRegister() {
-        guard passwordField.text == confirmPasswordField.text else {
+        let email = emailField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let password = passwordField.text ?? ""
+        let confirmPassword = confirmPasswordField.text ?? ""
+
+        guard !email.isEmpty else {
+            showToast(title: "Sign up failed", message: "Email cannot be empty.")
+            return
+        }
+        guard password.count >= 6 else {
+            showToast(title: "Sign up failed", message: "Password must be at least 6 characters.")
+            return
+        }
+        guard password == confirmPassword else {
             showToast(title: "Sign up failed", message: "The passwords do not match.")
             return
         }
 
         do {
-            let user = try authService.register(account: accountField.text ?? "", password: passwordField.text ?? "")
+            let user = try authService.register(email: email, password: password)
             onRegistered?(user)
         } catch {
-            let message = (error as? AuthService.AuthError) == .accountAlreadyExists ? "This account already exists. Please sign in." : "Enter your email and password."
-            showToast(title: "Sign up failed", message: message)
+            showToast(title: "Sign up failed", message: message(for: error))
+        }
+    }
+
+    private func message(for error: Error) -> String {
+        switch error as? AuthService.AuthError {
+        case .accountAlreadyExists:
+            return "This account already exists. Please sign in."
+        case .passwordTooShort:
+            return "Password must be at least 6 characters."
+        case .invalidEmail:
+            return "Enter a valid email address."
+        default:
+            return "Enter your email and password."
         }
     }
 }

@@ -7,7 +7,14 @@ final class AppCoordinator {
     private let session = AppSession()
     private lazy var userRepository = UserRepository(context: coreDataStack.viewContext)
     private lazy var postRepository = PostRepository(context: coreDataStack.viewContext)
+    private lazy var commentRepository = CommentRepository(context: coreDataStack.viewContext)
     private lazy var messageRepository = MessageRepository(context: coreDataStack.viewContext)
+    private lazy var seedDataService = SeedDataService(
+        userRepository: userRepository,
+        postRepository: postRepository,
+        commentRepository: commentRepository,
+        messageRepository: messageRepository
+    )
     private lazy var authService = AuthService(userRepository: userRepository)
 
     init(window: UIWindow, coreDataStack: CoreDataStack = CoreDataStack()) {
@@ -16,7 +23,14 @@ final class AppCoordinator {
     }
 
     func start() {
-        showAuth()
+        try? seedDataService.seedAppDataIfNeeded()
+        if let userID = session.persistedUserID,
+           let object = try? userRepository.user(id: userID) {
+            showMain(user: userRepository.record(from: object))
+        } else {
+            session.clear()
+            showAuth()
+        }
         window.makeKeyAndVisible()
     }
 
@@ -25,18 +39,32 @@ final class AppCoordinator {
         flow.onAuthenticated = { [weak self] user in
             self?.showMain(user: user)
         }
-        window.rootViewController = flow
+        setRootViewController(flow)
     }
 
     func showMain(user: UserRecord) {
         session.currentUser = user
-        try? postRepository.seedPostsIfNeeded(authorID: user.id)
-        try? messageRepository.seedMessagesIfNeeded(currentUserID: user.id)
-        window.rootViewController = MainContainerViewController(
+        try? seedDataService.seedCurrentUserDataIfNeeded(currentUser: user)
+        setRootViewController(MainContainerViewController(
             session: session,
             userRepository: userRepository,
             postRepository: postRepository,
-            messageRepository: messageRepository
+            commentRepository: commentRepository,
+            messageRepository: messageRepository,
+            onLogOut: { [weak self] in
+                self?.session.clear()
+                self?.showAuth()
+            }
+        ))
+    }
+
+    private func setRootViewController(_ viewController: UIViewController) {
+        window.rootViewController = viewController
+        UIView.transition(
+            with: window,
+            duration: 0.22,
+            options: [.transitionCrossDissolve, .allowAnimatedContent],
+            animations: nil
         )
     }
 }

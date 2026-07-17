@@ -6,7 +6,9 @@ final class MainContainerViewController: UIViewController {
     private let session: AppSession
     private let userRepository: UserRepository
     private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
     private let messageRepository: MessageRepository
+    private let onLogOut: () -> Void
     private let contentView = UIView()
     private let tabBarView = MainTabBarView()
     private var currentViewController: UIViewController?
@@ -19,12 +21,16 @@ final class MainContainerViewController: UIViewController {
         session: AppSession,
         userRepository: UserRepository,
         postRepository: PostRepository,
-        messageRepository: MessageRepository
+        commentRepository: CommentRepository,
+        messageRepository: MessageRepository,
+        onLogOut: @escaping () -> Void
     ) {
         self.session = session
         self.userRepository = userRepository
         self.postRepository = postRepository
+        self.commentRepository = commentRepository
         self.messageRepository = messageRepository
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -35,8 +41,24 @@ final class MainContainerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleUnreadMessageCountChanged(_:)),
+            name: .trilyUnreadMessageCountChanged,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleBlockListChanged),
+            name: .trilyBlockListChanged,
+            object: nil
+        )
         updateUnreadBadge()
         select(tab: .home)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidLayoutSubviews() {
@@ -101,13 +123,37 @@ final class MainContainerViewController: UIViewController {
         let rootController: UIViewController
         switch tab {
         case .home:
-            rootController = HomeViewController(session: session, postRepository: postRepository)
+            rootController = HomeViewController(
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository
+            )
         case .feed:
-            rootController = FeedViewController(postRepository: postRepository)
+            rootController = FeedViewController(
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository,
+                onLogOut: onLogOut
+            )
         case .messages:
-            rootController = MessageListViewController(messageRepository: messageRepository)
+            rootController = MessageListViewController(
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository,
+                messageRepository: messageRepository,
+                onLogOut: onLogOut
+            )
         case .profile:
-            rootController = ProfileViewController(session: session, userRepository: userRepository)
+            rootController = ProfileViewController(
+                session: session,
+                userRepository: userRepository,
+                postRepository: postRepository,
+                commentRepository: commentRepository,
+                onLogOut: onLogOut
+            )
         }
 
         let navigationController = UINavigationController(rootViewController: rootController)
@@ -118,8 +164,37 @@ final class MainContainerViewController: UIViewController {
     }
 
     private func updateUnreadBadge() {
-        let unread = (try? messageRepository.fetchThreads().reduce(Int64(0)) { $0 + $1.unreadCount }) ?? 0
+        guard let currentUserID = session.currentUser?.id else {
+            tabBarView.setUnreadCount(0)
+            return
+        }
+
+        let threads = (try? messageRepository.fetchThreads(currentUserID: currentUserID)) ?? []
+        let blockedUserIDs = (try? userRepository.blockedUserIDs(for: currentUserID)) ?? []
+        let unread = threads.reduce(Int64(0)) { result, thread in
+            let otherUserID = thread.participantAID == currentUserID
+                ? thread.participantBID
+                : thread.participantAID
+            guard otherUserID != currentUserID,
+                  !blockedUserIDs.contains(otherUserID),
+                  (try? userRepository.user(id: otherUserID)) != nil else {
+                return result
+            }
+            return result + thread.unreadCount
+        }
         tabBarView.setUnreadCount(unread)
+    }
+
+    @objc private func handleUnreadMessageCountChanged(_ notification: Notification) {
+        if let unreadCount = notification.userInfo?["unreadCount"] as? Int64 {
+            tabBarView.setUnreadCount(unreadCount)
+        } else {
+            updateUnreadBadge()
+        }
+    }
+
+    @objc private func handleBlockListChanged() {
+        updateUnreadBadge()
     }
 
     private func updateTabBarVisibility(for navigationController: UINavigationController, animated: Bool) {

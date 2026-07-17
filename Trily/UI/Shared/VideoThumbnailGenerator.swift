@@ -12,7 +12,7 @@ enum VideoThumbnailGenerator {
 
         do {
             let imageRef = try generator.copyCGImage(
-                at: CMTime(seconds: 0.1, preferredTimescale: 600),
+                at: .zero,
                 actualTime: nil
             )
             return UIImage(cgImage: imageRef, scale: UIScreen.main.scale, orientation: .up)
@@ -41,6 +41,10 @@ enum VideoThumbnailGenerator {
 enum LocalVideoStore {
     static let postImagePrefix = "video:"
 
+    static func isVideoIdentifier(_ imageName: String) -> Bool {
+        imageName.hasPrefix(postImagePrefix)
+    }
+
     static func saveSelectedVideo(from sourceURL: URL) throws -> URL {
         let fileManager = FileManager.default
         let documentsURL = try fileManager.url(
@@ -67,8 +71,22 @@ enum LocalVideoStore {
     static func localVideoURL(from imageName: String) -> URL? {
         guard imageName.hasPrefix(postImagePrefix) else { return nil }
         let fileName = String(imageName.dropFirst(postImagePrefix.count))
-        guard !fileName.isEmpty,
-              let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+        guard !fileName.isEmpty else {
+            return nil
+        }
+
+        if let bundleURL = Bundle.main.url(
+            forResource: (fileName as NSString).deletingPathExtension,
+            withExtension: (fileName as NSString).pathExtension,
+            subdirectory: "Data/Mp"
+        ) ?? Bundle.main.url(
+            forResource: (fileName as NSString).deletingPathExtension,
+            withExtension: (fileName as NSString).pathExtension
+        ) {
+            return bundleURL
+        }
+
+        guard let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
             return nil
         }
 

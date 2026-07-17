@@ -2,14 +2,20 @@ import SnapKit
 import UIKit
 
 private struct FanItem: Hashable {
-    let id = UUID()
+    let id: UUID
     let name: String
     let bio: String
+    let avatarName: String
     var isFollowing: Bool
 }
 
 @MainActor
 final class FansViewController: UIViewController, UICollectionViewDataSource {
+    private let session: AppSession
+    private let userRepository: UserRepository
+    private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
+    private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
@@ -18,15 +24,38 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         collectionViewLayout: Self.makeLayout()
     )
 
-    private var fans: [FanItem] = [
-        FanItem(name: "Apien", bio: "Nice to meet you all.", isFollowing: false),
-        FanItem(name: "Apien", bio: "Nice to meet you all.", isFollowing: false),
-        FanItem(name: "Apien", bio: "Nice to meet you all.", isFollowing: false)
-    ]
+    private var fans: [FanItem] = []
+
+    init(
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository,
+        onLogOut: @escaping () -> Void
+    ) {
+        self.session = session
+        self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
+        self.onLogOut = onLogOut
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        loadFans()
         setupView()
+        updateEmptyState()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadFans()
+        collectionView.reloadData()
         updateEmptyState()
     }
 
@@ -107,6 +136,26 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
         collectionView.isHidden = fans.isEmpty
     }
 
+    private func loadFans() {
+        guard let currentUserID = session.currentUser?.id else {
+            fans = []
+            return
+        }
+        let records = (try? userRepository.followerUsers(for: currentUserID)) ?? []
+        fans = records.map { user in
+            FanItem(
+                id: user.id,
+                name: user.displayName,
+                bio: user.bio,
+                avatarName: user.avatarName,
+                isFollowing: (try? userRepository.isFollowing(
+                    currentUserID: currentUserID,
+                    targetUserID: user.id
+                )) ?? false
+            )
+        }
+    }
+
     @objc private func handleBack() {
         if let navigationController, navigationController.viewControllers.count > 1 {
             navigationController.popViewController(animated: true)
@@ -116,8 +165,21 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func toggleFollow(at indexPath: IndexPath) {
-        guard indexPath.item < fans.count else { return }
-        fans[indexPath.item].isFollowing.toggle()
+        guard fans.indices.contains(indexPath.item),
+              let currentUserID = session.currentUser?.id else { return }
+        let fan = fans[indexPath.item]
+
+        do {
+            if fan.isFollowing {
+                try userRepository.unfollowUser(currentUserID: currentUserID, targetUserID: fan.id)
+            } else {
+                try userRepository.createRelation(from: currentUserID, to: fan.id, type: .follow)
+            }
+            fans[indexPath.item].isFollowing.toggle()
+        } catch {
+            showToast(title: "Fans", message: "Unable to update this relationship.")
+            return
+        }
 
         if let cell = collectionView.cellForItem(at: indexPath) as? FanCell {
             cell.configure(with: fans[indexPath.item])
@@ -142,7 +204,27 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
             guard let currentIndexPath = collectionView.indexPath(for: cell) else { return }
             self.toggleFollow(at: currentIndexPath)
         }
+        cell.onAvatarTap = { [weak self, weak collectionView, weak cell] in
+            guard let self, let collectionView, let cell else { return }
+            guard let currentIndexPath = collectionView.indexPath(for: cell), self.fans.indices.contains(currentIndexPath.item) else { return }
+            self.openOtherProfile(item: self.fans[currentIndexPath.item])
+        }
         return cell
+    }
+
+    private func openOtherProfile(item: FanItem) {
+        let controller = OtherProfileViewController(
+            name: item.name,
+            avatarImageName: item.avatarName,
+            userID: item.id,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 }
 
@@ -151,6 +233,7 @@ private final class FanCell: UICollectionViewCell {
     static let reuseIdentifier = "FanCell"
 
     var onFollow: (() -> Void)?
+    var onAvatarTap: (() -> Void)?
 
     private let cardView = UIView()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
@@ -170,9 +253,13 @@ private final class FanCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         onFollow = nil
+        onAvatarTap = nil
     }
 
     func configure(with item: FanItem) {
+        avatarImageView.image = UIImage(named: item.avatarName)
+            ?? LocalImageStore.image(from: item.avatarName)
+            ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         bioLabel.text = item.bio
         followButton.setTitle(item.isFollowing ? "Following" : "Follow", for: .normal)
@@ -197,6 +284,8 @@ private final class FanCell: UICollectionViewCell {
         avatarImageView.layer.borderWidth = 1.0
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         avatarImageView.clipsToBounds = true
+        avatarImageView.isUserInteractionEnabled = true
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .white
@@ -235,22 +324,30 @@ private final class FanCell: UICollectionViewCell {
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(followButton.snp.leading).offset(-16)
-            make.top.equalTo(avatarImageView.snp.bottom).offset(12)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(10)
         }
 
         followButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-16)
             make.centerY.equalToSuperview()
-            make.width.equalTo(64)
             make.height.equalTo(28)
         }
     }
 
     private func configureFollowButton() {
-        followButton.setTitleColor(.black, for: .normal)
-        followButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         followButton.titleLabel?.adjustsFontSizeToFitWidth = true
         followButton.titleLabel?.minimumScaleFactor = 0.72
+        var configuration = UIButton.Configuration.plain()
+        configuration.baseForegroundColor = .black
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+            return attributes
+        }
+        followButton.configuration = configuration
+        followButton.setContentHuggingPriority(.required, for: .horizontal)
+        followButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         followButton.backgroundColor = .white
         followButton.layer.cornerRadius = 14
         followButton.layer.masksToBounds = true
@@ -259,5 +356,9 @@ private final class FanCell: UICollectionViewCell {
 
     @objc private func follow() {
         onFollow?()
+    }
+
+    @objc private func avatarTapped() {
+        onAvatarTap?()
     }
 }

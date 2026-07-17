@@ -124,7 +124,7 @@ All UI updates run on the main thread. The first version uses the main Core Data
 There is currently no test target. Keep data and authentication logic independent so XCTest can be added later. After implementation, run:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 If local `xcodebuild` still fails because `xcode-select` points to CommandLineTools, record the command, error, and environment assumption in the final notes.
@@ -133,4 +133,4 @@ If local `xcodebuild` still fails because `xcode-select` points to CommandLineTo
 
 Keep the implementation small and focused. Modify `SceneDelegate.swift`, `Info.plist`, and project configuration only where needed to remove the business storyboard entry and include the Core Data model. Add new Swift files under `Trily/` by module. Keep `LaunchScreen.storyboard` as the system launch screen and do not place business UI there.
 
-Do not submit `xcuserdata/`, `*.xcuserstate`, or DerivedData. Do not modify the bundle identifier, signing settings, deployment target, or supported-device range.
+Do not submit `xcuserdata/`, `*.xcuserstate`. Do not modify the bundle identifier, signing settings, deployment target, or supported-device range.

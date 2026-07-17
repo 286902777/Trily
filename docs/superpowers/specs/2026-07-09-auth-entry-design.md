@@ -64,7 +64,7 @@ The entry page has no network or persistence operations. The only blocking path 
 There is currently no test target. After implementation, run:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 If Swift Package resolution or build verification fails because of local network, Xcode, or signing configuration, record the exact command and error.

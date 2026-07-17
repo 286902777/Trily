@@ -41,7 +41,7 @@ This file defines project conventions for AI agents and automation tools working
 - Pure-code UI should organize view creation, constraints, and event binding clearly. Split complex pages into custom `UIView`s, child view controllers, or lightweight view models when useful.
 - If SnapKit has not been added yet, any task that adds or modifies UI constraints should add the SnapKit dependency first and mention the dependency integration method in the final response.
 - Put new assets in `Trily/Assets.xcassets/`. Do not scatter image files directly into source directories unless Xcode resource management truly requires it.
-- Do not submit Xcode user-state files such as `*.xcuserstate`, `xcuserdata/`, or local DerivedData.
+- Do not submit Xcode user-state files such as `*.xcuserstate` or `xcuserdata/`.
 - Do not casually change the bundle identifier, deployment target, signing settings, or supported-device range. These are release settings unless a task explicitly asks for them.
 
 ## Xcode Project Notes
@@ -56,7 +56,7 @@ This file defines project conventions for AI agents and automation tools working
 Common build command:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 To inspect available schemes or destinations:
@@ -66,7 +66,7 @@ xcodebuild -list -project Trily.xcodeproj
 xcrun simctl list devices available
 ```
 
-There is currently no test target, so run at least one build after changes. If a test target is added later, run the matching `xcodebuild test` command first and add the test command to this file.
+There is no test target. Verify changes with the build command above and do not run test commands.
 
 ## Change Workflow
 
@@ -77,12 +77,10 @@ There is currently no test target, so run at least one build after changes. If a
 - When changing plist, build settings, or signing-related configuration, clearly explain the reason and impact in the final response.
 - After finishing, run feasible verification commands and report the result. If verification cannot be run, explain why.
 
-## Future Testing Conventions
+## Testing Policy
 
-When a test target is added:
-
-- Put business logic in testable Swift types instead of writing it directly inside view controllers.
-- When fixing bugs, prefer adding a test that reproduces the issue before implementing the fix.
+- Do not add test targets or test source files.
+- Do not run `xcodebuild test` or other test commands; use a simulator build for verification.
 
 ## Agent Response Conventions
 

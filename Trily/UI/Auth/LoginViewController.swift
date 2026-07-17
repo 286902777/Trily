@@ -7,7 +7,7 @@ final class LoginViewController: UIViewController {
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let signInImageView = UIImageView(image: UIImage(named: "login_icon"))
-    private let accountField = UITextField()
+    private let emailField = UITextField()
     private let passwordField = UITextField()
     private let forgotButton = UIButton(type: .custom)
     private let signInButton = UIButton(type: .custom)
@@ -83,8 +83,10 @@ final class LoginViewController: UIViewController {
         let emailLabel = fieldLabel("Email")
         let passwordLabel = fieldLabel("Password")
 
-        configureField(accountField, placeholder: "Enter email address", isSecure: false)
-        configureField(passwordField, placeholder: "Enter new password", isSecure: true)
+        configureField(emailField, placeholder: "Enter email address", isSecure: false)
+        configureField(passwordField, placeholder: "Enter password", isSecure: true)
+        emailField.textContentType = .emailAddress
+        passwordField.textContentType = .password
 
         forgotButton.setTitle("Forgot?", for: .normal)
         forgotButton.setTitleColor(.white, for: .normal)
@@ -92,7 +94,7 @@ final class LoginViewController: UIViewController {
         forgotButton.addTarget(self, action: #selector(handleForgot), for: .touchUpInside)
 
         view.addSubview(emailLabel)
-        view.addSubview(accountField)
+        view.addSubview(emailField)
         view.addSubview(passwordLabel)
         view.addSubview(passwordField)
         view.addSubview(forgotButton)
@@ -102,7 +104,7 @@ final class LoginViewController: UIViewController {
             make.top.equalTo(signInImageView.snp.bottom).offset(50)
         }
 
-        accountField.snp.makeConstraints { make in
+        emailField.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
             make.top.equalTo(emailLabel.snp.bottom).offset(14)
@@ -110,12 +112,12 @@ final class LoginViewController: UIViewController {
         }
 
         passwordLabel.snp.makeConstraints { make in
-            make.leading.equalTo(accountField)
-            make.top.equalTo(accountField.snp.bottom).offset(38)
+            make.leading.equalTo(emailField)
+            make.top.equalTo(emailField.snp.bottom).offset(38)
         }
 
         passwordField.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(accountField)
+            make.leading.trailing.equalTo(emailField)
             make.top.equalTo(passwordLabel.snp.bottom).offset(14)
             make.height.equalTo(62)
         }
@@ -186,7 +188,7 @@ final class LoginViewController: UIViewController {
 
     @objc private func handleLogin() {
         do {
-            let user = try authService.login(account: accountField.text ?? "", password: passwordField.text ?? "")
+            let user = try authService.login(email: emailField.text ?? "", password: passwordField.text ?? "")
             onAuthenticated?(user)
         } catch {
             showToast(title: "Sign in failed", message: message(for: error))
@@ -201,13 +203,13 @@ final class LoginViewController: UIViewController {
         switch error as? AuthService.AuthError {
         case .invalidInput:
             return "Enter your email and password."
-        case .accountNotFound:
-            return "Account not found. Please sign up first."
-        case .wrongPassword:
-            return "Incorrect password. Please try again."
+        case .invalidEmail:
+            return "Enter a valid email address."
+        case .accountNotFound, .wrongPassword:
+            return "Email or password is incorrect."
         case .accountAlreadyExists:
             return "This account already exists."
-        case nil:
+        case .passwordTooShort, nil:
             return "Please try again later."
         }
     }

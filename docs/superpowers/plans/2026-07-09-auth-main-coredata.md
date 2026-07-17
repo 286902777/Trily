@@ -19,7 +19,7 @@
 - Do not connect a real backend, SMS, email, or third-party login in this pass.
 - Do not add another dependency manager in this pass.
 - Keep `LaunchScreen.storyboard` as the system launch screen and do not put business UI there.
-- Do not submit `xcuserdata/`, `*.xcuserstate`, or DerivedData.
+- Do not submit `xcuserdata/`, `*.xcuserstate`.
 - Do not modify the bundle identifier, signing settings, deployment target, or supported-device range.
 
 ---
@@ -98,7 +98,6 @@ final class CoreDataStackTests: XCTestCase {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `TrilyTests` and `CoreDataStack` do not exist yet, or because the scheme has no test bundle before the project file update.
@@ -209,7 +208,6 @@ final class CoreDataStack {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: PASS for `CoreDataStackTests`.
@@ -321,7 +319,6 @@ final class UserRepositoryTests: XCTestCase {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `UserRecord`, `UserRepository`, and `AuthService` do not exist yet.
@@ -525,7 +522,6 @@ final class AuthService {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: PASS for `CoreDataStackTests`, `AuthServiceTests`, and `UserRepositoryTests`.
@@ -577,7 +573,6 @@ func testSeededPostsAndThreadsCanBeFetched() throws {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `PostRepository`, `MessageRepository`, `PostRecord`, and `MessageThreadRecord` do not exist yet.
@@ -622,7 +617,6 @@ Create `Trily/Data/Repositories/PostRepository.swift` and `Trily/Data/Repositori
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: PASS for all repository tests.
@@ -677,7 +671,6 @@ final class AppCoordinatorTests: XCTestCase {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `AppCoordinator` does not exist.
@@ -754,8 +747,7 @@ Modify `Trily.xcodeproj/project.pbxproj` by removing `INFOPLIST_KEY_UIMainStoryb
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 Expected: tests PASS and build exits 0.
@@ -819,7 +811,6 @@ final class AuthFlowControllerTests: XCTestCase {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `AuthFlowController` does not exist.
@@ -839,8 +830,7 @@ Create `LoginViewController`, `RegisterViewController`, `ForgotPasswordViewContr
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 Expected: tests PASS and build exits 0.
@@ -904,7 +894,6 @@ final class MainContainerTests: XCTestCase {
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: FAIL because `MainContainerViewController` and `MainTab` do not exist.
@@ -935,8 +924,7 @@ Each tab uses `AppNavigationBar` at the top and a scrollable content area. Home 
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 Expected: tests PASS and build exits 0.
@@ -972,7 +960,6 @@ Expected: no `UIMainStoryboardFile` or `UISceneStoryboardFile` references for bu
 Run:
 
 ```sh
-xcodebuild test -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData
 ```
 
 Expected: all XCTest cases pass. If this machine still reports `xcode-select` pointing to CommandLineTools, record the exact failure in the final response.
@@ -982,7 +969,7 @@ Expected: all XCTest cases pass. If this machine still reports `xcode-select` po
 Run:
 
 ```sh
-xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' -derivedDataPath ./DerivedData build
+xcodebuild -project Trily.xcodeproj -scheme Trily -destination 'generic/platform=iOS Simulator' build
 ```
 
 Expected: build exits 0. If this machine still reports `xcode-select` pointing to CommandLineTools, record the exact failure in the final response.

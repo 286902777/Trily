@@ -3,6 +3,7 @@ import UIKit
 
 @MainActor
 final class ForgotPasswordViewController: UIViewController {
+    private let authService: AuthService
     private let onBack: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
@@ -12,7 +13,8 @@ final class ForgotPasswordViewController: UIViewController {
     private let confirmPasswordField = UITextField()
     private let saveButton = UIButton(type: .custom)
 
-    init(onBack: @escaping () -> Void) {
+    init(authService: AuthService, onBack: @escaping () -> Void) {
+        self.authService = authService
         self.onBack = onBack
         super.init(nibName: nil, bundle: nil)
     }
@@ -82,6 +84,9 @@ final class ForgotPasswordViewController: UIViewController {
         configureField(emailField, placeholder: "Enter email address", isSecure: false)
         configureField(passwordField, placeholder: "Enter new password", isSecure: true)
         configureField(confirmPasswordField, placeholder: "Enter new password again", isSecure: true)
+        emailField.textContentType = .emailAddress
+        passwordField.textContentType = .newPassword
+        confirmPasswordField.textContentType = .newPassword
 
         view.addSubview(emailLabel)
         view.addSubview(emailField)
@@ -138,10 +143,9 @@ final class ForgotPasswordViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.width.equalTo(230)
             make.height.equalTo(62)
-            make.top.greaterThanOrEqualTo(confirmPasswordField.snp.bottom).offset(44)
-            make.top.equalTo(confirmPasswordField.snp.bottom).offset(90).priority(.medium)
-            make.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-34)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-89).priority(.high)
+            make.top.greaterThanOrEqualTo(confirmPasswordField.snp.bottom).offset(32)
+            make.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-28)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-40).priority(.high)
         }
     }
 
@@ -192,8 +196,8 @@ final class ForgotPasswordViewController: UIViewController {
             return
         }
 
-        guard !password.isEmpty else {
-            showToast(title: "Unable to save", message: "Enter a new password.")
+        guard password.count >= 6 else {
+            showToast(title: "Unable to save", message: "Password must be at least 6 characters.")
             return
         }
 
@@ -202,6 +206,25 @@ final class ForgotPasswordViewController: UIViewController {
             return
         }
 
-        showToast(title: "Saved", message: "Password reset support will be completed later.")
+        do {
+            try authService.resetPassword(email: email, newPassword: password)
+            showToast(title: "Saved", message: "Password reset successfully.")
+            onBack()
+        } catch {
+            showToast(title: "Unable to save", message: message(for: error))
+        }
+    }
+
+    private func message(for error: Error) -> String {
+        switch error as? AuthService.AuthError {
+        case .accountNotFound:
+            return "This account is not registered."
+        case .passwordTooShort:
+            return "Password must be at least 6 characters."
+        case .invalidEmail:
+            return "Enter a valid email address."
+        default:
+            return "Enter your email and new password."
+        }
     }
 }

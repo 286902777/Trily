@@ -27,10 +27,25 @@ final class SettingsViewController: UIViewController {
     }
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let session: AppSession
+    private let userRepository: UserRepository
+    private let onLogOut: () -> Void
     private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
+    private let emptyView = TEmptyView()
     private let deleteAccountButton = UIButton(type: .custom)
     private let logOutButton = UIButton(type: .custom)
+
+    init(session: AppSession, userRepository: UserRepository, onLogOut: @escaping () -> Void) {
+        self.session = session
+        self.userRepository = userRepository
+        self.onLogOut = onLogOut
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -43,6 +58,8 @@ final class SettingsViewController: UIViewController {
         setupHeader()
         setupActionButtons()
         setupCollectionView()
+        setupEmptyView()
+        updateEmptyState()
     }
 
     private func setupBackground() {
@@ -88,6 +105,20 @@ final class SettingsViewController: UIViewController {
             make.top.equalTo(navigationBar.snp.bottom).offset(32)
             make.bottom.equalTo(deleteAccountButton.snp.top).offset(-32)
         }
+    }
+
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
+        }
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = SettingItem.allCases.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
     }
 
     private func setupActionButtons() {
@@ -174,11 +205,37 @@ final class SettingsViewController: UIViewController {
     }
 
     @objc private func handleDeleteAccount() {
-        showToast(title: "Delete account", message: "Account deletion will be added later.")
+        let controller = DeleteAccountConfirmViewController()
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        controller.onSure = { [weak self] in
+            self?.deleteAccount()
+        }
+        present(controller, animated: true)
     }
 
     @objc private func handleLogOut() {
-        showToast(title: "Log out", message: "Log out will be added later.")
+        let controller = LogInPromptViewController()
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        controller.onLogIn = { [weak self] in
+            self?.onLogOut()
+        }
+        present(controller, animated: true)
+    }
+
+    private func deleteAccount() {
+        guard let userID = session.currentUser?.id else {
+            showToast(title: "Delete account", message: "User information is unavailable.")
+            return
+        }
+
+        do {
+            try userRepository.deleteUser(id: userID)
+            onLogOut()
+        } catch {
+            showToast(title: "Delete account", message: "Failed to delete the account. Please try again later.")
+        }
     }
 }
 
@@ -207,13 +264,60 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
         collectionView.deselectItem(at: indexPath, animated: true)
 
         switch item {
+        case .privacyPolicy:
+            openWebPage(
+                title: item.title,
+                urlString: "https://sites.google.com/view/trily/private"
+            )
+        case .userAgreement:
+            openWebPage(
+                title: item.title,
+                urlString: "https://sites.google.com/view/trily/users"
+            )
         case .wallet:
-            navigationController?.pushViewController(MyDiamondsViewController(), animated: true)
+            navigationController?.pushViewController(MyDiamondsViewController(session: session), animated: true)
         case .blacklist:
-            navigationController?.pushViewController(BlacklistViewController(), animated: true)
-        default:
-            showToast(title: item.title, message: "\(item.title) will be added later.")
+            guard let currentUserID = session.currentUser?.id else { return }
+            navigationController?.pushViewController(
+                BlacklistViewController(currentUserID: currentUserID, userRepository: userRepository),
+                animated: true
+            )
+        case .editPersonalInformation:
+            openEditProfile()
         }
+    }
+
+    private func openWebPage(title: String, urlString: String) {
+        guard let url = URL(string: urlString) else {
+            showToast(title: title, message: "Page address is unavailable.")
+            return
+        }
+
+        let controller = WebViewController(title: title, url: url)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func openEditProfile() {
+        guard let user = session.currentUser else {
+            showToast(title: "Edit personal information", message: "User information is unavailable.")
+            return
+        }
+
+        let controller = EditProfileViewController(
+            user: user,
+            userRepository: userRepository,
+            onSaved: { [weak self] updatedUser in
+                self?.session.currentUser = updatedUser
+                NotificationCenter.default.post(
+                    name: .trilyCurrentUserProfileChanged,
+                    object: updatedUser
+                )
+                self?.navigationController?.popViewController(animated: true)
+            }
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 }
 

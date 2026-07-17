@@ -82,7 +82,7 @@ final class AuthFlowController: UINavigationController {
         }
         controller.onForgotPassword = { [weak self] in
             guard let self else { return }
-            self.pushViewController(ForgotPasswordViewController(onBack: { [weak self] in
+            self.pushViewController(ForgotPasswordViewController(authService: self.authService, onBack: { [weak self] in
                 self?.popViewController(animated: true)
             }), animated: true)
         }

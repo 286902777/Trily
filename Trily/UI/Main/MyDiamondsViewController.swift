@@ -4,10 +4,13 @@ import UIKit
 nonisolated private struct DiamondPackage: Hashable, Sendable {
     let amount: Int
     let price: String
+    let productID: String
 }
 
 @MainActor
 final class MyDiamondsViewController: UIViewController {
+    private let session: AppSession
+    private let balanceStore = DiamondBalanceStore()
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private let balanceShadowView = UIView()
@@ -17,20 +20,30 @@ final class MyDiamondsViewController: UIViewController {
     private let balanceValueLabel = UILabel()
     private let balanceArtImageView = UIImageView(image: UIImage(named: "image_01"))
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
+    private let emptyView = TEmptyView()
     private let rechargeButton = UIButton(type: .custom)
 
     private let packages: [DiamondPackage] = [
-        DiamondPackage(amount: 400, price: "$0.99"),
-        DiamondPackage(amount: 800, price: "$1.99"),
-        DiamondPackage(amount: 2190, price: "$3.99"),
-        DiamondPackage(amount: 2450, price: "$4.99"),
-        DiamondPackage(amount: 3950, price: "$8.99"),
-        DiamondPackage(amount: 5150, price: "$9.99"),
-        DiamondPackage(amount: 10800, price: "$19.99")
+        DiamondPackage(amount: 400, price: "$0.99", productID: "mjeuwwzfvtlxxhyx"),
+        DiamondPackage(amount: 800, price: "$1.99", productID: "atrstguztmdvmgif"),
+        DiamondPackage(amount: 2450, price: "$4.99", productID: "tjfffowogdturgaw"),
+        DiamondPackage(amount: 5150, price: "$9.99", productID: "cfhmabdnutsuvnks"),
+        DiamondPackage(amount: 10800, price: "$19.99", productID: "zelzabkpgkmwlprl"),
+        DiamondPackage(amount: 29400, price: "$49.99", productID: "rfdqdszuycclkgre"),
+        DiamondPackage(amount: 63700, price: "$99.99", productID: "junafdwpeyzvanfx")
     ]
 
     private var selectedPackage: DiamondPackage?
     private var dataSource: UICollectionViewDiffableDataSource<Int, DiamondPackage>?
+
+    init(session: AppSession = AppSession()) {
+        self.session = session
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -41,6 +54,7 @@ final class MyDiamondsViewController: UIViewController {
         selectedPackage = packages.first
         setupView()
         applySnapshot()
+        refreshBalance()
     }
 
     private func setupView() {
@@ -49,6 +63,7 @@ final class MyDiamondsViewController: UIViewController {
         setupHeader()
         setupBalanceCard()
         setupCollectionView()
+        setupEmptyView()
         setupRechargeButton()
     }
 
@@ -82,26 +97,27 @@ final class MyDiamondsViewController: UIViewController {
 
     private func setupBalanceCard() {
         balanceShadowView.backgroundColor = UIColor.white.withAlphaComponent(0.18)
-        balanceShadowView.layer.cornerRadius = 29
+        balanceShadowView.clipsToBounds = false
+        balanceShadowView.layer.cornerRadius = 24
         balanceShadowView.layer.shadowColor = UIColor.white.cgColor
         balanceShadowView.layer.shadowOpacity = 0.20
         balanceShadowView.layer.shadowOffset = CGSize(width: 0, height: 0)
         balanceShadowView.layer.shadowRadius = 10
 
-        balanceCardView.layer.cornerRadius = 25
+        balanceCardView.layer.cornerRadius = 22
         balanceCardView.layer.masksToBounds = true
         balanceCardView.startColor = UIColor(red: 0.94, green: 1.0, blue: 0.58, alpha: 1)
         balanceCardView.endColor = UIColor(red: 1.0, green: 0.90, blue: 1.0, alpha: 1)
 
         balanceTitleLabel.text = "My diamonds"
-        balanceTitleLabel.font = .monospacedSystemFont(ofSize: 29, weight: .bold)
+        balanceTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         balanceTitleLabel.textColor = .black
         balanceTitleLabel.adjustsFontSizeToFitWidth = true
         balanceTitleLabel.minimumScaleFactor = 0.72
 
         balanceIconView.contentMode = .scaleAspectFit
-        balanceValueLabel.text = "100"
-        balanceValueLabel.font = .monospacedSystemFont(ofSize: 36, weight: .regular)
+        balanceValueLabel.text = nil
+        balanceValueLabel.font = .monospacedSystemFont(ofSize: 20, weight: .regular)
         balanceValueLabel.textColor = .black
 
         balanceArtImageView.contentMode = .scaleAspectFit
@@ -111,40 +127,39 @@ final class MyDiamondsViewController: UIViewController {
         balanceCardView.addSubview(balanceTitleLabel)
         balanceCardView.addSubview(balanceIconView)
         balanceCardView.addSubview(balanceValueLabel)
-        balanceCardView.addSubview(balanceArtImageView)
+        balanceShadowView.addSubview(balanceArtImageView)
 
         balanceShadowView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(navigationBar.snp.bottom).offset(39)
-            make.height.equalTo(122)
+            make.top.equalTo(navigationBar.snp.bottom).offset(16)
+            make.height.equalTo(98)
         }
 
         balanceCardView.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 10, left: 10, bottom: 10, right: 10))
+            make.edges.equalToSuperview().inset(8)
         }
 
         balanceTitleLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(19)
-            make.top.equalToSuperview().offset(21)
+            make.leading.equalToSuperview().offset(17)
+            make.top.equalToSuperview().offset(13)
             make.trailing.lessThanOrEqualTo(balanceArtImageView.snp.leading).offset(-8)
         }
 
         balanceIconView.snp.makeConstraints { make in
-            make.leading.equalTo(balanceTitleLabel).offset(10)
-            make.top.equalTo(balanceTitleLabel.snp.bottom).offset(25)
-            make.width.height.equalTo(44)
+            make.leading.equalTo(balanceTitleLabel).offset(8)
+            make.top.equalTo(balanceTitleLabel.snp.bottom).offset(4)
+            make.width.height.equalTo(40)
         }
 
         balanceValueLabel.snp.makeConstraints { make in
-            make.leading.equalTo(balanceIconView.snp.trailing).offset(48)
+            make.leading.equalTo(balanceIconView.snp.trailing).offset(8)
             make.centerY.equalTo(balanceIconView)
         }
 
         balanceArtImageView.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-24)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(132)
+            make.trailing.bottom.equalToSuperview()
+            make.width.height.equalTo(128)
         }
     }
 
@@ -171,17 +186,25 @@ final class MyDiamondsViewController: UIViewController {
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(balanceShadowView.snp.bottom).offset(52)
+            make.top.equalTo(balanceShadowView.snp.bottom).offset(21)
             make.bottom.equalToSuperview()
+        }
+    }
+
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
         }
     }
 
     private func setupRechargeButton() {
         rechargeButton.setTitle("Recharge", for: .normal)
         rechargeButton.setTitleColor(.black, for: .normal)
-        rechargeButton.titleLabel?.font = .monospacedSystemFont(ofSize: 30, weight: .bold)
+        rechargeButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         rechargeButton.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-        rechargeButton.layer.cornerRadius = 38
+        rechargeButton.layer.cornerRadius = 31
         rechargeButton.layer.borderWidth = 1
         rechargeButton.layer.borderColor = UIColor.white.withAlphaComponent(0.65).cgColor
         rechargeButton.layer.shadowColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
@@ -193,8 +216,8 @@ final class MyDiamondsViewController: UIViewController {
         view.addSubview(rechargeButton)
         rechargeButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.width.equalTo(288)
-            make.height.equalTo(76)
+            make.width.equalTo(230)
+            make.height.equalTo(62)
             make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-18)
         }
     }
@@ -202,13 +225,13 @@ final class MyDiamondsViewController: UIViewController {
     private func makeLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(82)
+            heightDimension: .absolute(65)
         )
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
         let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 16
-        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 120, trailing: 20)
+        section.interGroupSpacing = 12
+        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 104, trailing: 20)
         return UICollectionViewCompositionalLayout(section: section)
     }
 
@@ -217,6 +240,13 @@ final class MyDiamondsViewController: UIViewController {
         snapshot.appendSections([0])
         snapshot.appendItems(packages)
         dataSource?.apply(snapshot, animatingDifferences: false)
+        updateEmptyState()
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = packages.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
     }
 
     @objc private func handleBack() {
@@ -232,7 +262,48 @@ final class MyDiamondsViewController: UIViewController {
             showToast(title: "Recharge", message: "Select a package first.")
             return
         }
-        showToast(title: "Recharge", message: "\(selectedPackage.amount) diamonds will be added later.")
+        guard let userID = currentUserID else {
+            showToast(title: "Recharge", message: "User information is unavailable.")
+            return
+        }
+
+        rechargeButton.isEnabled = false
+        showLoading(message: "Processing purchase...")
+        StoreKitPurchaseManager.shared.purchase(productID: selectedPackage.productID) { [weak self] result in
+            guard let self else { return }
+            self.hideLoading()
+            self.rechargeButton.isEnabled = true
+
+            switch result {
+            case let .success(productID):
+                guard productID == selectedPackage.productID else {
+                    self.showToast(title: "Recharge", message: "The purchased product does not match the selected package.")
+                    return
+                }
+                do {
+                    let balance = try self.balanceStore.add(selectedPackage.amount, for: userID)
+                    self.balanceValueLabel.text = "\(balance)"
+                    self.showToast(title: "Recharge", message: "\(selectedPackage.amount) diamonds added.")
+                } catch {
+                    self.showToast(title: "Recharge", message: error.localizedDescription)
+                }
+            case let .failure(error):
+                guard (error as? StoreKitPurchaseError) != .cancelled else { return }
+                self.showToast(title: "Recharge", message: error.localizedDescription)
+            }
+        }
+    }
+
+    private var currentUserID: UUID? {
+        session.currentUser?.id ?? session.persistedUserID
+    }
+
+    private func refreshBalance() {
+        guard let userID = currentUserID else {
+            balanceValueLabel.text = "0"
+            return
+        }
+        balanceValueLabel.text = "\((try? balanceStore.balance(for: userID)) ?? 100)"
     }
 }
 
@@ -240,7 +311,9 @@ extension MyDiamondsViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let package = dataSource?.itemIdentifier(for: indexPath) else { return }
         selectedPackage = package
-        applySnapshot()
+        var snapshot = dataSource?.snapshot() ?? NSDiffableDataSourceSnapshot<Int, DiamondPackage>()
+        snapshot.reloadItems(snapshot.itemIdentifiers)
+        dataSource?.apply(snapshot, animatingDifferences: false)
     }
 }
 
@@ -250,7 +323,7 @@ private final class DiamondPackageCell: UICollectionViewCell {
     private let iconImageView = UIImageView(image: UIImage(named: "image"))
     private let amountLabel = UILabel()
     private let priceLabel = UILabel()
-    private let radioView = UIView()
+    private let radioView = UIImageView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -269,27 +342,25 @@ private final class DiamondPackageCell: UICollectionViewCell {
             : .white
         amountLabel.textColor = isSelected ? .white : .black
         priceLabel.textColor = isSelected ? .white : .black
-        radioView.backgroundColor = isSelected ? .clear : .black
-        radioView.layer.borderWidth = isSelected ? 5 : 0
-        radioView.layer.borderColor = UIColor.white.cgColor
+        radioView.image = UIImage(named: isSelected ? "select_dia" : "select_dia_un")
     }
 
     private func setupView() {
-        contentView.layer.cornerRadius = 35
+        contentView.layer.cornerRadius = 20
         contentView.layer.masksToBounds = true
 
         iconImageView.contentMode = .scaleAspectFit
 
-        amountLabel.font = .monospacedSystemFont(ofSize: 25, weight: .bold)
+        amountLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         amountLabel.adjustsFontSizeToFitWidth = true
         amountLabel.minimumScaleFactor = 0.72
 
-        priceLabel.font = .monospacedSystemFont(ofSize: 23, weight: .regular)
+        priceLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         priceLabel.adjustsFontSizeToFitWidth = true
         priceLabel.minimumScaleFactor = 0.72
+        priceLabel.textAlignment = .right
 
-        radioView.layer.cornerRadius = 11
-        radioView.layer.masksToBounds = true
+        radioView.contentMode = .scaleAspectFit
 
         contentView.addSubview(iconImageView)
         contentView.addSubview(amountLabel)
@@ -297,27 +368,27 @@ private final class DiamondPackageCell: UICollectionViewCell {
         contentView.addSubview(radioView)
 
         iconImageView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(43)
+            make.leading.equalToSuperview().offset(16)
             make.centerY.equalToSuperview()
-            make.width.height.equalTo(42)
+            make.width.height.equalTo(40)
         }
 
         amountLabel.snp.makeConstraints { make in
-            make.leading.equalTo(iconImageView.snp.trailing).offset(43)
+            make.leading.equalTo(iconImageView.snp.trailing).offset(8)
             make.centerY.equalToSuperview()
-            make.trailing.lessThanOrEqualTo(priceLabel.snp.leading).offset(-18)
+            make.trailing.lessThanOrEqualTo(priceLabel.snp.leading).offset(-16)
         }
 
         radioView.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-23)
+            make.trailing.equalToSuperview().offset(-10)
             make.centerY.equalToSuperview()
-            make.width.height.equalTo(22)
+            make.width.height.equalTo(16)
         }
 
         priceLabel.snp.makeConstraints { make in
-            make.trailing.equalTo(radioView.snp.leading).offset(-23)
+            make.trailing.equalTo(radioView.snp.leading).offset(-8)
             make.centerY.equalToSuperview()
-            make.width.greaterThanOrEqualTo(90)
+            make.width.greaterThanOrEqualTo(72)
         }
     }
 }

@@ -2,7 +2,7 @@ import SnapKit
 import UIKit
 
 nonisolated private struct FollowUser: Hashable, Sendable {
-    let id = UUID()
+    let id: UUID
     let name: String
     let bio: String
     let imageName: String
@@ -18,16 +18,37 @@ nonisolated private struct FollowUser: Hashable, Sendable {
 
 @MainActor
 final class FollowViewController: UIViewController {
+    private let session: AppSession
+    private let userRepository: UserRepository
+    private let postRepository: PostRepository
+    private let commentRepository: CommentRepository
+    private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
+    private let emptyView = TEmptyView()
     private var dataSource: UICollectionViewDiffableDataSource<Int, FollowUser>?
 
-    private var users: [FollowUser] = [
-        FollowUser(name: "Apien", bio: "Nice to meet you all.", imageName: "home_like_pool"),
-        FollowUser(name: "Apien", bio: "Nice to meet you all.", imageName: "home_like_pool"),
-        FollowUser(name: "Apien", bio: "Nice to meet you all.", imageName: "home_like_pool")
-    ]
+    private var users: [FollowUser] = []
+
+    init(
+        session: AppSession,
+        userRepository: UserRepository,
+        postRepository: PostRepository,
+        commentRepository: CommentRepository,
+        onLogOut: @escaping () -> Void
+    ) {
+        self.session = session
+        self.userRepository = userRepository
+        self.postRepository = postRepository
+        self.commentRepository = commentRepository
+        self.onLogOut = onLogOut
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -36,7 +57,14 @@ final class FollowViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
+        loadUsers()
         applySnapshot()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadUsers()
+        applySnapshot(animatingDifferences: false)
     }
 
     private func setupView() {
@@ -44,6 +72,7 @@ final class FollowViewController: UIViewController {
         setupBackground()
         setupHeader()
         setupCollectionView()
+        setupEmptyView()
     }
 
     private func setupBackground() {
@@ -93,6 +122,9 @@ final class FollowViewController: UIViewController {
             cell.onCancel = { [weak self] in
                 self?.remove(user)
             }
+            cell.onAvatarTap = { [weak self] in
+                self?.openOtherProfile(name: user.name, avatarImageName: user.imageName, userID: user.id)
+            }
             return cell
         }
 
@@ -101,6 +133,14 @@ final class FollowViewController: UIViewController {
             make.leading.trailing.equalToSuperview()
             make.top.equalTo(navigationBar.snp.bottom).offset(16)
             make.bottom.equalToSuperview()
+        }
+    }
+
+    private func setupEmptyView() {
+        view.addSubview(emptyView)
+        emptyView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.bottom.equalTo(collectionView)
         }
     }
 
@@ -117,16 +157,56 @@ final class FollowViewController: UIViewController {
         return UICollectionViewCompositionalLayout(section: section)
     }
 
-    private func applySnapshot() {
+    private func loadUsers() {
+        guard let currentUserID = session.currentUser?.id else {
+            users = []
+            return
+        }
+        var seenUserIDs = Set<UUID>()
+        users = ((try? userRepository.followingUsers(for: currentUserID)) ?? []).compactMap {
+            guard seenUserIDs.insert($0.id).inserted else { return nil }
+            return FollowUser(id: $0.id, name: $0.displayName, bio: $0.bio, imageName: $0.avatarName)
+        }
+    }
+
+    private func applySnapshot(animatingDifferences: Bool = true) {
         var snapshot = NSDiffableDataSourceSnapshot<Int, FollowUser>()
         snapshot.appendSections([0])
         snapshot.appendItems(users)
-        dataSource?.apply(snapshot, animatingDifferences: true)
+        dataSource?.apply(snapshot, animatingDifferences: animatingDifferences)
+        updateEmptyState()
+    }
+
+    private func updateEmptyState() {
+        let isEmpty = users.isEmpty
+        emptyView.isHidden = !isEmpty
+        collectionView.isHidden = isEmpty
     }
 
     private func remove(_ user: FollowUser) {
-        users.removeAll { $0 == user }
-        applySnapshot()
+        guard let currentUserID = session.currentUser?.id else { return }
+        do {
+            try userRepository.unfollowUser(currentUserID: currentUserID, targetUserID: user.id)
+            users.removeAll { $0 == user }
+            applySnapshot()
+        } catch {
+            showToast(title: "Follow", message: "Unable to update your following list.")
+        }
+    }
+
+    private func openOtherProfile(name: String, avatarImageName: String, userID: UUID) {
+        let controller = OtherProfileViewController(
+            name: name,
+            avatarImageName: avatarImageName,
+            userID: userID,
+            session: session,
+            userRepository: userRepository,
+            postRepository: postRepository,
+            commentRepository: commentRepository,
+            onLogOut: onLogOut
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func handleBack() {
@@ -142,6 +222,7 @@ private final class FollowUserCell: UICollectionViewCell {
     static let reuseIdentifier = "FollowUserCell"
 
     var onCancel: (() -> Void)?
+    var onAvatarTap: (() -> Void)?
 
     private let cardView = UIView()
     private let avatarImageView = UIImageView()
@@ -161,10 +242,13 @@ private final class FollowUserCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         onCancel = nil
+        onAvatarTap = nil
     }
 
     func configure(with user: FollowUser) {
         avatarImageView.image = UIImage(named: user.imageName)
+            ?? LocalImageStore.image(from: user.imageName)
+            ?? UIImage(named: "home_avatar")
         nameLabel.text = user.name
         bioLabel.text = user.bio
     }
@@ -187,6 +271,8 @@ private final class FollowUserCell: UICollectionViewCell {
         avatarImageView.layer.cornerRadius = 16
         avatarImageView.layer.borderWidth = 1.0
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
+        avatarImageView.isUserInteractionEnabled = true
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         nameLabel.textColor = .white
@@ -233,7 +319,7 @@ private final class FollowUserCell: UICollectionViewCell {
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView)
             make.trailing.lessThanOrEqualTo(cancelButton.snp.leading).offset(-16)
-            make.top.equalTo(avatarImageView.snp.bottom).offset(12)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(10)
         }
 
         cancelButton.snp.makeConstraints { make in
@@ -246,5 +332,9 @@ private final class FollowUserCell: UICollectionViewCell {
 
     @objc private func handleCancel() {
         onCancel?()
+    }
+
+    @objc private func avatarTapped() {
+        onAvatarTap?()
     }
 }
