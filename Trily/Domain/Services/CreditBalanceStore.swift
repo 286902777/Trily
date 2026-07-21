@@ -3,7 +3,7 @@ import Security
 
 struct CreditBalanceStore {
     private let service = "com.kobeOwns.Trily.creditBalance"
-    private let initialBalance = 100
+    private let initialBalance = 0
 
     func balance(for memberID: UUID) throws -> Int {
         var query = baseQuery(for: memberID)

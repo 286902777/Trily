@@ -144,17 +144,17 @@ final class InsufficientBalanceViewController: UIViewController {
         noteContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(18)
             make.top.equalToSuperview().offset(94)
-            make.height.equalTo(118)
+            make.height.equalTo(108)
         }
 
         noteTitleLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalToSuperview().offset(22)
+            make.top.equalToSuperview().offset(12)
         }
 
         noteBodyLabel.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview().inset(8)
-            make.top.equalTo(noteTitleLabel.snp.bottom).offset(10)
+            make.leading.trailing.equalToSuperview().inset(4)
+            make.top.equalTo(noteTitleLabel.snp.bottom).offset(8)
         }
     }
 

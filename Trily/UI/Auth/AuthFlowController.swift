@@ -1,7 +1,7 @@
 import UIKit
 
 @MainActor
-final class AuthFlowController: UINavigationController {
+final class AuthFlowController: SwipeBackNavigationController {
     private let authService: AuthService
     private let memberRepository: MemberRepository
 
@@ -20,7 +20,6 @@ final class AuthFlowController: UINavigationController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setNavigationBarHidden(true, animated: false)
-        interactivePopGestureRecognizer?.isEnabled = true
 
         if viewControllers.isEmpty {
             setViewControllers([makeAuthEntryViewController()], animated: false)

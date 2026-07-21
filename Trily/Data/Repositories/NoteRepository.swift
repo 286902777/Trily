@@ -19,7 +19,6 @@ final class NoteRepository {
         thread.setValue(currentMemberID, forKey: "participantAID")
         thread.setValue(otherMemberID, forKey: "participantBID")
         thread.setValue("Welcome to Trily. Your note list is ready.", forKey: "lastNoteText")
-        thread.setValue(Int64(1), forKey: "unreadCount")
         thread.setValue(now, forKey: "updatedAt")
 
         let note = NSEntityDescription.insertNewObject(forEntityName: "NoteEntity", into: context)
@@ -93,7 +92,6 @@ final class NoteRepository {
         object.setValue(currentMemberID, forKey: "participantAID")
         object.setValue(otherMemberID, forKey: "participantBID")
         object.setValue("", forKey: "lastNoteText")
-        object.setValue(Int64(0), forKey: "unreadCount")
         object.setValue(Date(), forKey: "updatedAt")
         try context.save()
         return record(from: object)
@@ -150,22 +148,6 @@ final class NoteRepository {
         return noteRecord(from: object)
     }
 
-    func markThreadRead(threadID: UUID, currentMemberID: UUID) throws {
-        let noteRequest = NSFetchRequest<NSManagedObject>(entityName: "NoteEntity")
-        noteRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "threadID == %@", threadID as CVarArg),
-            NSPredicate(format: "receiverID == %@", currentMemberID as CVarArg),
-            NSPredicate(format: "isRead == NO")
-        ])
-        try context.fetch(noteRequest).forEach { $0.setValue(true, forKey: "isRead") }
-
-        let threadRequest = NSFetchRequest<NSManagedObject>(entityName: "NoteThreadEntity")
-        threadRequest.predicate = NSPredicate(format: "id == %@", threadID as CVarArg)
-        threadRequest.fetchLimit = 1
-        try context.fetch(threadRequest).first?.setValue(Int64(0), forKey: "unreadCount")
-        try context.save()
-    }
-
     func createSeedThread(
         participantAID: UUID,
         participantBID: UUID,
@@ -182,7 +164,6 @@ final class NoteRepository {
         thread.setValue(participantAID, forKey: "participantAID")
         thread.setValue(participantBID, forKey: "participantBID")
         thread.setValue(lastNote.text, forKey: "lastNoteText")
-        thread.setValue(Int64(notes.filter { !$0.isRead && $0.receiverID == participantAID }.count), forKey: "unreadCount")
         thread.setValue(lastNote.createdAt, forKey: "updatedAt")
 
         for note in notes {
@@ -251,9 +232,6 @@ final class NoteRepository {
                 note.setValue(latestThreadID, forKey: "threadID")
             }
 
-            let latestUnreadCount = latestThread.value(forKey: "unreadCount") as? Int64 ?? 0
-            let duplicateUnreadCount = thread.value(forKey: "unreadCount") as? Int64 ?? 0
-            latestThread.setValue(latestUnreadCount + duplicateUnreadCount, forKey: "unreadCount")
             context.delete(thread)
             hasChanges = true
         }
@@ -269,7 +247,6 @@ final class NoteRepository {
             participantAID: object.value(forKey: "participantAID") as? UUID ?? UUID(),
             participantBID: object.value(forKey: "participantBID") as? UUID ?? UUID(),
             lastNoteText: object.value(forKey: "lastNoteText") as? String ?? "",
-            unreadCount: object.value(forKey: "unreadCount") as? Int64 ?? 0,
             updatedAt: object.value(forKey: "updatedAt") as? Date ?? Date()
         )
     }

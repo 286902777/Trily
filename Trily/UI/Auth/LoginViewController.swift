@@ -11,6 +11,7 @@ final class LoginViewController: UIViewController {
     private let passwordField = UITextField()
     private let forgotButton = UIButton(type: .custom)
     private let signInButton = UIButton(type: .custom)
+    private var isSigningIn = false
 
     var onAuthenticated: ((MemberRecord) -> Void)?
     var onRegister: (() -> Void)?
@@ -188,13 +189,27 @@ final class LoginViewController: UIViewController {
     }
 
     @objc private func handleLogin() {
+        guard !isSigningIn else { return }
+
         view.endEditing(true)
-        performLoadingOperation(note: "Signing in...") { [weak self] in
+        isSigningIn = true
+        showLoading(note: "Signing in...")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
             guard let self else { return }
             do {
                 let member = try authService.login(email: emailField.text ?? "", password: passwordField.text ?? "")
-                onAuthenticated?(member)
+                hideLoading(animated: false)
+                showToast(title: "Sign in", note: "Signed in successfully.")
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                    guard let self else { return }
+                    isSigningIn = false
+                    onAuthenticated?(member)
+                }
             } catch {
+                isSigningIn = false
+                hideLoading(animated: false)
                 showToast(title: "Sign in failed", note: note(for: error))
             }
         }

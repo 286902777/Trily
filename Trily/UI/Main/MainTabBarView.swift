@@ -77,7 +77,6 @@ final class MainTabBarView: UIView {
     private var buttons: [MainTab: UIButton] = [:]
     private let backgroundImageView = UIImageView()
     private let stackView = UIStackView()
-    private let badgeLabel = UILabel()
     private var selectedTab: MainTab = .home
 
     var onSelect: ((MainTab) -> Void)?
@@ -100,11 +99,6 @@ final class MainTabBarView: UIView {
         }
     }
 
-    func setUnreadCount(_ count: Int64) {
-        badgeLabel.isHidden = count <= 0
-        badgeLabel.text = count > 99 ? "99+" : "\(count)"
-    }
-
     private func setupView() {
         backgroundColor = .clear
 
@@ -123,17 +117,8 @@ final class MainTabBarView: UIView {
             stackView.addArrangedSubview(button)
         }
 
-        badgeLabel.backgroundColor = .systemRed
-        badgeLabel.textColor = .white
-        badgeLabel.font = .systemFont(ofSize: 10, weight: .bold)
-        badgeLabel.textAlignment = .center
-        badgeLabel.layer.cornerRadius = 8
-        badgeLabel.layer.masksToBounds = true
-        badgeLabel.isHidden = true
-
         addSubview(backgroundImageView)
         addSubview(stackView)
-        addSubview(badgeLabel)
 
         snp.makeConstraints { make in
             make.height.equalTo(92)
@@ -160,12 +145,6 @@ final class MainTabBarView: UIView {
             }
         }
 
-        badgeLabel.snp.makeConstraints { make in
-            make.width.greaterThanOrEqualTo(16)
-            make.height.equalTo(16)
-            make.top.equalTo(stackView).offset(8)
-            make.centerX.equalTo(buttons[.notes] ?? stackView).offset(18)
-        }
     }
 
     private func makeButton(for tab: MainTab) -> UIButton {

@@ -169,7 +169,7 @@ final class ReportActionViewController: UIViewController {
             if let navigationController = presentingViewController.navigationController {
                 navigationController.pushViewController(controller, animated: true)
             } else {
-                let navigationController = UINavigationController(rootViewController: controller)
+                let navigationController = SwipeBackNavigationController(rootViewController: controller)
                 navigationController.setNavigationBarHidden(true, animated: false)
                 navigationController.modalPresentationStyle = .fullScreen
                 presentingViewController.present(navigationController, animated: true)

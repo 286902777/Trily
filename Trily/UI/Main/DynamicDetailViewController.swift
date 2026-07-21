@@ -404,13 +404,10 @@ final class DynamicDetailViewController: UIViewController {
             queue: .main
         ) { [weak self] notification in
             Task { @MainActor [weak self] in
-                guard let self else { return }
-                if let state = notification.object as? EntryReactionState,
-                   state.entryID != self.entryID {
-                    return
-                }
-                self.loadDatabaseData()
-                self.collectionView.reloadSections(IndexSet(integer: 0))
+                guard let self,
+                      let state = notification.object as? EntryReactionState,
+                      state.entryID == self.entryID else { return }
+                self.updateReactionDisplay(with: state)
             }
         }
     }
@@ -425,13 +422,22 @@ final class DynamicDetailViewController: UIViewController {
 
         do {
             let state = try entryRepository.toggleEntryReaction(entryID: entryID, memberID: memberID)
-            reactionCount = "\(state.reactionCount)"
-            isReacted = state.isReacted
-            collectionView.reloadSections(IndexSet(integer: 0))
+            updateReactionDisplay(with: state)
             NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
         } catch {
             showToast(title: "Reaction", note: "Unable to update the reaction right now.")
         }
+    }
+
+    private func updateReactionDisplay(with state: EntryReactionState) {
+        reactionCount = "\(state.reactionCount)"
+        isReacted = state.isReacted
+
+        let headerIndexPath = IndexPath(item: 0, section: 0)
+        guard let cell = collectionView.cellForItem(at: headerIndexPath) as? DynamicDetailHeaderCell else {
+            return
+        }
+        cell.updateReaction(reactionCount: reactionCount, isReacted: isReacted)
     }
 
     private func createReply(note: String) -> DynamicReply {
@@ -664,14 +670,18 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         avatarImageView.image = Self.avatarImage(for: avatarName)
         authorLabel.text = authorName.isEmpty ? "Apien" : authorName
         captionLabel.text = caption.isEmpty ? "Just had the best random conversation tonight. Sometimes..." : caption
+        updateReaction(reactionCount: reactionCount, isReacted: isReacted)
+        self.onReactionTapped = onReactionTapped
+        self.onAvatarTapped = onAvatarTapped
+        avatarImageView.isUserInteractionEnabled = onAvatarTapped != nil
+    }
+
+    func updateReaction(reactionCount: String, isReacted: Bool) {
         reactionCountLabel.text = reactionCount
         reactionButton.setImage(
             UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal),
             for: .normal
         )
-        self.onReactionTapped = onReactionTapped
-        self.onAvatarTapped = onAvatarTapped
-        avatarImageView.isUserInteractionEnabled = onAvatarTapped != nil
     }
 
     private func setupView() {
@@ -714,6 +724,8 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
 
         reactionButton.setImage(UIImage(named: "reaction_un")?.withRenderingMode(.alwaysOriginal), for: .normal)
         reactionButton.imageView?.contentMode = .scaleAspectFit
+        reactionButton.contentHorizontalAlignment = .fill
+        reactionButton.contentVerticalAlignment = .fill
         reactionButton.addTarget(self, action: #selector(handleReactionTapped), for: .touchUpInside)
         reactionCountLabel.textColor = .white
         reactionCountLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
@@ -780,7 +792,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         reactionButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-33)
             make.top.equalTo(captionLabel).offset(2)
-            make.width.height.equalTo(28)
+            make.width.height.equalTo(36)
         }
 
         reactionCountLabel.snp.makeConstraints { make in

@@ -9,7 +9,7 @@ final class AuthEntryViewController: UIViewController {
 
         var title: String {
             switch self {
-            case .memberAgreement: "Member Agreement"
+            case .memberAgreement: "User Agreement"
             case .privacyPolicy: "Privacy Policy"
             }
         }
@@ -197,7 +197,7 @@ final class AuthEntryViewController: UIViewController {
     }
 
     private func agreementText() -> NSAttributedString {
-        let text = "Agree with Member Agreement and Privacy\nPolicy"
+        let text = "Agree with User Agreement and Privacy Policy"
         let attributed = NSMutableAttributedString(
             string: text,
             attributes: [
@@ -211,6 +211,7 @@ final class AuthEntryViewController: UIViewController {
             attributed.addAttributes(
                 [
                     .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    .underlineColor: UIColor.black,
                     .foregroundColor: UIColor.black
                 ],
                 range: range
@@ -269,8 +270,8 @@ final class AuthEntryViewController: UIViewController {
         }
 
         let text = agreementLabel.attributedText?.string ?? ""
-        let memberRange = (text as NSString).range(of: "Member Agreement")
-        let privacyRange = (text as NSString).range(of: "Privacy\nPolicy")
+        let memberRange = (text as NSString).range(of: "User Agreement")
+        let privacyRange = (text as NSString).range(of: "Privacy Policy")
 
         if NSLocationInRange(characterIndex, memberRange) {
             pushPolicyPage(.memberAgreement)

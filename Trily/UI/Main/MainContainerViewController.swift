@@ -41,24 +41,7 @@ final class MainContainerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupView()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleUnreadNoteCountChanged(_:)),
-            name: .trilyUnreadNoteCountChanged,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleRestrictionListChanged),
-            name: .trilyRestrictionListChanged,
-            object: nil
-        )
-        updateUnreadBadge()
         select(tab: .home)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidLayoutSubviews() {
@@ -157,45 +140,11 @@ final class MainContainerViewController: UIViewController {
             )
         }
 
-        let navigationController = UINavigationController(rootViewController: rootController)
+        let navigationController = SwipeBackNavigationController(rootViewController: rootController)
         navigationController.setNavigationBarHidden(true, animated: false)
         navigationController.delegate = self
         cachedViewControllers[tab] = navigationController
         return navigationController
-    }
-
-    private func updateUnreadBadge() {
-        guard let currentMemberID = session.currentMember?.id else {
-            tabBarView.setUnreadCount(0)
-            return
-        }
-
-        let threads = (try? noteRepository.fetchThreads(currentMemberID: currentMemberID)) ?? []
-        let blockedMemberIDs = (try? memberRepository.blockedMemberIDs(for: currentMemberID)) ?? []
-        let unread = threads.reduce(Int64(0)) { result, thread in
-            let otherMemberID = thread.participantAID == currentMemberID
-                ? thread.participantBID
-                : thread.participantAID
-            guard otherMemberID != currentMemberID,
-                  !blockedMemberIDs.contains(otherMemberID),
-                  (try? memberRepository.member(id: otherMemberID)) != nil else {
-                return result
-            }
-            return result + thread.unreadCount
-        }
-        tabBarView.setUnreadCount(unread)
-    }
-
-    @objc private func handleUnreadNoteCountChanged(_ notification: Notification) {
-        if let unreadCount = notification.userInfo?["unreadCount"] as? Int64 {
-            tabBarView.setUnreadCount(unreadCount)
-        } else {
-            updateUnreadBadge()
-        }
-    }
-
-    @objc private func handleRestrictionListChanged() {
-        updateUnreadBadge()
     }
 
     private func updateTabBarVisibility(for navigationController: UINavigationController, animated: Bool) {

@@ -395,13 +395,6 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
             notes = []
             return
         }
-        if let noteRepository,
-           (try? noteRepository.markThreadRead(
-               threadID: threadID,
-               currentMemberID: currentMemberID
-           )) != nil {
-            NotificationCenter.default.post(name: .trilyUnreadNoteCountChanged, object: nil)
-        }
         let records = (try? noteRepository?.fetchNotes(threadID: threadID)) ?? []
         notes = records.map { conversationNote(from: $0, currentMemberID: currentMemberID) }
     }

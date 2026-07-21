@@ -5,7 +5,6 @@ struct NoteThreadRecord: Equatable {
     let participantAID: UUID
     let participantBID: UUID
     let lastNoteText: String
-    let unreadCount: Int64
     let updatedAt: Date
 }
 

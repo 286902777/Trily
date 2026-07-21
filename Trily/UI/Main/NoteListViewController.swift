@@ -7,7 +7,6 @@ private struct NoteCardItem {
     let name: String
     let avatarName: String
     let note: String
-    let unreadCount: Int64
 }
 
 @MainActor
@@ -128,7 +127,6 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
     private func loadItems() {
         guard let currentMemberID = session.currentMember?.id else {
             items = []
-            notifyUnreadCountChanged()
             return
         }
         let threads = (try? noteRepository.fetchThreads(currentMemberID: currentMemberID)) ?? []
@@ -146,20 +144,9 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
                 memberID: member.id,
                 name: member.displayName,
                 avatarName: member.avatarName,
-                note: thread.lastNoteText,
-                unreadCount: thread.unreadCount
+                note: thread.lastNoteText
             )
         }
-        notifyUnreadCountChanged()
-    }
-
-    private func notifyUnreadCountChanged() {
-        let unreadCount = items.reduce(Int64(0)) { $0 + $1.unreadCount }
-        NotificationCenter.default.post(
-            name: .trilyUnreadNoteCountChanged,
-            object: nil,
-            userInfo: ["unreadCount": unreadCount]
-        )
     }
 
     private func updateEmptyState() {
@@ -239,14 +226,6 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
             updateEmptyState()
             return
         }
-        if (try? noteRepository.markThreadRead(
-               threadID: item.threadID,
-               currentMemberID: currentMemberID
-            )) != nil {
-            loadItems()
-            collectionView.reloadData()
-        }
-
         let viewController = NoteDetailViewController(
             threadID: item.threadID,
             otherMemberID: item.memberID,
@@ -299,7 +278,6 @@ private final class NoteCardCell: UICollectionViewCell {
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
     private let noteLabel = UILabel()
-    private let unreadBadgeLabel = UILabel()
     private let conversationButton = UIButton(type: .custom)
     private let conversationIconView = UIImageView(image: UIImage(named: "conversation_cell_c"))
 
@@ -316,8 +294,6 @@ private final class NoteCardCell: UICollectionViewCell {
         super.prepareForReuse()
         onConversation = nil
         onAvatarTap = nil
-        unreadBadgeLabel.isHidden = true
-        unreadBadgeLabel.text = nil
         avatarImageView.image = nil
     }
 
@@ -327,8 +303,6 @@ private final class NoteCardCell: UICollectionViewCell {
             ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         noteLabel.text = item.note
-        unreadBadgeLabel.text = item.unreadCount > 99 ? "99+" : "\(item.unreadCount)"
-        unreadBadgeLabel.isHidden = item.unreadCount <= 0
     }
 
     private func setupView() {
@@ -364,14 +338,6 @@ private final class NoteCardCell: UICollectionViewCell {
         noteLabel.textAlignment = .left
         noteLabel.numberOfLines = 4
 
-        unreadBadgeLabel.backgroundColor = .red
-        unreadBadgeLabel.textColor = .white
-        unreadBadgeLabel.font = .monospacedSystemFont(ofSize: 8, weight: .bold)
-        unreadBadgeLabel.textAlignment = .center
-        unreadBadgeLabel.layer.cornerRadius = 7
-        unreadBadgeLabel.layer.masksToBounds = true
-        unreadBadgeLabel.isHidden = true
-
         conversationButton.setTitle("  Chat", for: .normal)
         conversationButton.setTitleColor(UIColor(red: 0.20, green: 0.17, blue: 0.24, alpha: 1), for: .normal)
         conversationButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .bold)
@@ -387,7 +353,6 @@ private final class NoteCardCell: UICollectionViewCell {
         cardView.addSubview(nameLabel)
         cardView.addSubview(bubbleView)
         bubbleView.addSubview(noteLabel)
-        cardView.addSubview(unreadBadgeLabel)
         cardView.addSubview(conversationButton)
         conversationButton.addSubview(conversationIconView)
 
@@ -415,12 +380,6 @@ private final class NoteCardCell: UICollectionViewCell {
         noteLabel.snp.makeConstraints { make in
             make.top.leading.trailing.equalToSuperview().inset(8)
             make.bottom.lessThanOrEqualToSuperview().offset(-8)
-        }
-
-        unreadBadgeLabel.snp.makeConstraints { make in
-            make.trailing.equalTo(bubbleView).offset(-4)
-            make.top.equalTo(bubbleView).offset(-7)
-            make.width.height.equalTo(14)
         }
 
         conversationButton.snp.makeConstraints { make in
