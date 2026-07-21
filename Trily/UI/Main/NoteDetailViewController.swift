@@ -300,15 +300,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     @objc private func sendText() {
         let text = noteTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !text.isEmpty else { return }
-        if let currentMemberID = session?.currentMember?.id,
-           let targetMemberID = otherMember?.id ?? otherMemberID,
-           (try? memberRepository?.isBlocked(
-               currentMemberID: currentMemberID,
-               targetMemberID: targetMemberID
-           )) == true {
-            showToast(title: "Conversation", note: "This member is in your blacklist.")
-            return
-        }
+        guard canExchangeNotes() else { return }
         noteTextField.text = nil
 
         if let threadID,
@@ -332,6 +324,8 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     @objc private func selectImage() {
+        guard canExchangeNotes() else { return }
+
         var configuration = PHPickerConfiguration(photoLibrary: .shared())
         configuration.filter = .images
         configuration.selectionLimit = 1
@@ -358,6 +352,8 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     @objc private func openVideoCall() {
+        guard canExchangeNotes() else { return }
+
         let controller = VideoCallViewController(contactName: nameLabel.text ?? "Apien")
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
@@ -428,13 +424,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     private func sendImage(_ image: UIImage) {
         guard let senderID = session?.currentMember?.id,
               let receiverID = otherMember?.id ?? otherMemberID else { return }
-        guard (try? memberRepository?.isBlocked(
-            currentMemberID: senderID,
-            targetMemberID: receiverID
-        )) != true else {
-            showToast(title: "Conversation", note: "This member is in your blacklist.")
-            return
-        }
+        guard canExchangeNotes() else { return }
 
         guard let threadID, let noteRepository else {
             appendNote(ConversationNote(
@@ -458,6 +448,36 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
             appendNote(conversationNote(from: record, currentMemberID: senderID))
         } catch {
             showToast(title: "Conversation", note: "Failed to send the image. Please try again.")
+        }
+    }
+
+    private func canExchangeNotes() -> Bool {
+        guard let currentMemberID = session?.currentMember?.id,
+              let targetMemberID = otherMember?.id ?? otherMemberID,
+              let memberRepository else {
+            showToast(title: "Conversation", note: "Unable to verify this connection.")
+            return false
+        }
+
+        do {
+            if try memberRepository.isBlocked(
+                currentMemberID: currentMemberID,
+                targetMemberID: targetMemberID
+            ) {
+                showToast(title: "Conversation", note: "This member is in your blacklist.")
+                return false
+            }
+            guard try memberRepository.hasReciprocalConnection(
+                between: currentMemberID,
+                and: targetMemberID
+            ) else {
+                showToast(title: "Conversation", note: "Follow each other before continuing the conversation.")
+                return false
+            }
+            return true
+        } catch {
+            showToast(title: "Conversation", note: "Unable to verify this connection.")
+            return false
         }
     }
 

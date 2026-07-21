@@ -286,6 +286,10 @@ final class InterestAIViewController: UIViewController {
         let controller = InsufficientBalanceViewController()
         controller.onRecharge = { [weak self] in
             guard let self else { return }
+            guard session.currentMember?.isGuest != true else {
+                presentLogInPrompt()
+                return
+            }
             let creditsController = MyCreditsViewController(session: session)
             creditsController.hidesBottomBarWhenPushed = true
             navigationController?.pushViewController(creditsController, animated: true)

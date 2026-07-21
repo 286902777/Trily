@@ -4,6 +4,7 @@ import Foundation
 final class SeedDataService {
     private enum Constants {
         static let currentMemberSocialSeedKeyPrefix = "didSeedTrilyCurrentMemberSocialDataV1."
+        static let mayaConversationSeedKeyPrefix = "didSeedTrilyMayaConversationV2."
     }
 
     private static let seedRows: [[String: Any]] = [
@@ -173,7 +174,14 @@ final class SeedDataService {
 
     func seedCurrentMemberDataIfNeeded(currentMember: MemberRecord) throws {
         let seedMembers = try seedMembers(from: Self.seedRows)
-        try seedNotesWithMaya(for: currentMember, seedMembers: seedMembers)
+
+        if !currentMember.isGuest {
+            let mayaConversationSeedKey = Constants.mayaConversationSeedKeyPrefix + currentMember.id.uuidString
+            if !defaults.bool(forKey: mayaConversationSeedKey) {
+                try seedNotesWithMaya(for: currentMember, seedMembers: seedMembers)
+                defaults.set(true, forKey: mayaConversationSeedKey)
+            }
+        }
 
         let seedKey = Constants.currentMemberSocialSeedKeyPrefix + currentMember.id.uuidString
         guard !defaults.bool(forKey: seedKey) else { return }
@@ -325,6 +333,17 @@ final class SeedDataService {
             ? seedMembers.first { $0.member.id != currentMember.id }?.member
             : maya
         guard let partner else { return }
+
+        try memberRepository.createRelation(
+            from: currentMember.id,
+            to: partner.id,
+            type: .connect
+        )
+        try memberRepository.createRelation(
+            from: partner.id,
+            to: currentMember.id,
+            type: .connect
+        )
 
         let baseDate = seedDate(sequence: 80)
         let notes = [

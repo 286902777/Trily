@@ -285,6 +285,9 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
             with: entry,
             isReacted: isReacted,
             isOwnEntry: entry.authorID == session.currentMember?.id,
+            onReactionTapped: { [weak self] in
+                self?.toggleReaction(for: entry)
+            },
             onPlayTapped: { [weak self] in
                 self?.openVideoPlayer(for: entry)
             },
@@ -293,6 +296,20 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
             }
         )
         return cell
+    }
+
+    private func toggleReaction(for entry: EntryRecord) {
+        guard let memberID = session.currentMember?.id else {
+            showToast(title: "Reaction", note: "Please log in first.")
+            return
+        }
+
+        do {
+            let state = try entryRepository.toggleEntryReaction(entryID: entry.id, memberID: memberID)
+            NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
+        } catch {
+            showToast(title: "Reaction", note: "Unable to update the reaction right now.")
+        }
     }
 
     private func presentReportAction(targetMemberID: UUID) {
@@ -329,11 +346,12 @@ private final class VideoFeedCell: UICollectionViewCell {
     private let playButton = UIButton(type: .custom)
     private let reactionBadgeView = UIView()
     private let reactionContentStackView = UIStackView()
-    private let reactionIconImageView = UIImageView()
+    private let reactionButton = UIButton(type: .custom)
     private let reactionCountLabel = UILabel()
     private let captionLabel = UILabel()
     private var onPlayTapped: (() -> Void)?
     private var onMoreTapped: (() -> Void)?
+    private var onReactionTapped: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -353,12 +371,14 @@ private final class VideoFeedCell: UICollectionViewCell {
         reactionCountLabel.text = nil
         onPlayTapped = nil
         onMoreTapped = nil
+        onReactionTapped = nil
     }
 
     func configure(
         with entry: EntryRecord,
         isReacted: Bool,
         isOwnEntry: Bool,
+        onReactionTapped: @escaping () -> Void,
         onPlayTapped: @escaping () -> Void,
         onMoreTapped: @escaping () -> Void
     ) {
@@ -376,8 +396,12 @@ private final class VideoFeedCell: UICollectionViewCell {
         tagLabel.text = "# \(theme.isEmpty ? "Theme" : theme)"
         captionLabel.text = entry.content
         reactionCountLabel.text = "\(entry.reactionCount)"
-        reactionIconImageView.image = UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
+        reactionButton.setImage(
+            UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal),
+            for: .normal
+        )
         moreButton.isHidden = isOwnEntry
+        self.onReactionTapped = onReactionTapped
         self.onPlayTapped = onPlayTapped
         self.onMoreTapped = onMoreTapped
     }
@@ -422,7 +446,9 @@ private final class VideoFeedCell: UICollectionViewCell {
         reactionBadgeView.layer.cornerRadius = 16
         reactionBadgeView.layer.masksToBounds = true
 
-        configureReactionIcon()
+        reactionButton.setImage(UIImage(named: "reaction_un")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        reactionButton.imageView?.contentMode = .scaleAspectFit
+        reactionButton.addTarget(self, action: #selector(handleReactionTapped), for: .touchUpInside)
 
         reactionContentStackView.axis = .horizontal
         reactionContentStackView.alignment = .center
@@ -445,7 +471,7 @@ private final class VideoFeedCell: UICollectionViewCell {
         coverView.addSubview(playButton)
         coverView.addSubview(reactionBadgeView)
         reactionBadgeView.addSubview(reactionContentStackView)
-        reactionContentStackView.addArrangedSubview(reactionIconImageView)
+        reactionContentStackView.addArrangedSubview(reactionButton)
         reactionContentStackView.addArrangedSubview(reactionCountLabel)
         cardView.addSubview(captionLabel)
 
@@ -493,7 +519,7 @@ private final class VideoFeedCell: UICollectionViewCell {
             make.trailing.lessThanOrEqualToSuperview().offset(-6)
         }
 
-        reactionIconImageView.snp.makeConstraints { make in
+        reactionButton.snp.makeConstraints { make in
             make.width.height.equalTo(20)
         }
 
@@ -504,19 +530,12 @@ private final class VideoFeedCell: UICollectionViewCell {
         }
     }
 
-    private func configureReactionIcon() {
-        if let image = UIImage(named: "reaction_un") {
-            reactionIconImageView.image = image
-        } else {
-            reactionIconImageView.image = UIImage(systemName: "heart")
-            reactionIconImageView.tintColor = UIColor(red: 1.0, green: 0.33, blue: 0.38, alpha: 1)
-        }
-
-        reactionIconImageView.contentMode = .scaleAspectFit
-    }
-
     @objc private func handleMoreTapped() {
         onMoreTapped?()
+    }
+
+    @objc private func handleReactionTapped() {
+        onReactionTapped?()
     }
 
     @objc private func handlePlayTapped() {

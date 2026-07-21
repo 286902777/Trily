@@ -419,9 +419,24 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     @objc private func openWallet() {
+        guard session.currentMember?.isGuest != true else {
+            presentLogInPrompt()
+            return
+        }
+
         let controller = MyCreditsViewController(session: session)
         controller.hidesBottomBarWhenPushed = true
         self.navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func presentLogInPrompt() {
+        let controller = LogInPromptViewController()
+        controller.onLogIn = { [weak self] in
+            self?.onLogOut()
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
     }
 
     @objc private func openConnect() {

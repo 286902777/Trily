@@ -646,6 +646,13 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
             showToast(title: "Conversation", note: "This member is in your blacklist.")
             return
         }
+        guard (try? repositories.member.hasReciprocalConnection(
+            between: currentMemberID,
+            and: targetMemberID
+        )) == true else {
+            showToast(title: "Conversation", note: "Follow each other before starting a conversation.")
+            return
+        }
         guard let thread = try? noteRepository.findOrCreateThread(
             currentMemberID: currentMemberID,
             otherMemberID: targetMemberID

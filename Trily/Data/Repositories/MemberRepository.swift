@@ -259,6 +259,12 @@ final class MemberRepository {
         try hasRelation(from: currentMemberID, to: targetMemberID, type: .connect)
     }
 
+    func hasReciprocalConnection(between firstMemberID: UUID, and secondMemberID: UUID) throws -> Bool {
+        guard firstMemberID != secondMemberID else { return false }
+        return try hasRelation(from: firstMemberID, to: secondMemberID, type: .connect)
+            && hasRelation(from: secondMemberID, to: firstMemberID, type: .connect)
+    }
+
     func disconnectMember(currentMemberID: UUID, targetMemberID: UUID) throws {
         try removeRelation(from: currentMemberID, to: targetMemberID, type: .connect)
     }

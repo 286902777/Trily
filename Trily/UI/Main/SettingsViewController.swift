@@ -278,6 +278,10 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
                 urlString: "https://sites.google.com/view/trily/members"
             )
         case .wallet:
+            guard session.currentMember?.isGuest != true else {
+                handleLogOut()
+                return
+            }
             navigationController?.pushViewController(MyCreditsViewController(session: session), animated: true)
         case .blacklist:
             guard let currentMemberID = session.currentMember?.id else { return }

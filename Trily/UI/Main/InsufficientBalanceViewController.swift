@@ -177,10 +177,6 @@ final class InsufficientBalanceViewController: UIViewController {
     @objc private func handleRecharge() {
         if let onRecharge {
             dismiss(animated: true, completion: onRecharge)
-        } else if let navigationController = presentingViewController?.navigationController {
-            dismiss(animated: true) {
-                navigationController.pushViewController(MyCreditsViewController(), animated: true)
-            }
         } else {
             dismiss(animated: true)
         }

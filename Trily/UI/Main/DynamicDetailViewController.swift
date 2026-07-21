@@ -415,6 +415,25 @@ final class DynamicDetailViewController: UIViewController {
         }
     }
 
+    private func toggleReaction() {
+        guard let entryID,
+              let memberID = session?.currentMember?.id,
+              let entryRepository else {
+            showToast(title: "Reaction", note: "Please log in first.")
+            return
+        }
+
+        do {
+            let state = try entryRepository.toggleEntryReaction(entryID: entryID, memberID: memberID)
+            reactionCount = "\(state.reactionCount)"
+            isReacted = state.isReacted
+            collectionView.reloadSections(IndexSet(integer: 0))
+            NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
+        } catch {
+            showToast(title: "Reaction", note: "Unable to update the reaction right now.")
+        }
+    }
+
     private func createReply(note: String) -> DynamicReply {
         guard let entryID,
               let currentMember = session?.currentMember,
@@ -545,6 +564,9 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
                 theme: theme,
                 reactionCount: reactionCount,
                 isReacted: isReacted,
+                onReactionTapped: { [weak self] in
+                    self?.toggleReaction()
+                },
                 onAvatarTapped: onAvatarTapped
             )
             return cell
@@ -589,13 +611,14 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let authorLabel = UILabel()
     private let captionLabel = UILabel()
-    private let reactionIconImageView = UIImageView(image: UIImage(named: "reaction_un"))
+    private let reactionButton = UIButton(type: .custom)
     private let reactionCountLabel = UILabel()
     private let tagStackView = UIStackView()
     fileprivate let repliesTitleLabel = UILabel()
     private let leadingLineView = UIView()
     private let trailingLineView = UIView()
     private var onAvatarTapped: (() -> Void)?
+    private var onReactionTapped: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -620,6 +643,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.text = nil
         reactionCountLabel.text = nil
         onAvatarTapped = nil
+        onReactionTapped = nil
     }
 
     func configure(
@@ -630,6 +654,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         theme: String,
         reactionCount: String,
         isReacted: Bool,
+        onReactionTapped: @escaping () -> Void,
         onAvatarTapped: (() -> Void)?
     ) {
         let displayImageNames = imageNames.isEmpty ? ["home_reaction_castle"] : Array(imageNames.prefix(3))
@@ -640,7 +665,11 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         authorLabel.text = authorName.isEmpty ? "Apien" : authorName
         captionLabel.text = caption.isEmpty ? "Just had the best random conversation tonight. Sometimes..." : caption
         reactionCountLabel.text = reactionCount
-        reactionIconImageView.image = UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
+        reactionButton.setImage(
+            UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal),
+            for: .normal
+        )
+        self.onReactionTapped = onReactionTapped
         self.onAvatarTapped = onAvatarTapped
         avatarImageView.isUserInteractionEnabled = onAvatarTapped != nil
     }
@@ -683,7 +712,9 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.numberOfLines = 2
         captionLabel.lineBreakMode = .byTruncatingTail
 
-        reactionIconImageView.contentMode = .scaleAspectFit
+        reactionButton.setImage(UIImage(named: "reaction_un")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        reactionButton.imageView?.contentMode = .scaleAspectFit
+        reactionButton.addTarget(self, action: #selector(handleReactionTapped), for: .touchUpInside)
         reactionCountLabel.textColor = .white
         reactionCountLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         reactionCountLabel.textAlignment = .center
@@ -706,7 +737,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         contentView.addSubview(avatarImageView)
         contentView.addSubview(authorLabel)
         contentView.addSubview(captionLabel)
-        contentView.addSubview(reactionIconImageView)
+        contentView.addSubview(reactionButton)
         contentView.addSubview(reactionCountLabel)
         contentView.addSubview(tagStackView)
         contentView.addSubview(leadingLineView)
@@ -743,18 +774,18 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.snp.makeConstraints { make in
             make.leading.equalTo(avatarImageView.snp.trailing).offset(36)
             make.top.equalTo(avatarImageView).offset(4)
-            make.trailing.equalTo(reactionIconImageView.snp.leading).offset(-16)
+            make.trailing.equalTo(reactionButton.snp.leading).offset(-16)
         }
 
-        reactionIconImageView.snp.makeConstraints { make in
+        reactionButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-33)
             make.top.equalTo(captionLabel).offset(2)
             make.width.height.equalTo(28)
         }
 
         reactionCountLabel.snp.makeConstraints { make in
-            make.centerX.equalTo(reactionIconImageView)
-            make.top.equalTo(reactionIconImageView.snp.bottom).offset(8)
+            make.centerX.equalTo(reactionButton)
+            make.top.equalTo(reactionButton.snp.bottom).offset(8)
         }
 
         tagStackView.snp.makeConstraints { make in
@@ -878,6 +909,10 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
 
     @objc private func handleAvatarTapped() {
         onAvatarTapped?()
+    }
+
+    @objc private func handleReactionTapped() {
+        onReactionTapped?()
     }
 
     private static func avatarImage(for avatarName: String) -> UIImage? {
