@@ -219,7 +219,10 @@ final class SeedPortalViewController: UIViewController {
                     ]
                 )
                 guard (error as? StoreKitPurchaseError) != .cancelled else { return }
-                self.showToast(title: "Purchase", note: error.localizedDescription)
+                let note = (error as? StoreKitPurchaseError) == .productUnavailable
+                    ? "Product is unavailable."
+                    : error.localizedDescription
+                self.showToast(title: "Purchase", note: note)
             }
         }
     }

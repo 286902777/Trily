@@ -127,7 +127,8 @@ final class MainContainerViewController: UIViewController {
                 session: session,
                 memberRepository: memberRepository,
                 entryRepository: entryRepository,
-                replyRepository: replyRepository
+                replyRepository: replyRepository,
+                onLogOut: onLogOut
             )
         case .feed:
             rootController = FeedViewController(

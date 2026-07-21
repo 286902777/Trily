@@ -7,6 +7,7 @@ final class HomeViewController: UIViewController {
     private let memberRepository: MemberRepository
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
+    private let onLogOut: () -> Void
     private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
@@ -32,12 +33,14 @@ final class HomeViewController: UIViewController {
         session: AppSession,
         memberRepository: MemberRepository,
         entryRepository: EntryRepository,
-        replyRepository: ReplyRepository
+        replyRepository: ReplyRepository,
+        onLogOut: @escaping () -> Void
     ) {
         self.session = session
         self.memberRepository = memberRepository
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -200,7 +203,7 @@ final class HomeViewController: UIViewController {
     }
 
     private func setupSuggestionHeader() {
-        sectionTitleLabel.text = "You might reaction"
+        sectionTitleLabel.text = "You might like"
         sectionTitleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         sectionTitleLabel.textColor = .white
 
@@ -413,7 +416,7 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func openInterestAI() {
-        let controller = InterestAIViewController(session: session)
+        let controller = InterestAIViewController(session: session, onLogOut: onLogOut)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }

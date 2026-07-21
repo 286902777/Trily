@@ -302,7 +302,10 @@ final class MyCreditsViewController: UIViewController {
                 }
             case let .failure(error):
                 guard (error as? StoreKitPurchaseError) != .cancelled else { return }
-                self.showToast(title: "Recharge", note: error.localizedDescription)
+                let note = (error as? StoreKitPurchaseError) == .productUnavailable
+                    ? "Product is unavailable."
+                    : error.localizedDescription
+                self.showToast(title: "Recharge", note: note)
             }
         }
     }

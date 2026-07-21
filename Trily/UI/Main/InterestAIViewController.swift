@@ -5,6 +5,7 @@ import UIKit
 final class InterestAIViewController: UIViewController {
     private let session: AppSession
     private let balanceStore: CreditBalanceStore
+    private let onLogOut: () -> Void
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
     private let cardBackgroundImageView = UIImageView(image: UIImage(named: "conversation_bg"))
@@ -20,10 +21,12 @@ final class InterestAIViewController: UIViewController {
 
     init(
         session: AppSession,
-        balanceStore: CreditBalanceStore = CreditBalanceStore()
+        balanceStore: CreditBalanceStore = CreditBalanceStore(),
+        onLogOut: @escaping () -> Void
     ) {
         self.session = session
         self.balanceStore = balanceStore
+        self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -238,6 +241,12 @@ final class InterestAIViewController: UIViewController {
 
     @objc private func openConversation() {
         guard conversationButton.isEnabled else { return }
+
+        if session.currentMember?.isGuest == true {
+            presentLogInPrompt()
+            return
+        }
+
         conversationButton.isEnabled = false
 
         guard let memberID = session.currentMember?.id else {
@@ -261,6 +270,16 @@ final class InterestAIViewController: UIViewController {
         let controller = InterestAIConversationViewController()
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func presentLogInPrompt() {
+        let controller = LogInPromptViewController()
+        controller.onLogIn = { [weak self] in
+            self?.onLogOut()
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
     }
 
     private func presentInsufficientBalance() {
