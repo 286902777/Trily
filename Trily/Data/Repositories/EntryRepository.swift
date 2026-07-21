@@ -85,6 +85,28 @@ final class EntryRepository {
         return EntryReactionState(entryID: entryID, memberID: memberID, isReacted: isReacted, reactionCount: updatedCount)
     }
 
+    func createSeedReactionIfNeeded(entryID: UUID, memberID: UUID, createdAt: Date = Date()) throws {
+        guard try reactionObject(entryID: entryID, memberID: memberID) == nil else { return }
+
+        let entryRequest = NSFetchRequest<NSManagedObject>(entityName: "EntryEntity")
+        entryRequest.predicate = NSPredicate(format: "id == %@", entryID as CVarArg)
+        entryRequest.fetchLimit = 1
+        guard let entry = try context.fetch(entryRequest).first else {
+            throw RepositoryError.entryNotFound
+        }
+
+        let reaction = NSEntityDescription.insertNewObject(forEntityName: "EntryReactionEntity", into: context)
+        reaction.setValue(UUID(), forKey: "id")
+        reaction.setValue(entryID, forKey: "entryID")
+        reaction.setValue(memberID, forKey: "memberID")
+        reaction.setValue(createdAt, forKey: "createdAt")
+
+        let storedCount = entry.value(forKey: "reactionCount") as? Int64 ?? 0
+        entry.setValue(storedCount + 1, forKey: "reactionCount")
+        entry.setValue(createdAt, forKey: "updatedAt")
+        try context.save()
+    }
+
     func fetchHomeEntries(currentMemberID: UUID) throws -> [EntryRecord] {
         let blockedMemberIDs = try blockedMemberIDs(for: currentMemberID)
         var predicates = [

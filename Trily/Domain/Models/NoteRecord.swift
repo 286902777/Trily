@@ -15,6 +15,7 @@ struct NoteRecord: Equatable {
     let senderID: UUID
     let receiverID: UUID
     let text: String
+    let imageName: String
     let isRead: Bool
     let createdAt: Date
 }

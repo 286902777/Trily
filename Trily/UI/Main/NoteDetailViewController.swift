@@ -411,12 +411,54 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     private func conversationNote(from record: NoteRecord, currentMemberID: UUID) -> ConversationNote {
-        ConversationNote(
+        let kind: ConversationNoteKind
+        if !record.imageName.isEmpty, let image = LocalImageStore.image(from: record.imageName) {
+            kind = .image(image)
+        } else {
+            kind = .text(record.text)
+        }
+        return ConversationNote(
             id: record.id,
             isOutgoing: record.senderID == currentMemberID,
-            kind: .text(record.text),
+            kind: kind,
             time: Self.timeFormatter.string(from: record.createdAt)
         )
+    }
+
+    private func sendImage(_ image: UIImage) {
+        guard let senderID = session?.currentMember?.id,
+              let receiverID = otherMember?.id ?? otherMemberID else { return }
+        guard (try? memberRepository?.isBlocked(
+            currentMemberID: senderID,
+            targetMemberID: receiverID
+        )) != true else {
+            showToast(title: "Conversation", note: "This member is in your blacklist.")
+            return
+        }
+
+        guard let threadID, let noteRepository else {
+            appendNote(ConversationNote(
+                id: UUID(),
+                isOutgoing: true,
+                kind: .image(image),
+                time: Self.timeFormatter.string(from: Date())
+            ))
+            return
+        }
+
+        do {
+            let fileName = try LocalImageStore.saveSelectedImage(image)
+            let imageName = LocalImageStore.entryIdentifier(for: [fileName])
+            let record = try noteRepository.sendImage(
+                threadID: threadID,
+                senderID: senderID,
+                receiverID: receiverID,
+                imageName: imageName
+            )
+            appendNote(conversationNote(from: record, currentMemberID: senderID))
+        } catch {
+            showToast(title: "Conversation", note: "Failed to send the image. Please try again.")
+        }
     }
 
     private func avatarImage(for member: MemberRecord?) -> UIImage? {
@@ -511,12 +553,7 @@ extension NoteDetailViewController: PHPickerViewControllerDelegate {
         itemProvider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
             guard let image = object as? UIImage else { return }
             Task { @MainActor in
-                self?.appendNote(ConversationNote(
-                    id: UUID(),
-                    isOutgoing: true,
-                    kind: .image(image),
-                    time: Self.timeFormatter.string(from: Date())
-                ))
+                self?.sendImage(image)
             }
         }
     }

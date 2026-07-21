@@ -133,7 +133,7 @@ final class ReleaseVideoViewController: UIViewController {
         }
 
         placeholderLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(20)
+            make.leading.equalToSuperview().offset(24)
             make.top.equalToSuperview().offset(29)
         }
 

@@ -85,7 +85,7 @@ final class VideoRepliesViewController: UIViewController, UICollectionViewDataSo
         closeButton.alpha = 0
         closeButton.addTarget(self, action: #selector(dismissSheet), for: .touchUpInside)
 
-        titleLabel.text = "Replies"
+        titleLabel.text = "Comments"
         titleLabel.font = .systemFont(ofSize: 17, weight: .bold)
         titleLabel.textColor = .black
 
@@ -263,6 +263,8 @@ final class VideoRepliesViewController: UIViewController, UICollectionViewDataSo
             onShielded: { [weak self] in
                 self?.loadReplies()
                 self?.collectionView.reloadData()
+                self?.updateEmptyState()
+                self?.onRepliesChanged()
             }
         )
         controller.modalPresentationStyle = .overFullScreen
@@ -271,7 +273,16 @@ final class VideoRepliesViewController: UIViewController, UICollectionViewDataSo
     }
 
     private func loadReplies() {
-        let records = (try? replyRepository.fetchReplies(entryID: entryID)) ?? []
+        let blockedMemberIDs: Set<UUID>
+        if let currentMemberID = session.currentMember?.id {
+            blockedMemberIDs = (try? memberRepository.blockedMemberIDs(for: currentMemberID)) ?? []
+        } else {
+            blockedMemberIDs = []
+        }
+        let records = (try? replyRepository.fetchReplies(
+            entryID: entryID,
+            excludingAuthorIDs: blockedMemberIDs
+        )) ?? []
         replies = records.map { record in
             let member = memberRecord(for: record.authorID)
             return VideoReplyItem(
@@ -306,7 +317,7 @@ final class VideoRepliesViewController: UIViewController, UICollectionViewDataSo
         let content = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !content.isEmpty else { return }
         guard let authorID = session.currentMember?.id else {
-            showToast(title: "Replies", note: "Please log in first.")
+            showToast(title: "Comments", note: "Please log in first.")
             return
         }
 
@@ -318,7 +329,7 @@ final class VideoRepliesViewController: UIViewController, UICollectionViewDataSo
             updateEmptyState()
             onRepliesChanged()
         } catch {
-            showToast(title: "Replies", note: "Failed to send the reply. Please try again.")
+            showToast(title: "Comments", note: "Failed to send the reply. Please try again.")
         }
     }
 

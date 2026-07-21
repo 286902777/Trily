@@ -361,6 +361,7 @@ private final class NoteCardCell: UICollectionViewCell {
 
         noteLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         noteLabel.textColor = UIColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1)
+        noteLabel.textAlignment = .left
         noteLabel.numberOfLines = 4
 
         unreadBadgeLabel.backgroundColor = .red
@@ -371,7 +372,7 @@ private final class NoteCardCell: UICollectionViewCell {
         unreadBadgeLabel.layer.masksToBounds = true
         unreadBadgeLabel.isHidden = true
 
-        conversationButton.setTitle("  Conversation", for: .normal)
+        conversationButton.setTitle("  Chat", for: .normal)
         conversationButton.setTitleColor(UIColor(red: 0.20, green: 0.17, blue: 0.24, alpha: 1), for: .normal)
         conversationButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .bold)
         conversationButton.backgroundColor = UIColor(red: 0.92, green: 0.66, blue: 0.98, alpha: 1)
@@ -412,7 +413,8 @@ private final class NoteCardCell: UICollectionViewCell {
         }
 
         noteLabel.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8))
+            make.top.leading.trailing.equalToSuperview().inset(8)
+            make.bottom.lessThanOrEqualToSuperview().offset(-8)
         }
 
         unreadBadgeLabel.snp.makeConstraints { make in

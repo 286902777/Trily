@@ -101,6 +101,33 @@ final class NoteRepository {
 
     @discardableResult
     func sendNote(threadID: UUID, senderID: UUID, receiverID: UUID, text: String) throws -> NoteRecord {
+        try saveNote(
+            threadID: threadID,
+            senderID: senderID,
+            receiverID: receiverID,
+            text: text,
+            imageName: nil
+        )
+    }
+
+    @discardableResult
+    func sendImage(threadID: UUID, senderID: UUID, receiverID: UUID, imageName: String) throws -> NoteRecord {
+        try saveNote(
+            threadID: threadID,
+            senderID: senderID,
+            receiverID: receiverID,
+            text: "[image]",
+            imageName: imageName
+        )
+    }
+
+    private func saveNote(
+        threadID: UUID,
+        senderID: UUID,
+        receiverID: UUID,
+        text: String,
+        imageName: String?
+    ) throws -> NoteRecord {
         let now = Date()
         let object = NSEntityDescription.insertNewObject(forEntityName: "NoteEntity", into: context)
         object.setValue(UUID(), forKey: "id")
@@ -108,6 +135,7 @@ final class NoteRepository {
         object.setValue(senderID, forKey: "senderID")
         object.setValue(receiverID, forKey: "receiverID")
         object.setValue(text, forKey: "text")
+        object.setValue(imageName, forKey: "imageName")
         object.setValue(true, forKey: "isRead")
         object.setValue(now, forKey: "createdAt")
 
@@ -253,6 +281,7 @@ final class NoteRepository {
             senderID: object.value(forKey: "senderID") as? UUID ?? UUID(),
             receiverID: object.value(forKey: "receiverID") as? UUID ?? UUID(),
             text: object.value(forKey: "text") as? String ?? "",
+            imageName: object.value(forKey: "imageName") as? String ?? "",
             isRead: object.value(forKey: "isRead") as? Bool ?? false,
             createdAt: object.value(forKey: "createdAt") as? Date ?? Date()
         )

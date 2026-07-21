@@ -296,7 +296,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     }
 
     private func setupEntryList() {
-        entryTitleLabel.text = "Entry"
+        entryTitleLabel.text = "Post"
         entryTitleLabel.font = .boldSystemFont(ofSize: 26)
         entryTitleLabel.textColor = .white
 
@@ -519,7 +519,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         nameLabel.text = profileDisplayName
         worksLabel.attributedText = statText(value: stats.works, title: "Works")
         fansLabel.attributedText = statText(value: stats.fans, title: "Fans")
-        connectLabel.attributedText = statText(value: stats.connect, title: "Connect")
+        connectLabel.attributedText = statText(value: stats.connect, title: "Follow")
         bioLabel.text = profileBio
         refreshConnectButton()
     }
@@ -623,7 +623,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
                 }
                 refreshProfileContent()
             } catch {
-                showToast(title: "Connect", note: "Unable to update this relationship.")
+                showToast(title: "Follow", note: "Unable to update this relationship.")
             }
         }
     }
@@ -860,9 +860,8 @@ private final class OtherProfileMetricPill: UIView {
         contentStackView.addArrangedSubview(label)
 
         contentStackView.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-            make.leading.greaterThanOrEqualToSuperview().offset(9)
-            make.trailing.lessThanOrEqualToSuperview().offset(-9)
+            make.centerY.equalToSuperview()
+            make.leading.trailing.equalToSuperview().inset(9)
         }
 
         imageView.snp.makeConstraints { make in

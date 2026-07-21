@@ -16,6 +16,7 @@ final class ReportActionViewController: UIViewController {
     private let reportButton = UIButton(type: .custom)
     private let shieldButton = UIButton(type: .custom)
     private let cancelButton = UIButton(type: .custom)
+    private var isShielding = false
 
     init(
         currentMemberID: UUID? = nil,
@@ -177,13 +178,17 @@ final class ReportActionViewController: UIViewController {
     }
 
     @objc private func shieldMember() {
+        guard !isShielding else { return }
         guard let currentMemberID, let targetMemberID, let memberRepository,
               currentMemberID != targetMemberID else {
             showToast(title: "Shield", note: "Unable to add this member to the blacklist.")
             return
         }
 
-        performLoadingOperation(note: "Adding to blacklist...") { [weak self] in
+        isShielding = true
+        showLoading(note: "Adding to blacklist...")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self else { return }
             do {
                 try memberRepository.blockMember(currentMemberID: currentMemberID, targetMemberID: targetMemberID)
@@ -192,10 +197,20 @@ final class ReportActionViewController: UIViewController {
                     object: targetMemberID,
                     userInfo: ["currentMemberID": currentMemberID]
                 )
+                hideLoading(animated: false)
+                let toastHostView = view.window
                 dismiss(animated: true) { [onShielded] in
                     onShielded()
+                    guard let toastHostView else { return }
+                    ToastManager.shared.show(
+                        title: "Shield",
+                        note: "Added to blacklist.",
+                        in: toastHostView
+                    )
                 }
             } catch {
+                isShielding = false
+                hideLoading(animated: false)
                 showToast(title: "Shield", note: "Unable to update the blacklist right now.")
             }
         }

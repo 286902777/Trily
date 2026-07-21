@@ -85,7 +85,7 @@ final class ToastManager {
 
         let stackView = UIStackView()
         stackView.axis = .vertical
-        stackView.alignment = .leading
+        stackView.alignment = .fill
         stackView.spacing = 4
 
         if let title, !title.isEmpty {
@@ -93,6 +93,7 @@ final class ToastManager {
             titleLabel.text = title
             titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
             titleLabel.textColor = .white
+            titleLabel.textAlignment = .center
             titleLabel.numberOfLines = 0
             stackView.addArrangedSubview(titleLabel)
         }
@@ -101,6 +102,7 @@ final class ToastManager {
         noteLabel.text = note
         noteLabel.font = .systemFont(ofSize: 14, weight: .medium)
         noteLabel.textColor = .white.withAlphaComponent(0.92)
+        noteLabel.textAlignment = .center
         noteLabel.numberOfLines = 0
         stackView.addArrangedSubview(noteLabel)
 

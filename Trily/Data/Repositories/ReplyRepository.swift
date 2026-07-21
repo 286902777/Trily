@@ -8,16 +8,16 @@ final class ReplyRepository {
         self.context = context
     }
 
-    func fetchReplies(entryID: UUID) throws -> [ReplyRecord] {
+    func fetchReplies(entryID: UUID, excludingAuthorIDs: Set<UUID> = []) throws -> [ReplyRecord] {
         let request = NSFetchRequest<NSManagedObject>(entityName: "ReplyEntity")
-        request.predicate = NSPredicate(format: "entryID == %@", entryID as CVarArg)
+        request.predicate = replyPredicate(entryID: entryID, excludingAuthorIDs: excludingAuthorIDs)
         request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: true)]
         return try context.fetch(request).map(record(from:))
     }
 
-    func replyCount(entryID: UUID) throws -> Int {
+    func replyCount(entryID: UUID, excludingAuthorIDs: Set<UUID> = []) throws -> Int {
         let request = NSFetchRequest<NSManagedObject>(entityName: "ReplyEntity")
-        request.predicate = NSPredicate(format: "entryID == %@", entryID as CVarArg)
+        request.predicate = replyPredicate(entryID: entryID, excludingAuthorIDs: excludingAuthorIDs)
         return try context.count(for: request)
     }
 
@@ -43,6 +43,14 @@ final class ReplyRepository {
         let count = try replyCount(entryID: entryID)
         entry.setValue(Int64(count), forKey: "replyCount")
         entry.setValue(Date(), forKey: "updatedAt")
+    }
+
+    private func replyPredicate(entryID: UUID, excludingAuthorIDs: Set<UUID>) -> NSPredicate {
+        var predicates = [NSPredicate(format: "entryID == %@", entryID as CVarArg)]
+        if !excludingAuthorIDs.isEmpty {
+            predicates.append(NSPredicate(format: "NOT (authorID IN %@)", Array(excludingAuthorIDs)))
+        }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
     }
 
     private func record(from object: NSManagedObject) -> ReplyRecord {

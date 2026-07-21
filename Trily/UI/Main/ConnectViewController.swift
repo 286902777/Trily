@@ -87,7 +87,7 @@ final class ConnectViewController: UIViewController {
 
     private func setupHeader() {
         navigationBar.configure(
-            title: "Connect",
+            title: "Follow",
             showsBackButton: true,
             style: .darkTitle,
             onBack: { [weak self] in
@@ -192,7 +192,7 @@ final class ConnectViewController: UIViewController {
                 members.removeAll { $0 == member }
                 applySnapshot()
             } catch {
-                showToast(title: "Connect", note: "Unable to update your connected list.")
+                showToast(title: "Follow", note: "Unable to update your connected list.")
             }
         }
     }

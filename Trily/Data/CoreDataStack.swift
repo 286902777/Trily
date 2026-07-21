@@ -159,6 +159,7 @@ final class CoreDataStack {
                 attribute("senderID", .UUIDAttributeType, optional: false),
                 attribute("receiverID", .UUIDAttributeType, optional: false),
                 attribute("text", .stringAttributeType, optional: false),
+                attribute("imageName", .stringAttributeType),
                 attribute("isRead", .booleanAttributeType, optional: false, defaultValue: false),
                 attribute("createdAt", .dateAttributeType)
             ]

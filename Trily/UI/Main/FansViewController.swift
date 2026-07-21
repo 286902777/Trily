@@ -263,7 +263,7 @@ private final class FanCell: UICollectionViewCell {
             ?? UIImage(named: "home_avatar")
         nameLabel.text = item.name
         bioLabel.text = item.bio
-        connectButton.setTitle(item.isConnected ? "Connected" : "Connect", for: .normal)
+        connectButton.setTitle(item.isConnected ? "Followed" : "Follow", for: .normal)
         connectButton.backgroundColor = item.isConnected ? UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1) : .white
     }
 

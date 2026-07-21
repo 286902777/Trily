@@ -26,11 +26,24 @@ final class MyCreditsViewController: UIViewController {
     private let packages: [CreditPackage] = [
         CreditPackage(amount: 400, price: "$0.99", productID: "mjeuwwzfvtlxxhyx"),
         CreditPackage(amount: 800, price: "$1.99", productID: "atrstguztmdvmgif"),
-        CreditPackage(amount: 2450, price: "$4.99", productID: "tjfffowogdturgaw"),
+        CreditPackage(amount: 2190, price: "$3.99", productID: "tjfffowogdturgaw"),
+        CreditPackage(amount: 2450, price: "$4.99", productID: "tgkowviivffwerbd"),
+        CreditPackage(amount: 3950, price: "$8.99", productID: "usizlrknqgbjiata"),
         CreditPackage(amount: 5150, price: "$9.99", productID: "cfhmabdnutsuvnks"),
+        CreditPackage(amount: 5700, price: "$13.99", productID: "xhwffwvgrmrwjcxx"),
         CreditPackage(amount: 10800, price: "$19.99", productID: "zelzabkpgkmwlprl"),
         CreditPackage(amount: 29400, price: "$49.99", productID: "rfdqdszuycclkgre"),
-        CreditPackage(amount: 63700, price: "$99.99", productID: "junafdwpeyzvanfx")
+        CreditPackage(amount: 63700, price: "$99.99", productID: "junafdwpeyzvanfx")// test
+//        CreditPackage(amount: 400, price: "$0.99", productID: "hfpxrvkxhgjxvqjg"),
+//        CreditPackage(amount: 800, price: "$1.99", productID: "eomdmgvbnqwjejhl"),
+//        CreditPackage(amount: 2190, price: "$3.99", productID: "tjfffowogdturgaw"),
+//        CreditPackage(amount: 2450, price: "$4.99", productID: "whuxmembihobuvpq"),
+//        CreditPackage(amount: 3950, price: "$8.99", productID: "usizlrknqgbjiata"),
+//        CreditPackage(amount: 5150, price: "$9.99", productID: "vkqcgzfdsjivzclq"),
+//        CreditPackage(amount: 5700, price: "$13.99", productID: "xhwffwvgrmrwjcxx"),
+//        CreditPackage(amount: 10800, price: "$19.99", productID: "eziochqsthxmbfpp"),
+//        CreditPackage(amount: 29400, price: "$49.99", productID: "xejblrswioeozxbs"),
+//        CreditPackage(amount: 63700, price: "$99.99", productID: "vifblyofxxilsmtj")
     ]
 
     private var selectedPackage: CreditPackage?

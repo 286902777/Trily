@@ -129,26 +129,26 @@ final class ReportDetailViewController: UIViewController {
 
     private func setupDescription() {
         descriptionTitleLabel.text = "Supplementary description"
-        descriptionTitleLabel.font = .monospacedSystemFont(ofSize: 24, weight: .bold)
+        descriptionTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         descriptionTitleLabel.textColor = .white
         descriptionTitleLabel.adjustsFontSizeToFitWidth = true
         descriptionTitleLabel.minimumScaleFactor = 0.72
 
         descriptionContainerView.backgroundColor = .white
-        descriptionContainerView.layer.cornerRadius = 22
+        descriptionContainerView.layer.cornerRadius = 20
         descriptionContainerView.layer.masksToBounds = true
 
         descriptionTextView.backgroundColor = .clear
         descriptionTextView.delegate = self
-        descriptionTextView.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+        descriptionTextView.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         descriptionTextView.textColor = .black
         descriptionTextView.tintColor = .black
-        descriptionTextView.textContainerInset = UIEdgeInsets(top: 25, left: 16, bottom: 36, right: 16)
+        descriptionTextView.textContainerInset = UIEdgeInsets(top: 24, left: 16, bottom: 24, right: 16)
         descriptionTextView.textContainer.lineFragmentPadding = 0
         descriptionTextView.addKeyboardDoneButton()
 
         placeholderLabel.text = "Supplementary description (optional)"
-        placeholderLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+        placeholderLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         placeholderLabel.textColor = UIColor.black.withAlphaComponent(0.34)
         placeholderLabel.numberOfLines = 1
         placeholderLabel.adjustsFontSizeToFitWidth = true
@@ -196,7 +196,7 @@ final class ReportDetailViewController: UIViewController {
     private func setupSubmitButton() {
         submitButton.setTitle("Submit", for: .normal)
         submitButton.setTitleColor(.black, for: .normal)
-        submitButton.titleLabel?.font = .monospacedSystemFont(ofSize: 24, weight: .bold)
+        submitButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         submitButton.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
         submitButton.layer.cornerRadius = 31
         submitButton.layer.borderWidth = 1
@@ -223,7 +223,7 @@ final class ReportDetailViewController: UIViewController {
 
         let groupSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(145)
+            heightDimension: .absolute(115)
         )
         let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
         group.interItemSpacing = .fixed(8)
@@ -244,8 +244,13 @@ final class ReportDetailViewController: UIViewController {
             .sorted()
             .map { reasons[$0].replacingOccurrences(of: "\n", with: " ") }
             .joined(separator: ", ")
-        performLoadingOperation(note: "Submitting report...") { [weak self] in
+
+        submitButton.isEnabled = false
+        showLoading(note: "Submitting report...")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 1...2)) { [weak self] in
             guard let self else { return }
+            hideLoading()
+            submitButton.isEnabled = true
             showToast(title: "Report submitted", note: selectedReasons.isEmpty ? "No reason selected" : selectedReasons)
             close()
         }

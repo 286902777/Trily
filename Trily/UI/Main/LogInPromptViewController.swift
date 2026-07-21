@@ -106,7 +106,7 @@ final class LogInPromptViewController: UIViewController {
         noteContainerView.layer.cornerRadius = 18
         noteContainerView.layer.masksToBounds = true
 
-        noteLabel.text = "To ensure the\nnormal operation of\nthe function,\nplease log in to\nyour account first."
+        noteLabel.text = "To ensure the normal operation of the function, please log in to your account first."
         noteLabel.textColor = UIColor.black.withAlphaComponent(0.75)
         noteLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         noteLabel.textAlignment = .center
@@ -117,8 +117,8 @@ final class LogInPromptViewController: UIViewController {
 
         noteContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(18)
-            make.top.equalToSuperview().offset(92)
-            make.height.equalTo(148)
+            make.top.equalToSuperview().offset(80)
+            make.height.equalTo(136)
         }
 
         noteLabel.snp.makeConstraints { make in
@@ -165,9 +165,23 @@ final class LogInPromptViewController: UIViewController {
     }
 
     @objc private func confirmLogIn() {
-        let onLogIn = onLogIn
-        dismiss(animated: true) {
-            onLogIn?()
+        logInButton.isEnabled = false
+        showLoading(note: "Loading...")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 1...2)) { [weak self] in
+            guard let self else { return }
+
+            hideLoading()
+            logInButton.isEnabled = true
+            ToastManager.shared.show(
+                title: "Log in",
+                note: "Please log in to continue.",
+                in: view.window ?? view
+            )
+
+            let onLogIn = onLogIn
+            dismiss(animated: true) {
+                onLogIn?()
+            }
         }
     }
 }

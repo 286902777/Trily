@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 final class SeedDataService {
     private enum Constants {
-        static let didSeedKey = "didSeedTrilyEmbeddedDataV1"
+        static let currentMemberSocialSeedKeyPrefix = "didSeedTrilyCurrentMemberSocialDataV1."
     }
 
     private static let seedRows: [[String: Any]] = [
@@ -172,7 +172,15 @@ final class SeedDataService {
     }
 
     func seedCurrentMemberDataIfNeeded(currentMember: MemberRecord) throws {
-        _ = currentMember
+        let seedMembers = try seedMembers(from: Self.seedRows)
+        try seedNotesWithMaya(for: currentMember, seedMembers: seedMembers)
+
+        let seedKey = Constants.currentMemberSocialSeedKeyPrefix + currentMember.id.uuidString
+        guard !defaults.bool(forKey: seedKey) else { return }
+
+        try seedRelations(for: seedMembers, currentMember: currentMember)
+        try seedDynamicReactions(for: currentMember, seedMembers: seedMembers)
+        defaults.set(true, forKey: seedKey)
     }
 
     private func seedMembers(from rows: [[String: Any]]) throws -> [SeedMember] {
@@ -275,26 +283,47 @@ final class SeedDataService {
     }
 
     private func seedRelations(for seedMembers: [SeedMember], currentMember: MemberRecord) throws {
-        guard !seedMembers.isEmpty else { return }
+        let candidates = seedMembers.map(\.member).filter { $0.id != currentMember.id }
+        guard !candidates.isEmpty else { return }
 
-        for (index, seedMember) in seedMembers.enumerated() {
-            let nextMember = seedMembers[(index + 1) % seedMembers.count].member
-            let secondNextMember = seedMembers[(index + 2) % seedMembers.count].member
-            try memberRepository.createRelation(from: seedMember.member.id, to: nextMember.id, type: .connect)
-            try memberRepository.createRelation(from: seedMember.member.id, to: secondNextMember.id, type: .connect)
-            try memberRepository.createRelation(from: currentMember.id, to: seedMember.member.id, type: .connect)
+        for member in candidates.prefix(3) {
+            try memberRepository.createRelation(
+                from: currentMember.id,
+                to: member.id,
+                type: .connect
+            )
         }
 
-        if seedMembers.count > 2 {
-            try memberRepository.createRelation(from: currentMember.id, to: seedMembers[2].member.id, type: .block)
+        for member in candidates.suffix(3) {
+            try memberRepository.createRelation(
+                from: member.id,
+                to: currentMember.id,
+                type: .connect
+            )
+        }
+    }
+
+    private func seedDynamicReactions(for currentMember: MemberRecord, seedMembers: [SeedMember]) throws {
+        let dynamicEntries = try seedMembers
+            .filter { $0.member.id != currentMember.id }
+            .flatMap { try entryRepository.fetchEntries(authorID: $0.member.id) }
+            .filter { $0.type == .dynamic }
+            .sorted { $0.createdAt > $1.createdAt }
+
+        for (index, entry) in dynamicEntries.prefix(3).enumerated() {
+            try entryRepository.createSeedReactionIfNeeded(
+                entryID: entry.id,
+                memberID: currentMember.id,
+                createdAt: seedDate(sequence: 90 + TimeInterval(index))
+            )
         }
     }
 
     private func seedNotesWithMaya(for currentMember: MemberRecord, seedMembers: [SeedMember]) throws {
-        let maya = seedMembers.first { $0.member.displayName == "Maya" }
-        let partner = maya?.member.id == currentMember.id
+        let maya = seedMembers.first { $0.member.displayName == "Maya" }?.member
+        let partner = maya?.id == currentMember.id
             ? seedMembers.first { $0.member.id != currentMember.id }?.member
-            : maya?.member
+            : maya
         guard let partner else { return }
 
         let baseDate = seedDate(sequence: 80)
@@ -309,23 +338,16 @@ final class SeedDataService {
             NoteRepository.SeedNote(
                 senderID: currentMember.id,
                 receiverID: partner.id,
-                text: "Thanks, \(partner.displayName). I'm glad you reacted it.",
+                text: "Thanks, \(partner.displayName). I'm glad you enjoyed it.",
                 isRead: true,
                 createdAt: baseDate.addingTimeInterval(90)
             ),
             NoteRepository.SeedNote(
                 senderID: partner.id,
                 receiverID: currentMember.id,
-                text: "Your video is really wonderful.",
+                text: "Your video is really wonderful. Let's share more travel stories soon.",
                 isRead: false,
                 createdAt: baseDate.addingTimeInterval(180)
-            ),
-            NoteRepository.SeedNote(
-                senderID: partner.id,
-                receiverID: currentMember.id,
-                text: "Let's share more travel stories soon.",
-                isRead: false,
-                createdAt: baseDate.addingTimeInterval(270)
             )
         ]
         try noteRepository.createSeedThread(

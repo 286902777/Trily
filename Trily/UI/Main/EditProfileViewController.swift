@@ -151,7 +151,7 @@ final class EditProfileViewController: UIViewController {
             make.width.height.equalTo(80)
         }
         cameraButton.snp.makeConstraints { make in
-            make.trailing.bottom.equalToSuperview()
+            make.trailing.bottom.equalToSuperview().inset(8)
             make.width.height.equalTo(28)
         }
     }
@@ -262,19 +262,34 @@ final class EditProfileViewController: UIViewController {
             return
         }
 
-        do {
-            let updatedMember = try memberRepository.updateProfile(
-                memberID: member.id,
-                displayName: name,
-                bio: bio,
-                avatarName: selectedAvatarName ?? member.avatarName,
-                birthday: member.birthday,
-                location: member.location,
-                gender: member.gender
-            )
-            onSaved(updatedMember)
-        } catch {
-            showToast(title: "Unable to save", note: "Profile save failed. Please try again later.")
+        saveButton.isEnabled = false
+        showLoading(note: "Saving profile...")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 1...2)) { [weak self] in
+            guard let self else { return }
+
+            do {
+                let updatedMember = try memberRepository.updateProfile(
+                    memberID: member.id,
+                    displayName: name,
+                    bio: bio,
+                    avatarName: selectedAvatarName ?? member.avatarName,
+                    birthday: member.birthday,
+                    location: member.location,
+                    gender: member.gender
+                )
+                hideLoading()
+                saveButton.isEnabled = true
+                ToastManager.shared.show(
+                    title: "Profile saved",
+                    note: "Your personal information has been updated.",
+                    in: navigationController?.view ?? view
+                )
+                onSaved(updatedMember)
+            } catch {
+                hideLoading()
+                saveButton.isEnabled = true
+                showToast(title: "Unable to save", note: "Profile save failed. Please try again later.")
+            }
         }
     }
 }

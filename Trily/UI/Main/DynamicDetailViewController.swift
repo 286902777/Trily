@@ -297,8 +297,14 @@ final class DynamicDetailViewController: UIViewController {
             targetMemberID: targetMemberID,
             memberRepository: memberRepository,
             onShielded: { [weak self] in
-                guard shouldCloseDetail else { return }
-                self?.navigationController?.popViewController(animated: true)
+                guard let self else { return }
+                if shouldCloseDetail {
+                    self.navigationController?.popViewController(animated: true)
+                } else {
+                    self.loadDatabaseData()
+                    self.collectionView.reloadSections(IndexSet(integer: 1))
+                    self.updateRepliesEmptyState()
+                }
             }
         )
         controller.modalPresentationStyle = .overFullScreen
@@ -324,7 +330,19 @@ final class DynamicDetailViewController: UIViewController {
     }
 
     private func updateRepliesEmptyState() {
-        repliesEmptyView.isHidden = !replies.isEmpty
+        let isEmpty = replies.isEmpty
+        guard isEmpty else {
+            repliesEmptyView.isHidden = true
+            return
+        }
+
+        repliesEmptyView.isHidden = true
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.replies.isEmpty else { return }
+            self.collectionView.layoutIfNeeded()
+            self.updateRepliesEmptyLayout()
+        }
     }
 
     private func loadDatabaseData() {
@@ -357,7 +375,16 @@ final class DynamicDetailViewController: UIViewController {
             authorAvatarName = author.avatarName
         }
 
-        let replyRecords = (try? replyRepository.fetchReplies(entryID: entryID)) ?? []
+        let blockedMemberIDs: Set<UUID>
+        if let currentMemberID = session?.currentMember?.id {
+            blockedMemberIDs = (try? memberRepository.blockedMemberIDs(for: currentMemberID)) ?? []
+        } else {
+            blockedMemberIDs = []
+        }
+        let replyRecords = (try? replyRepository.fetchReplies(
+            entryID: entryID,
+            excludingAuthorIDs: blockedMemberIDs
+        )) ?? []
         replies = replyRecords.map { record in
             let member = (try? memberRepository.member(id: record.authorID)).map(memberRepository.record(from:))
             return DynamicReply(
@@ -427,6 +454,7 @@ final class DynamicDetailViewController: UIViewController {
         let repliesBottom = inputBarView.frame.minY - 12
         guard repliesBottom > repliesTop else { return }
         repliesEmptyCenterYConstraint?.update(offset: (repliesTop + repliesBottom) / 2)
+        repliesEmptyView.isHidden = false
     }
 
     private func openReplyAuthorProfile(_ reply: DynamicReply) {
@@ -439,6 +467,26 @@ final class DynamicDetailViewController: UIViewController {
         let controller = OtherProfileViewController(
             name: reply.authorName,
             avatarImageName: reply.avatarName,
+            memberID: authorID,
+            session: session,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func openEntryAuthorProfile() {
+        guard !isOwnEntry,
+              let authorID = entry?.authorID,
+              authorID != session?.currentMember?.id else {
+            return
+        }
+
+        let controller = OtherProfileViewController(
+            name: authorName,
+            avatarImageName: authorAvatarName,
             memberID: authorID,
             session: session,
             memberRepository: memberRepository,
@@ -481,6 +529,14 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
             ) as? DynamicDetailHeaderCell else {
                 return UICollectionViewCell()
             }
+            let onAvatarTapped: (() -> Void)?
+            if !isOwnEntry, entry?.authorID != nil {
+                onAvatarTapped = { [weak self] in
+                    self?.openEntryAuthorProfile()
+                }
+            } else {
+                onAvatarTapped = nil
+            }
             cell.configure(
                 imageNames: imageNames,
                 caption: caption,
@@ -488,7 +544,8 @@ extension DynamicDetailViewController: UICollectionViewDataSource {
                 avatarName: authorAvatarName,
                 theme: theme,
                 reactionCount: reactionCount,
-                isReacted: isReacted
+                isReacted: isReacted,
+                onAvatarTapped: onAvatarTapped
             )
             return cell
         }
@@ -538,6 +595,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
     fileprivate let repliesTitleLabel = UILabel()
     private let leadingLineView = UIView()
     private let trailingLineView = UIView()
+    private var onAvatarTapped: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -561,6 +619,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         coverScrollView.setContentOffset(.zero, animated: false)
         captionLabel.text = nil
         reactionCountLabel.text = nil
+        onAvatarTapped = nil
     }
 
     func configure(
@@ -570,7 +629,8 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         avatarName: String,
         theme: String,
         reactionCount: String,
-        isReacted: Bool
+        isReacted: Bool,
+        onAvatarTapped: (() -> Void)?
     ) {
         let displayImageNames = imageNames.isEmpty ? ["home_reaction_castle"] : Array(imageNames.prefix(3))
         configureCovers(displayImageNames)
@@ -581,6 +641,8 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         captionLabel.text = caption.isEmpty ? "Just had the best random conversation tonight. Sometimes..." : caption
         reactionCountLabel.text = reactionCount
         reactionIconImageView.image = UIImage(named: isReacted ? "reaction" : "reaction_un")?.withRenderingMode(.alwaysOriginal)
+        self.onAvatarTapped = onAvatarTapped
+        avatarImageView.isUserInteractionEnabled = onAvatarTapped != nil
     }
 
     private func setupView() {
@@ -609,6 +671,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         avatarImageView.layer.cornerRadius = 18
         avatarImageView.layer.borderWidth = 1.4
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleAvatarTapped)))
 
         authorLabel.textColor = .white
         authorLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
@@ -630,7 +693,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         tagStackView.distribution = .fill
         tagStackView.spacing = 7
 
-        repliesTitleLabel.text = "Replies"
+        repliesTitleLabel.text = "Comments"
         repliesTitleLabel.textColor = .white
         repliesTitleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
 
@@ -811,6 +874,10 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
             return thumbnail
         }
         return UIImage(named: imageName) ?? UIImage(named: "home_reaction_castle") ?? UIImage(named: "home_reaction_park")
+    }
+
+    @objc private func handleAvatarTapped() {
+        onAvatarTapped?()
     }
 
     private static func avatarImage(for avatarName: String) -> UIImage? {

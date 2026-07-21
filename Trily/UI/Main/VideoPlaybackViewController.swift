@@ -516,14 +516,27 @@ final class VideoPlaybackViewController: UIViewController {
     }
 
     private func formattedReplyCount() -> String {
-        let count = (try? replyRepository.replyCount(entryID: entryID)) ?? 0
+        let blockedMemberIDs: Set<UUID>
+        if let currentMemberID = session.currentMember?.id {
+            blockedMemberIDs = (try? memberRepository.blockedMemberIDs(for: currentMemberID)) ?? []
+        } else {
+            blockedMemberIDs = []
+        }
+        let count = (try? replyRepository.replyCount(
+            entryID: entryID,
+            excludingAuthorIDs: blockedMemberIDs
+        )) ?? 0
         return "\(count)"
     }
 
     @objc private func connectAuthor() {
         guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else { return }
-        performLoadingOperation(note: "Updating connect...") { [weak self] in
+
+        connectButton.isEnabled = false
+        showLoading(note: "Updating follow...")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Double.random(in: 1...2)) { [weak self] in
             guard let self else { return }
+
             do {
                 let isConnected = try memberRepository.isConnected(
                     currentMemberID: currentMemberID,
@@ -535,8 +548,16 @@ final class VideoPlaybackViewController: UIViewController {
                     try memberRepository.createRelation(from: currentMemberID, to: authorID, type: .connect)
                 }
                 refreshConnectButton()
+                hideLoading()
+                connectButton.isEnabled = true
+                showToast(
+                    title: "Follow",
+                    note: isConnected ? "Unfollowed successfully." : "Followed successfully."
+                )
             } catch {
-                showToast(title: "Connect", note: "Unable to update this relationship.")
+                hideLoading()
+                connectButton.isEnabled = true
+                showToast(title: "Follow", note: "Unable to update this relationship.")
             }
         }
     }

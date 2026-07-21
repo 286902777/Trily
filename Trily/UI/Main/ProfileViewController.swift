@@ -359,7 +359,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         nameLabel.text = displayName
         bioLabel.text = bio
         fansLabel.attributedText = statText(title: "Fans", value: stats.fans)
-        connectLabel.attributedText = statText(title: "Connect", value: stats.connect)
+        connectLabel.attributedText = statText(title: "Follow", value: stats.connect)
     }
 
     private func profileAvatarImage() -> UIImage? {

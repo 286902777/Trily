@@ -359,16 +359,16 @@ final class HomeViewController: UIViewController {
             let itemWidth = floor((availableWidth - columnSpacing) / 2)
             let imageWidth = max(0, itemWidth - 16)
             let imageHeight = imageWidth * 180 / 140
-            let itemHeight = 8 + imageHeight + 9 + 36 + 8
+            let estimatedItemHeight = 8 + imageHeight + 9 + 36 + 8
 
             let itemSize = NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .absolute(itemHeight)
+                heightDimension: .estimated(estimatedItemHeight)
             )
             let item = NSCollectionLayoutItem(layoutSize: itemSize)
             let groupSize = NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .absolute(itemHeight)
+                heightDimension: .estimated(estimatedItemHeight)
             )
             let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
             group.interItemSpacing = .fixed(columnSpacing)
@@ -510,11 +510,14 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         themeLabel.textColor = .black
         themeLabel.textAlignment = .center
         themeLabel.numberOfLines = 1
+        themeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         captionLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         captionLabel.textColor = .white
         captionLabel.numberOfLines = 2
         captionLabel.lineBreakMode = .byTruncatingTail
+        captionLabel.setContentCompressionResistancePriority(.required, for: .vertical)
+        captionLabel.setContentHuggingPriority(.required, for: .vertical)
 
         contentView.addSubview(imageView)
         contentView.addSubview(themeContainerView)
@@ -539,7 +542,6 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         captionLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(8)
             make.top.equalTo(imageView.snp.bottom).offset(9)
-            make.height.equalTo(36)
             make.bottom.equalToSuperview().offset(-8)
         }
     }
