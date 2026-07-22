@@ -11,14 +11,13 @@ final class ToastManager {
     private init() {}
 
     func show(
-        title: String? = nil,
         note: String,
         in view: UIView,
         duration: TimeInterval = 2.2
     ) {
         dismissCurrentToast(animated: false)
 
-        let toastView = makeToastView(title: title, note: note)
+        let toastView = makeToastView(note: note)
         view.addSubview(toastView)
         toastView.snp.makeConstraints { make in
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(24)
@@ -77,26 +76,11 @@ final class ToastManager {
         }
     }
 
-    private func makeToastView(title: String?, note: String) -> UIView {
+    private func makeToastView(note: String) -> UIView {
         let container = UIView()
         container.backgroundColor = UIColor.black.withAlphaComponent(0.82)
         container.layer.cornerRadius = 18
         container.layer.masksToBounds = true
-
-        let stackView = UIStackView()
-        stackView.axis = .vertical
-        stackView.alignment = .fill
-        stackView.spacing = 4
-
-        if let title, !title.isEmpty {
-            let titleLabel = UILabel()
-            titleLabel.text = title
-            titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
-            titleLabel.textColor = .white
-            titleLabel.textAlignment = .center
-            titleLabel.numberOfLines = 0
-            stackView.addArrangedSubview(titleLabel)
-        }
 
         let noteLabel = UILabel()
         noteLabel.text = note
@@ -104,10 +88,9 @@ final class ToastManager {
         noteLabel.textColor = .white.withAlphaComponent(0.92)
         noteLabel.textAlignment = .center
         noteLabel.numberOfLines = 0
-        stackView.addArrangedSubview(noteLabel)
 
-        container.addSubview(stackView)
-        stackView.snp.makeConstraints { make in
+        container.addSubview(noteLabel)
+        noteLabel.snp.makeConstraints { make in
             make.edges.equalToSuperview().inset(UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16))
         }
 
@@ -117,6 +100,6 @@ final class ToastManager {
 
 extension UIViewController {
     func showToast(title: String? = nil, note: String) {
-        ToastManager.shared.show(title: title, note: note, in: view)
+        ToastManager.shared.show(note: note, in: view)
     }
 }

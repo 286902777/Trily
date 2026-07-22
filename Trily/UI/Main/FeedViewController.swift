@@ -300,7 +300,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
 
     private func toggleReaction(for entry: EntryRecord) {
         guard let memberID = session.currentMember?.id else {
-            showToast(title: "Reaction", note: "Please log in first.")
+            ToastManager.shared.show(note: "Please log in first.", in: self.view)
             return
         }
 
@@ -308,7 +308,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
             let state = try entryRepository.toggleEntryReaction(entryID: entry.id, memberID: memberID)
             NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
         } catch {
-            showToast(title: "Reaction", note: "Unable to update the reaction right now.")
+            ToastManager.shared.show(note: "Unable to update the reaction right now.", in: self.view)
         }
     }
 

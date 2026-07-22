@@ -251,7 +251,7 @@ final class InterestAIViewController: UIViewController {
 
         guard let memberID = session.currentMember?.id else {
             conversationButton.isEnabled = true
-            showToast(title: "Conversation", note: "Please log in first.")
+            ToastManager.shared.show(note: "Please log in first.", in: self.view)
             return
         }
 
@@ -263,7 +263,7 @@ final class InterestAIViewController: UIViewController {
             }
         } catch {
             conversationButton.isEnabled = true
-            showToast(title: "Conversation", note: "Unable to update your credit balance.")
+            ToastManager.shared.show(note: "Unable to update the reaction right now.", in: self.view)
             return
         }
 

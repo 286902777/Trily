@@ -416,7 +416,7 @@ final class DynamicDetailViewController: UIViewController {
         guard let entryID,
               let memberID = session?.currentMember?.id,
               let entryRepository else {
-            showToast(title: "Reaction", note: "Please log in first.")
+            ToastManager.shared.show(note: "Please log in first.", in: self.view)
             return
         }
 
@@ -425,7 +425,7 @@ final class DynamicDetailViewController: UIViewController {
             updateReactionDisplay(with: state)
             NotificationCenter.default.post(name: .trilyEntryReactionChanged, object: state)
         } catch {
-            showToast(title: "Reaction", note: "Unable to update the reaction right now.")
+            ToastManager.shared.show(note: "Unable to update the reaction right now.", in: self.view)
         }
     }
 

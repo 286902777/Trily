@@ -215,6 +215,18 @@ final class SettingsViewController: UIViewController {
     }
 
     @objc private func handleLogOut() {
+        guard logOutButton.isEnabled else { return }
+        logOutButton.isEnabled = false
+        showLoading(note: "Logging out...")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            self.hideLoading(animated: false)
+            self.onLogOut()
+        }
+    }
+
+    private func showLoginPrompt() {
         let controller = LogInPromptViewController()
         controller.modalPresentationStyle = .overFullScreen
         controller.modalTransitionStyle = .crossDissolve
@@ -279,7 +291,7 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
             )
         case .wallet:
             guard session.currentMember?.isGuest != true else {
-                handleLogOut()
+                showLoginPrompt()
                 return
             }
             navigationController?.pushViewController(MyCreditsViewController(session: session), animated: true)

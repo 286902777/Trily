@@ -24,19 +24,25 @@ final class MyCreditsViewController: UIViewController {
     private let rechargeButton = UIButton(type: .custom)
 
     private let packages: [CreditPackage] = [
-        CreditPackage(amount: 400, price: "$0.99", productID: "mjeuwwzfvtlxxhyx"),
+//        'lvbsvhxcgcrvesor', //0.99
+//        'dxismgcwewhrtezo', //4.99
+//        'khtxlcejaxmqcsra', //9.99
+//        'yadwwvxspgxwlndb', //19.99
+//        'qnrcuelbtiuflyky', //49.99
+//        'ymohxnvpkqxutvab', //99.99
+        CreditPackage(amount: 400, price: "$0.99", productID: "lvbsvhxcgcrvesor"),
         CreditPackage(amount: 800, price: "$1.99", productID: "atrstguztmdvmgif"),
         CreditPackage(amount: 2190, price: "$3.99", productID: "tjfffowogdturgaw"),
-        CreditPackage(amount: 2450, price: "$4.99", productID: "tgkowviivffwerbd"),
+        CreditPackage(amount: 2450, price: "$4.99", productID: "dxismgcwewhrtezo"),
         CreditPackage(amount: 3950, price: "$8.99", productID: "usizlrknqgbjiata"),
-        CreditPackage(amount: 5150, price: "$9.99", productID: "cfhmabdnutsuvnks"),
+        CreditPackage(amount: 5150, price: "$9.99", productID: "khtxlcejaxmqcsra"),
         CreditPackage(amount: 5700, price: "$13.99", productID: "xhwffwvgrmrwjcxx"),
-        CreditPackage(amount: 10800, price: "$19.99", productID: "zelzabkpgkmwlprl"),
-        CreditPackage(amount: 29400, price: "$49.99", productID: "rfdqdszuycclkgre"),
-        CreditPackage(amount: 63700, price: "$99.99", productID: "junafdwpeyzvanfx")// test
+        CreditPackage(amount: 10800, price: "$19.99", productID: "yadwwvxspgxwlndb"),
+        CreditPackage(amount: 29400, price: "$49.99", productID: "qnrcuelbtiuflyky"),
+        CreditPackage(amount: 63700, price: "$99.99", productID: "ymohxnvpkqxutvab")// test
 //        CreditPackage(amount: 400, price: "$0.99", productID: "hfpxrvkxhgjxvqjg"),
 //        CreditPackage(amount: 800, price: "$1.99", productID: "eomdmgvbnqwjejhl"),
-//        CreditPackage(amount: 2190, price: "$3.99", productID: "tjfffowogdturgaw"),
+//        CreditPackage(amount: 2190, price: "$3.99", productID: "tgkowviivffwerbd"),
 //        CreditPackage(amount: 2450, price: "$4.99", productID: "whuxmembihobuvpq"),
 //        CreditPackage(amount: 3950, price: "$8.99", productID: "usizlrknqgbjiata"),
 //        CreditPackage(amount: 5150, price: "$9.99", productID: "vkqcgzfdsjivzclq"),
@@ -44,6 +50,15 @@ final class MyCreditsViewController: UIViewController {
 //        CreditPackage(amount: 10800, price: "$19.99", productID: "eziochqsthxmbfpp"),
 //        CreditPackage(amount: 29400, price: "$49.99", productID: "xejblrswioeozxbs"),
 //        CreditPackage(amount: 63700, price: "$99.99", productID: "vifblyofxxilsmtj")
+//        金额(USD)   钻石数    批次号(苹果商品id)
+//          99.99       63700     vifblyofxxilsmtj
+//          49.99       29400     xejblrswioeozxbs
+//          19.99       10800     eziochqsthxmbfpp
+//          9.99        5150      vkqcgzfdsjivzclq
+//          4.99        2450      whuxmembihobuvpq
+//          1.99        800       eomdmgvbnqwjejhl
+//          0.99        400       hfpxrvkxhgjxvqjg
+        //["13.99  5700  xhwffwvgrmrwjcxx","8.99  3950  usizlrknqgbjiata","3.99  1780  tgkowviivffwerbd"]
     ]
 
     private var selectedPackage: CreditPackage?

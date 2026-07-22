@@ -120,7 +120,7 @@ final class ReportActionViewController: UIViewController {
 
     private func setupButtons() {
         configureActionButton(reportButton, title: "Report", isPrimary: false)
-        configureActionButton(shieldButton, title: "Shield", isPrimary: false)
+        configureActionButton(shieldButton, title: "Block", isPrimary: false)
         configureActionButton(cancelButton, title: "Cancel", isPrimary: true)
 
         reportButton.addTarget(self, action: #selector(reportMember), for: .touchUpInside)
@@ -203,7 +203,6 @@ final class ReportActionViewController: UIViewController {
                     onShielded()
                     guard let toastHostView else { return }
                     ToastManager.shared.show(
-                        title: "Shield",
                         note: "Added to blacklist.",
                         in: toastHostView
                     )

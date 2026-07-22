@@ -129,7 +129,7 @@ final class LogInPromptViewController: UIViewController {
 
     private func setupButtons() {
         configureButton(cancelButton, title: "Cancel", backgroundColor: UIColor(red: 0.94, green: 0.91, blue: 0.91, alpha: 1))
-        configureButton(logInButton, title: "Log out", backgroundColor: UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1))
+        configureButton(logInButton, title: "Log in", backgroundColor: UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1))
 
         cancelButton.addTarget(self, action: #selector(dismissSelf), for: .touchUpInside)
         logInButton.addTarget(self, action: #selector(confirmLogIn), for: .touchUpInside)
@@ -173,8 +173,7 @@ final class LogInPromptViewController: UIViewController {
             hideLoading()
             logInButton.isEnabled = true
             ToastManager.shared.show(
-                title: "Log out",
-                note: "Please log out to continue.",
+                note: "Please log in to continue.",
                 in: view.window ?? view
             )
 

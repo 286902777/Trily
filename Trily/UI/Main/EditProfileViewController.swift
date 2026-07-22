@@ -280,7 +280,6 @@ final class EditProfileViewController: UIViewController {
                 hideLoading()
                 saveButton.isEnabled = true
                 ToastManager.shared.show(
-                    title: "Profile saved",
                     note: "Your personal information has been updated.",
                     in: navigationController?.view ?? view
                 )
