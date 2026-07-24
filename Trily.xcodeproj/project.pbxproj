@@ -7,10 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		170AE0AC30135940009F7D52 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 170AE0AB30135940009F7D52 /* StoreKit.framework */; };
 		177000032FFF9AAB004601E6 /* SnapKit in Frameworks */ = {isa = PBXBuildFile; productRef = 177000022FFF9AAB004601E6 /* SnapKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		170AE0AB30135940009F7D52 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		17631FF92FFF8DBC004601E6 /* Trily.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Trily.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -41,16 +43,26 @@
 			buildActionMask = 2147483647;
 			files = (
 				177000032FFF9AAB004601E6 /* SnapKit in Frameworks */,
+				170AE0AC30135940009F7D52 /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		170AE0AA30135940009F7D52 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				170AE0AB30135940009F7D52 /* StoreKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		17631FF02FFF8DBC004601E6 = {
 			isa = PBXGroup;
 			children = (
 				17631FFB2FFF8DBC004601E6 /* Trily */,
+				170AE0AA30135940009F7D52 /* Frameworks */,
 				17631FFA2FFF8DBC004601E6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -154,7 +166,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6NUFR97X3A;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Trily/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Trily needs access to your camera to capture your travel highlights, support live video calls, and let you take a new profile photo directly.";
@@ -169,8 +181,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.myfy.test;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trily.someByconfysy;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -193,7 +205,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 6NUFR97X3A;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Trily/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Trily needs access to your camera to capture your travel highlights, support live video calls, and let you take a new profile photo directly.";
@@ -208,8 +220,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.myfy.test;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trily.someByconfysy;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
