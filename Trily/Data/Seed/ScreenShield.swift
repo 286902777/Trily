@@ -165,12 +165,12 @@ public extension View {
 private struct ScreenshotProtectView<Content: View>: UIViewControllerRepresentable {
     let content: Content
 
-    func makeUIViewController(context: Context) -> ScreenshotProtectingHostingViewController<Content> {
+    func makeUIViewController(context: Context) -> ScreenshotProtectingHostingViewController {
         ScreenshotProtectingHostingViewController(content: content)
     }
 
     func updateUIViewController(
-        _ viewController: ScreenshotProtectingHostingViewController<Content>,
+        _ viewController: ScreenshotProtectingHostingViewController,
         context: Context
     ) {
         viewController.update(content: content)
@@ -178,12 +178,12 @@ private struct ScreenshotProtectView<Content: View>: UIViewControllerRepresentab
 }
 
 @MainActor
-private final class ScreenshotProtectingHostingViewController<Content: View>: UIViewController {
+private final class ScreenshotProtectingHostingViewController: UIViewController {
     private let protectedView = ScreenshotProtectingView()
-    private let hostingController: UIHostingController<Content>
+    private let hostingController: UIHostingController<AnyView>
 
-    init(content: Content) {
-        hostingController = UIHostingController(rootView: content)
+    init<Content: View>(content: Content) {
+        hostingController = UIHostingController(rootView: AnyView(content))
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -205,8 +205,8 @@ private final class ScreenshotProtectingHostingViewController<Content: View>: UI
         }
     }
 
-    func update(content: Content) {
-        hostingController.rootView = content
+    func update<Content: View>(content: Content) {
+        hostingController.rootView = AnyView(content)
     }
 }
 
