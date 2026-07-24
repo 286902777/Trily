@@ -1,0 +1,23 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Auth/ForgotPasswordViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ForgotPasswordViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ForgotPasswordViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ForgotPasswordViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ForgotPasswordViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ForgotPasswordViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Auth/RegisterViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/RegisterViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/RegisterViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/RegisterViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/RegisterViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/RegisterViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/HomeViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/HomeViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/HomeViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/HomeViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/HomeViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/HomeViewController.swiftdeps"
+  }
+}

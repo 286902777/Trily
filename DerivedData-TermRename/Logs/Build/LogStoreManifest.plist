@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>logFormatVersion</key>
+	<integer>12</integer>
+	<key>logs</key>
+	<dict>
+		<key>350FEB0A-973C-4393-85A3-757783563D85</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>350FEB0A-973C-4393-85A3-757783563D85.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>E</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>3</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>Trily project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>Trily</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Building project Trily with scheme Trily</string>
+			<key>timeStartedRecording</key>
+			<real>805966110.58829606</real>
+			<key>timeStoppedRecording</key>
+			<real>805966113.25555599</real>
+			<key>title</key>
+			<string>Building project Trily with scheme Trily</string>
+			<key>uniqueIdentifier</key>
+			<string>350FEB0A-973C-4393-85A3-757783563D85</string>
+		</dict>
+		<key>9F0D1F5E-7092-45CD-8E85-FC823C0C1786</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>9F0D1F5E-7092-45CD-8E85-FC823C0C1786.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>E</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>1</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>3</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>Trily project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>Trily</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Building project Trily with scheme Trily</string>
+			<key>timeStartedRecording</key>
+			<real>805966049.88682604</real>
+			<key>timeStoppedRecording</key>
+			<real>805966056.83389997</real>
+			<key>title</key>
+			<string>Building project Trily with scheme Trily</string>
+			<key>uniqueIdentifier</key>
+			<string>9F0D1F5E-7092-45CD-8E85-FC823C0C1786</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

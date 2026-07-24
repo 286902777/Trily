@@ -1,0 +1,58 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/InterestAIChatViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIChatViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIChatViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIChatViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIChatViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIChatViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/InterestAIViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/InterestAIViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/LogInPromptViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/LogInPromptViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/LogInPromptViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/LogInPromptViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/LogInPromptViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/LogInPromptViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/MainContainerViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainContainerViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainContainerViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainContainerViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainContainerViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainContainerViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/MainTabBarView.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainTabBarView.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainTabBarView.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainTabBarView.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainTabBarView.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MainTabBarView.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/MessageDetailViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageDetailViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageDetailViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageDetailViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageDetailViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageDetailViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/MessageListViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageListViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageListViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageListViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageListViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MessageListViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Main/MyDiamondsViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MyDiamondsViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MyDiamondsViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MyDiamondsViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MyDiamondsViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/MyDiamondsViewController.swiftdeps"
+  }
+}

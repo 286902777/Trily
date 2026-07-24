@@ -1,0 +1,51 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/EntryEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/EntryEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryEntity+CoreDataProperties.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/EntryReactionEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryReactionEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryReactionEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryReactionEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryReactionEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/EntryReactionEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/NoteEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/NoteEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteEntity+CoreDataProperties.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/NoteThreadEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/NoteThreadEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/arm64/NoteThreadEntity+CoreDataProperties.swiftdeps"
+  }
+}

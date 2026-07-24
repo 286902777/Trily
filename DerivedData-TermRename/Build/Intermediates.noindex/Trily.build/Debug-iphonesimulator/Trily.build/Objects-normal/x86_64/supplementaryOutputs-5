@@ -1,0 +1,51 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/Trily/Domain/Models/NoteRecord.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/NoteRecord.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/NoteRecord.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/NoteRecord.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/NoteRecord.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/NoteRecord.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/Domain/Models/ReplyRecord.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ReplyRecord.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ReplyRecord.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ReplyRecord.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ReplyRecord.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/ReplyRecord.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/Domain/Services/AuthService.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthService.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthService.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthService.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthService.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthService.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/Domain/Services/CreditBalanceStore.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CreditBalanceStore.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CreditBalanceStore.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CreditBalanceStore.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CreditBalanceStore.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CreditBalanceStore.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/Domain/Services/StoreKitPurchaseManager.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/StoreKitPurchaseManager.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/StoreKitPurchaseManager.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/StoreKitPurchaseManager.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/StoreKitPurchaseManager.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/StoreKitPurchaseManager.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Auth/AuthEntryViewController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthEntryViewController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthEntryViewController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthEntryViewController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthEntryViewController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthEntryViewController.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/Trily/UI/Auth/AuthFlowController.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthFlowController.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthFlowController.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthFlowController.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthFlowController.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-TermRename/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/AuthFlowController.swiftdeps"
+  }
+}

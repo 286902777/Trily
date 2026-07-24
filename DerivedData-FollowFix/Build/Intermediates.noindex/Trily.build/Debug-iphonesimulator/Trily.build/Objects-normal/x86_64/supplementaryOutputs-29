@@ -1,0 +1,58 @@
+{
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/CommentEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/CommentEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/CommentEntity+CoreDataProperties.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/MessageEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/MessageEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageEntity+CoreDataProperties.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/MessageThreadEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/MessageThreadEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/MessageThreadEntity+CoreDataProperties.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/PostEntity+CoreDataClass.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataClass.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataClass.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataClass.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataClass.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataClass.swiftdeps"
+  },
+  "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/DerivedSources/CoreDataGenerated/TrilyDataModel/PostEntity+CoreDataProperties.swift" : {
+    "const-values" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataProperties.swiftconstvalues",
+    "dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataProperties.d",
+    "diagnostics" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataProperties.dia",
+    "object" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataProperties.o",
+    "swift-dependencies" : "/Users/myfy/Documents/GitHub/Trily/DerivedData-FollowFix/Build/Intermediates.noindex/Trily.build/Debug-iphonesimulator/Trily.build/Objects-normal/x86_64/PostEntity+CoreDataProperties.swiftdeps"
+  }
+}
