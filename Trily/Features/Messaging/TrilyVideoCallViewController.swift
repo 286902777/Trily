@@ -5,6 +5,8 @@ import UIKit
 final class TrilyVideoCallViewController: UIViewController {
     private let contactName: String
     private let avatarImageName: String
+    private let session: AppSession?
+    private let onLogIn: () -> Void
 
     private let gradientView = VideoCallGradientView()
     private let navigationBar = AppNavigationBar()
@@ -16,9 +18,16 @@ final class TrilyVideoCallViewController: UIViewController {
     private let stateLabel = UILabel()
     private let hangUpButton = UIButton(type: .custom)
 
-    init(contactName: String = "Apien", avatarImageName: String = "trily_page_background") {
+    init(
+        contactName: String = "Apien",
+        avatarImageName: String = "trily_page_background",
+        session: AppSession? = nil,
+        onLogIn: @escaping () -> Void = {}
+    ) {
         self.contactName = contactName
         self.avatarImageName = avatarImageName
+        self.session = session
+        self.onLogIn = onLogIn
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -161,6 +170,12 @@ final class TrilyVideoCallViewController: UIViewController {
     }
 
     @objc private func showMore() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         showToast(title: "Call", note: "More actions will be added later.")
     }
 

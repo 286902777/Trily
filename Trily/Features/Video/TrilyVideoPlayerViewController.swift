@@ -442,6 +442,12 @@ final class TrilyVideoPlayerViewController: UIViewController {
     }
 
     @objc private func showMore() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
             currentMemberID: session.currentMember?.id,
             targetMemberID: authorID,
@@ -456,12 +462,19 @@ final class TrilyVideoPlayerViewController: UIViewController {
     }
 
     @objc private func showReplies() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         let controller = TrilyVideoCommentsViewController(
             entryID: entryID,
             session: session,
             memberRepository: memberRepository,
             entryRepository: entryRepository,
             replyRepository: replyRepository,
+            onLogIn: onLogOut,
             onRepliesChanged: { [weak self] in
                 self?.refreshReplyCount()
             },
@@ -489,6 +502,12 @@ final class TrilyVideoPlayerViewController: UIViewController {
     }
 
     @objc private func toggleReaction() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard let memberID = session.currentMember?.id else {
             showToast(title: "Reaction", note: "Please log in first.")
             return
@@ -530,6 +549,12 @@ final class TrilyVideoPlayerViewController: UIViewController {
     }
 
     @objc private func connectAuthor() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else { return }
 
         connectButton.isEnabled = false

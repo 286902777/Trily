@@ -169,6 +169,12 @@ final class TrilyFollowersViewController: UIViewController, UICollectionViewData
     }
 
     private func toggleConnect(at indexPath: IndexPath) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard fans.indices.contains(indexPath.item),
               let currentMemberID = session.currentMember?.id else { return }
         let fan = fans[indexPath.item]

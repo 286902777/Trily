@@ -354,12 +354,22 @@ final class TrilyChatViewController: UIViewController, UICollectionViewDataSourc
     @objc private func openVideoCall() {
         guard canExchangeNotes() else { return }
 
-        let controller = TrilyVideoCallViewController(contactName: nameLabel.text ?? "Apien")
+        let controller = TrilyVideoCallViewController(
+            contactName: nameLabel.text ?? "Apien",
+            session: session,
+            onLogIn: onLogOut
+        )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func showMore() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
             currentMemberID: session?.currentMember?.id,
             targetMemberID: otherMember?.id ?? otherMemberID,
@@ -625,7 +635,7 @@ private final class ConversationTextNoteCell: UICollectionViewCell {
             make.top.equalTo(bubbleView.snp.bottom).offset(14)
             make.bottom.equalToSuperview()
             if isOutgoing {
-                make.leading.equalToSuperview().offset(58)
+                make.leading.equalTo(bubbleView)
             } else {
                 make.trailing.equalTo(bubbleView)
             }
@@ -710,8 +720,12 @@ private final class ConversationImageNoteCell: UICollectionViewCell {
 
         timeLabel.snp.remakeConstraints { make in
             make.top.equalTo(bubbleView.snp.bottom).offset(16)
-            make.leading.equalTo(bubbleView)
             make.bottom.equalToSuperview()
+            if isOutgoing {
+                make.leading.equalTo(bubbleView)
+            } else {
+                make.trailing.equalTo(bubbleView)
+            }
         }
     }
 

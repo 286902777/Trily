@@ -468,7 +468,8 @@ final class TrilyPublicProfileViewController: UIViewController, UICollectionView
                 session: activeSession,
                 memberRepository: repositories.member,
                 entryRepository: repositories.entry,
-                replyRepository: repositories.reply
+                replyRepository: repositories.reply,
+                onLogIn: onLogOut
             )
         }
         controller.hidesBottomBarWhenPushed = true
@@ -586,9 +587,16 @@ final class TrilyPublicProfileViewController: UIViewController, UICollectionView
     }
 
     @objc private func showMore() {
-        guard let repositories = activeRepositories() else { return }
+        guard let repositories = activeRepositories(),
+              let activeSession = activeSession(memberRepository: repositories.member) else { return }
+        guard GuestAccessGuard.allow(
+            session: activeSession,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
-            currentMemberID: activeSession(memberRepository: repositories.member)?.currentMember?.id,
+            currentMemberID: activeSession.currentMember?.id,
             targetMemberID: profileMember?.id ?? memberID ?? resolvedMemberID(),
             memberRepository: repositories.member,
             onShielded: { [weak self] in
@@ -602,7 +610,13 @@ final class TrilyPublicProfileViewController: UIViewController, UICollectionView
 
     @objc private func connectMember() {
         guard let repositories = activeRepositories(),
-              let activeSession = activeSession(memberRepository: repositories.member),
+              let activeSession = activeSession(memberRepository: repositories.member) else { return }
+        guard GuestAccessGuard.allow(
+            session: activeSession,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+        guard
               let currentMemberID = activeSession.currentMember?.id,
               let targetMemberID = profileMember?.id ?? memberID ?? resolvedMemberID(),
               currentMemberID != targetMemberID else { return }

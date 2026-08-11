@@ -8,6 +8,7 @@ final class TrilyJourneyDetailViewController: UIViewController {
     private let memberRepository: MemberRepository?
     private let entryRepository: EntryRepository?
     private let replyRepository: ReplyRepository?
+    private let onLogIn: () -> Void
 
     private var imageNames: [String]
     private var caption: String
@@ -41,13 +42,15 @@ final class TrilyJourneyDetailViewController: UIViewController {
         session: AppSession,
         memberRepository: MemberRepository,
         entryRepository: EntryRepository,
-        replyRepository: ReplyRepository
+        replyRepository: ReplyRepository,
+        onLogIn: @escaping () -> Void
     ) {
         self.entryID = entryID
         self.session = session
         self.memberRepository = memberRepository
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
+        self.onLogIn = onLogIn
         self.imageNames = []
         self.caption = ""
         self.authorName = ""
@@ -71,6 +74,7 @@ final class TrilyJourneyDetailViewController: UIViewController {
         self.memberRepository = nil
         self.entryRepository = nil
         self.replyRepository = nil
+        self.onLogIn = {}
         self.imageNames = Array(imageNames.prefix(3))
         self.caption = caption
         self.authorName = authorName
@@ -94,6 +98,7 @@ final class TrilyJourneyDetailViewController: UIViewController {
         self.memberRepository = nil
         self.entryRepository = nil
         self.replyRepository = nil
+        self.onLogIn = {}
         self.imageNames = [imageName]
         self.caption = caption
         self.authorName = authorName
@@ -236,6 +241,7 @@ final class TrilyJourneyDetailViewController: UIViewController {
         noteTextField.textColor = .black
         noteTextField.tintColor = .black
         noteTextField.enableKeyboardDismissal(returnKeyType: .send)
+        noteTextField.addTarget(self, action: #selector(handleCommentInputEditing), for: .editingDidBegin)
         noteTextField.addTarget(self, action: #selector(sendReply), for: .editingDidEndOnExit)
 
         sendButton.setImage(UIImage(named: "send"), for: .normal)
@@ -297,6 +303,12 @@ final class TrilyJourneyDetailViewController: UIViewController {
     }
 
     private func presentReportAction(targetMemberID: UUID, shouldCloseDetail: Bool = false) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
             currentMemberID: session?.currentMember?.id,
             targetMemberID: targetMemberID,
@@ -318,6 +330,12 @@ final class TrilyJourneyDetailViewController: UIViewController {
     }
 
     @objc private func sendReply() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         let note = noteTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !note.isEmpty else { return }
 
@@ -332,6 +350,16 @@ final class TrilyJourneyDetailViewController: UIViewController {
         } completion: { [weak self] _ in
             self?.collectionView.scrollToItem(at: indexPath, at: .bottom, animated: true)
         }
+    }
+
+    @objc private func handleCommentInputEditing() {
+        guard session?.currentMember?.isGuest == true else { return }
+        noteTextField.resignFirstResponder()
+        _ = GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        )
     }
 
     private func updateRepliesEmptyState() {
@@ -418,6 +446,12 @@ final class TrilyJourneyDetailViewController: UIViewController {
     }
 
     private func toggleReaction() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         guard let entryID,
               let memberID = session?.currentMember?.id,
               let entryRepository else {

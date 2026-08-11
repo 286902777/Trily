@@ -418,6 +418,12 @@ final class TrilyHomeViewController: UIViewController {
     }
 
     private func joinActivity(_ buddy: HomeBuddy) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard !buddy.isJoined, let memberID = session.currentMember?.id else { return }
 
         showLoading(note: "Joining...")
@@ -580,6 +586,12 @@ final class TrilyHomeViewController: UIViewController {
     }
 
     private func presentReportActions(for authorID: UUID) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else { return }
         let controller = TrilyModerationActionsViewController(
             currentMemberID: currentMemberID,
@@ -666,7 +678,8 @@ final class TrilyHomeViewController: UIViewController {
             session: session,
             memberRepository: memberRepository,
             entryRepository: entryRepository,
-            replyRepository: replyRepository
+            replyRepository: replyRepository,
+            onLogIn: onLogOut
         )
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)

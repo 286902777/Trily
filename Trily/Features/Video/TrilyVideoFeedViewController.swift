@@ -298,6 +298,12 @@ final class TrilyVideoFeedViewController: UIViewController, UICollectionViewData
     }
 
     private func toggleReaction(for entry: EntryRecord) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         guard let memberID = session.currentMember?.id else {
             ToastManager.shared.show(note: "Please log in first.", in: self.view)
             return
@@ -312,6 +318,12 @@ final class TrilyVideoFeedViewController: UIViewController, UICollectionViewData
     }
 
     private func presentReportAction(targetMemberID: UUID) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogOut
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
             currentMemberID: session.currentMember?.id,
             targetMemberID: targetMemberID,

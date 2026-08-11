@@ -377,7 +377,8 @@ final class TrilyProfileViewController: UIViewController, UICollectionViewDataSo
                 session: session,
                 memberRepository: memberRepository,
                 entryRepository: entryRepository,
-                replyRepository: replyRepository
+                replyRepository: replyRepository,
+                onLogIn: onLogOut
             )
         }
         controller.hidesBottomBarWhenPushed = true

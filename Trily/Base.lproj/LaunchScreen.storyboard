@@ -37,7 +37,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="trily_launch_background" width="375" height="812"/>
+        <image name="trily_launch_background" width="380" height="835"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

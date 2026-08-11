@@ -85,7 +85,16 @@ final class MainContainerViewController: UIViewController {
         view.backgroundColor = .systemBackground
 
         tabBarView.onSelect = { [weak self] tab in
-            self?.select(tab: tab)
+            guard let self else { return }
+            guard tab == .home || GuestAccessGuard.allow(
+                session: session,
+                presenting: self,
+                onLogIn: onLogOut
+            ) else {
+                tabBarView.select(tab: selectedTab)
+                return
+            }
+            select(tab: tab)
         }
 
         view.addSubview(contentView)

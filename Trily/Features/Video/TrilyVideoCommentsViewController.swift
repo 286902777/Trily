@@ -16,6 +16,7 @@ final class TrilyVideoCommentsViewController: UIViewController, UICollectionView
     private let memberRepository: MemberRepository
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
+    private let onLogIn: () -> Void
     private let onRepliesChanged: () -> Void
     private let onProfileOpened: () -> Void
     private let dimmingView = UIView()
@@ -43,6 +44,7 @@ final class TrilyVideoCommentsViewController: UIViewController, UICollectionView
         memberRepository: MemberRepository,
         entryRepository: EntryRepository,
         replyRepository: ReplyRepository,
+        onLogIn: @escaping () -> Void,
         onRepliesChanged: @escaping () -> Void,
         onProfileOpened: @escaping () -> Void
     ) {
@@ -51,6 +53,7 @@ final class TrilyVideoCommentsViewController: UIViewController, UICollectionView
         self.memberRepository = memberRepository
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
+        self.onLogIn = onLogIn
         self.onRepliesChanged = onRepliesChanged
         self.onProfileOpened = onProfileOpened
         super.init(nibName: nil, bundle: nil)
@@ -256,6 +259,12 @@ final class TrilyVideoCommentsViewController: UIViewController, UICollectionView
     }
 
     private func presentReportAction(targetMemberID: UUID) {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         let controller = TrilyModerationActionsViewController(
             currentMemberID: session.currentMember?.id,
             targetMemberID: targetMemberID,
@@ -314,6 +323,12 @@ final class TrilyVideoCommentsViewController: UIViewController, UICollectionView
     }
 
     @objc private func sendReply() {
+        guard GuestAccessGuard.allow(
+            session: session,
+            presenting: self,
+            onLogIn: onLogIn
+        ) else { return }
+
         let content = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !content.isEmpty else { return }
         guard let authorID = session.currentMember?.id else {
