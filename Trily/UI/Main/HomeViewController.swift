@@ -9,7 +9,7 @@ final class HomeViewController: UIViewController {
     private let replyRepository: ReplyRepository
     private let travelActivityRepository: TravelActivityRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
     private let welcomeLabel = UILabel()

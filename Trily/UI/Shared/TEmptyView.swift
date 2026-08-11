@@ -10,7 +10,7 @@ import UIKit
 
 final class TEmptyView: UIView {
     private var imageCenterYConstraint: Constraint?
-    private let artworkView = UIImageView(image: UIImage(named: "artboard_07"))
+    private let artworkView = UIImageView(image: UIImage(named: "trily_empty_state_artwork"))
     
     override init(frame: CGRect) {
         super.init(frame: frame)

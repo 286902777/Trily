@@ -11,7 +11,7 @@ nonisolated private struct CreditPackage: Hashable, Sendable {
 final class MyCreditsViewController: UIViewController {
     private let session: AppSession
     private let balanceStore = CreditBalanceStore()
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let balanceShadowView = UIView()
     private let balanceCardView = GradientView()

@@ -8,7 +8,7 @@ final class EditProfileViewController: UIViewController {
     private let memberRepository: MemberRepository
     private let onSaved: (MemberRecord) -> Void
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()

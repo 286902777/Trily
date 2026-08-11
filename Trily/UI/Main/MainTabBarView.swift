@@ -102,7 +102,7 @@ final class MainTabBarView: UIView {
     private func setupView() {
         backgroundColor = .clear
 
-        backgroundImageView.image = UIImage(named: "rectangle_04")
+        backgroundImageView.image = UIImage(named: "trily_tab_bar_background")
         backgroundImageView.contentMode = .scaleToFill
         backgroundImageView.isUserInteractionEnabled = false
 

@@ -9,7 +9,7 @@ final class ProfileSetupViewController: UIViewController {
     private let onBack: () -> Void
     private let onCompleted: (MemberRecord) -> Void
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()
@@ -545,7 +545,7 @@ private final class PersonalInfoTextField: UITextField {
     }
 
     func setDropdownVisible(_ isVisible: Bool) {
-        rightIconImage = isVisible ? UIImage(named: "down") : nil
+        rightIconImage = isVisible ? UIImage(named: "trily_dropdown_indicator") : nil
         isSelectionOnly = isVisible
         clearButtonMode = isVisible ? .never : .whileEditing
     }

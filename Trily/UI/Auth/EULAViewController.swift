@@ -20,10 +20,10 @@ final class EULAViewController: UIViewController {
     var onAgree: (() -> Void)?
     var requiresAcceptance = false
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
-    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "eula_bg"))
+    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "trily_eula_card_background"))
     private let titleImageView = UIImageView(image: UIImage(named: "eula_header"))
     private let bodyScrollView = UIScrollView()
     private let bodyLabel = UILabel()

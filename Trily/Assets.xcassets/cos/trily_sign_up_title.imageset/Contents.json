@@ -1,17 +1,16 @@
 {
   "images" : [
     {
-      "filename" : "分组 11.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "分组 11@2x.png",
+      "filename" : "trily_sign_up_title@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "分组 11@3x.png",
+      "filename" : "trily_sign_up_title@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

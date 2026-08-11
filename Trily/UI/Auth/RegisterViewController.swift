@@ -5,9 +5,9 @@ import UIKit
 final class RegisterViewController: UIViewController {
     private let authService: AuthService
     private let onBack: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
-    private let signUpImageView = UIImageView(image: UIImage(named: "sign_up"))
+    private let signUpImageView = UIImageView(image: UIImage(named: "trily_sign_up_title"))
     private let emailField = UITextField()
     private let passwordField = UITextField()
     private let confirmPasswordField = UITextField()

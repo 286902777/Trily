@@ -19,7 +19,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
     private let balanceStore = CreditBalanceStore()
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
     private let headerGradientLayer = CAGradientLayer()

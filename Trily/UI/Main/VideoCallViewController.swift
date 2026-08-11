@@ -16,7 +16,7 @@ final class VideoCallViewController: UIViewController {
     private let stateLabel = UILabel()
     private let hangUpButton = UIButton(type: .custom)
 
-    init(contactName: String = "Apien", avatarImageName: String = "conversation_v_b") {
+    init(contactName: String = "Apien", avatarImageName: String = "trily_page_background") {
         self.contactName = contactName
         self.avatarImageName = avatarImageName
         super.init(nibName: nil, bundle: nil)

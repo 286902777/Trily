@@ -21,7 +21,7 @@ final class ReleaseActivityViewController: UIViewController {
     private let activity: TravelActivityRecord?
     private let onLogIn: () -> Void
     private let onPublished: (() -> Void)?
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()

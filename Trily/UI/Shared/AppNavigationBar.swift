@@ -134,7 +134,7 @@ final class AppNavigationBar: UIView {
     }
 
     private func backButtonImage() -> UIImage? {
-        UIImage(named: "back_btn")?.withRenderingMode(.alwaysOriginal)
+        UIImage(named: "trily_back_button")?.withRenderingMode(.alwaysOriginal)
     }
 
     @objc private func handleBack() {

@@ -23,7 +23,7 @@ final class SettingsViewController: UIViewController {
         }
     }
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let session: AppSession
     private let memberRepository: MemberRepository
     private let onLogOut: () -> Void

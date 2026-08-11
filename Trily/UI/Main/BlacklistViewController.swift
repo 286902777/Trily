@@ -12,7 +12,7 @@ private struct BlacklistItem: Hashable {
 final class BlacklistViewController: UIViewController, UICollectionViewDataSource {
     private let currentMemberID: UUID
     private let memberRepository: MemberRepository
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
     private lazy var collectionView = UICollectionView(

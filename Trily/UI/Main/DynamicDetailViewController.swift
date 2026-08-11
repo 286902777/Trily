@@ -19,7 +19,7 @@ final class DynamicDetailViewController: UIViewController {
     private var isOwnEntry: Bool
     private var entry: EntryRecord?
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let moreButton = UIButton(type: .custom)
     private let inputBarView = UIView()

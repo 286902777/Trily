@@ -27,7 +27,7 @@ final class AuthEntryViewController: UIViewController {
     var onRegister: (() -> Void)?
     var onEULA: (() -> Void)?
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "s_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_auth_entry_background"))
     private let eulaButton = UIButton(type: .custom)
     private let loginButton = UIButton(type: .custom)
     private let newMemberButton = UIButton(type: .custom)

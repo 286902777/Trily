@@ -31,7 +31,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     private var resolvedNoteRepository: NoteRepository?
     private var profileMember: MemberRecord?
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
     private let headerGradientLayer = CAGradientLayer()

@@ -16,7 +16,7 @@ final class FansViewController: UIViewController, UICollectionViewDataSource {
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let emptyView = TEmptyView()
     private lazy var collectionView = UICollectionView(

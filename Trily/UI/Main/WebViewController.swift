@@ -7,7 +7,7 @@ final class WebViewController: UIViewController {
     private let pageTitle: String
     private let url: URL
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
     private let progressView = UIProgressView(progressViewStyle: .bar)

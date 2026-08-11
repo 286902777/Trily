@@ -6,7 +6,7 @@ final class InterestAIViewController: UIViewController {
     private let session: AppSession
     private let balanceStore: CreditBalanceStore
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
     private let cardBackgroundImageView = UIImageView(image: UIImage(named: "interest_ai_card_bg"))

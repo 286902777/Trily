@@ -5,9 +5,9 @@ import UIKit
 final class ForgotPasswordViewController: UIViewController {
     private let authService: AuthService
     private let onBack: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
-    private let titleImageView = UIImageView(image: UIImage(named: "forget_ps"))
+    private let titleImageView = UIImageView(image: UIImage(named: "trily_forgot_password_title"))
     private let emailField = UITextField()
     private let passwordField = UITextField()
     private let confirmPasswordField = UITextField()
