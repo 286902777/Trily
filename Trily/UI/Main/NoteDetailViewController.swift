@@ -24,7 +24,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     private let replyRepository: ReplyRepository?
     private let noteRepository: NoteRepository?
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
@@ -32,6 +32,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     private let videoButton = UIButton(type: .custom)
     private let moreButton = UIButton(type: .custom)
     private let notesPanelView = UIView()
+    private let notesPanelImageView = UIImageView(image: UIImage(named: "trily_conversation_panel"))
     private let inputBarView = UIView()
     private let noteTextField = UITextField()
     private let sendButton = UIButton(type: .custom)
@@ -71,7 +72,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -86,7 +87,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupHeader()
         setupInputBar()
@@ -107,7 +108,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
         navigationBar.configure(
             title: "",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.navigationController?.popViewController(animated: true)
             }
@@ -124,24 +125,25 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
 
         nameLabel.text = otherMember?.displayName ?? "Conversation"
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.adjustsFontSizeToFitWidth = true
         nameLabel.minimumScaleFactor = 0.72
 
-        configureHeaderImageButton(imageButton, imageName: "photo_nav")
-        configureHeaderImageButton(videoButton, imageName: "video_nav")
-        configureHeaderImageButton(moreButton, imageName: "icon_more_nav")
+        configureHeaderImageButton(imageButton, imageName: "trily_conversation_photo")
+        configureHeaderImageButton(videoButton, imageName: "trily_conversation_video")
+        moreButton.setImage(UIImage(named: "artboard_04"), for: .normal)
+        moreButton.tintColor = .black
         imageButton.addTarget(self, action: #selector(selectImage), for: .touchUpInside)
         videoButton.addTarget(self, action: #selector(openVideoCall), for: .touchUpInside)
         moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
-        moreButton.backgroundColor = UIColor.white.withAlphaComponent(0.12)
+        moreButton.backgroundColor = UIColor(white: 0.93, alpha: 1)
         moreButton.layer.cornerRadius = 20
 
         view.addSubview(navigationBar)
         view.addSubview(avatarImageView)
         view.addSubview(nameLabel)
         view.addSubview(imageButton)
-        view.addSubview(videoButton)
+//        view.addSubview(videoButton)
         view.addSubview(moreButton)
 
         navigationBar.snp.makeConstraints { make in
@@ -163,16 +165,16 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
         }
 
         imageButton.snp.makeConstraints { make in
-            make.trailing.equalTo(videoButton.snp.leading).offset(-10)
-            make.centerY.equalTo(navigationBar)
-            make.width.height.equalTo(40)
-        }
-
-        videoButton.snp.makeConstraints { make in
             make.trailing.equalTo(moreButton.snp.leading).offset(-10)
             make.centerY.equalTo(navigationBar)
             make.width.height.equalTo(40)
         }
+
+//        videoButton.snp.makeConstraints { make in
+//            make.trailing.equalTo(moreButton.snp.leading).offset(-10)
+//            make.centerY.equalTo(navigationBar)
+//            make.width.height.equalTo(40)
+//        }
 
         moreButton.snp.makeConstraints { make in
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
@@ -188,15 +190,8 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
     }
 
     private func setupNotesPanel() {
-        notesPanelView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
-        notesPanelView.layer.cornerRadius = 20
-        notesPanelView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        notesPanelView.layer.borderWidth = 1
-        notesPanelView.layer.borderColor = UIColor.white.withAlphaComponent(0.10).cgColor
-        notesPanelView.layer.shadowColor = UIColor.white.cgColor
-        notesPanelView.layer.shadowOpacity = 0.14
-        notesPanelView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        notesPanelView.layer.shadowRadius = 8
+        notesPanelView.backgroundColor = .clear
+        notesPanelImageView.contentMode = .scaleToFill
 
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
@@ -208,6 +203,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
         collectionView.register(ConversationImageNoteCell.self, forCellWithReuseIdentifier: ConversationImageNoteCell.reuseIdentifier)
 
         view.insertSubview(notesPanelView, belowSubview: inputBarView)
+        notesPanelView.addSubview(notesPanelImageView)
         notesPanelView.addSubview(collectionView)
         notesPanelView.addSubview(emptyView)
 
@@ -216,9 +212,13 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
             make.top.equalTo(navigationBar.snp.bottom).offset(16)
         }
 
+        notesPanelImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+
         collectionView.snp.makeConstraints { make in
             make.trailing.leading.equalToSuperview()
-            make.top.equalTo(20)
+            make.top.equalToSuperview()
             make.bottom.equalTo(inputBarView.snp.top).offset(-20)
         }
 
@@ -259,7 +259,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
         var bottomConstraint: Constraint?
         inputBarView.snp.makeConstraints { make in
             make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(20)
-            bottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-26).constraint
+            bottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-24).constraint
             make.height.equalTo(54)
         }
 
@@ -267,7 +267,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
             keyboardAvoidanceManager = KeyboardAvoidanceManager(
                 hostView: view,
                 bottomConstraint: bottomConstraint,
-                restingOffset: -26
+                restingOffset: -24
             )
         }
 
@@ -293,7 +293,7 @@ final class NoteDetailViewController: UIViewController, UICollectionViewDataSour
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = 16
-        section.contentInsets = NSDirectionalEdgeInsets(top: 30, leading: 0, bottom: 24, trailing: 0)
+        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 0)
         return UICollectionViewCompositionalLayout(section: section)
     }
 
@@ -610,11 +610,12 @@ private final class ConversationTextNoteCell: UICollectionViewCell {
 
         bubbleView.snp.remakeConstraints { make in
             make.top.equalToSuperview().offset(30)
-            make.width.lessThanOrEqualToSuperview().multipliedBy(0.74)
             if isOutgoing {
+                make.width.lessThanOrEqualToSuperview().multipliedBy(0.76)
                 make.trailing.equalTo(avatarImageView.snp.leading).offset(-10)
-                make.leading.greaterThanOrEqualToSuperview().offset(58)
+                make.leading.greaterThanOrEqualToSuperview().offset(20)
             } else {
+                make.width.lessThanOrEqualToSuperview().multipliedBy(0.64)
                 make.leading.equalTo(avatarImageView.snp.trailing).offset(10)
                 make.trailing.lessThanOrEqualToSuperview().offset(-58)
             }
@@ -648,7 +649,7 @@ private final class ConversationTextNoteCell: UICollectionViewCell {
         noteLabel.numberOfLines = 0
 
         timeLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-        timeLabel.textColor = .white.withAlphaComponent(0.48)
+        timeLabel.textColor = UIColor(white: 0.62, alpha: 1)
 
         contentView.addSubview(avatarImageView)
         contentView.addSubview(bubbleView)
@@ -656,7 +657,7 @@ private final class ConversationTextNoteCell: UICollectionViewCell {
         contentView.addSubview(timeLabel)
 
         noteLabel.snp.makeConstraints { make in
-            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 20, left: 24, bottom: 20, right: 24))
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 12, left: 10, bottom: 12, right: 10))
         }
     }
 }
@@ -681,6 +682,7 @@ private final class ConversationImageNoteCell: UICollectionViewCell {
 
     func configure(image: UIImage, time: String, isOutgoing: Bool, avatarImage: UIImage?) {
         avatarImageView.image = avatarImage
+        avatarImageView.isHidden = false
         noteImageView.image = image
         timeLabel.text = time
 
@@ -696,8 +698,7 @@ private final class ConversationImageNoteCell: UICollectionViewCell {
 
         bubbleView.snp.remakeConstraints { make in
             make.top.equalToSuperview().offset(10)
-            make.width.equalTo(236)
-            make.height.equalTo(254)
+            make.width.height.equalTo(154)
             if isOutgoing {
                 make.trailing.equalTo(avatarImageView.snp.leading).offset(-10)
             } else {
@@ -732,7 +733,7 @@ private final class ConversationImageNoteCell: UICollectionViewCell {
         noteImageView.clipsToBounds = true
 
         timeLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-        timeLabel.textColor = .white.withAlphaComponent(0.48)
+        timeLabel.textColor = UIColor(white: 0.62, alpha: 1)
 
         contentView.addSubview(avatarImageView)
         contentView.addSubview(bubbleView)

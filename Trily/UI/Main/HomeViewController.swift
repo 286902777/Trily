@@ -7,8 +7,9 @@ final class HomeViewController: UIViewController {
     private let memberRepository: MemberRepository
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
+    private let travelActivityRepository: TravelActivityRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let avatarImageView = UIImageView(image: UIImage(named: "home_avatar"))
     private let nameLabel = UILabel()
     private let welcomeLabel = UILabel()
@@ -18,15 +19,21 @@ final class HomeViewController: UIViewController {
     private let aiTitleLabel = UILabel()
     private let aiBodyLabel = UILabel()
     private let beginButton = UIButton(type: .custom)
+    private let buddiesTitleLabel = UILabel()
+    private let buddiesAddButton = UIButton(type: .custom)
+    private lazy var buddiesCollectionView = UICollectionView(frame: .zero, collectionViewLayout: makeBuddiesLayout())
     private let sectionTitleLabel = UILabel()
     private let addButton = UIButton(type: .custom)
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeSuggestionsLayout())
     private let emptyView = TEmptyView()
+    private var buddiesDataSource: UICollectionViewDiffableDataSource<Int, HomeBuddy>?
     private var dataSource: UICollectionViewDiffableDataSource<Int, HomeSuggestion>?
     private var entryCreatedObserver: NSObjectProtocol?
     private var restrictionListObserver: NSObjectProtocol?
     private var profileChangedObserver: NSObjectProtocol?
 
+    private var buddies: [HomeBuddy] = []
+    private var travelActivities: [TravelActivityRecord] = []
     private var suggestions: [HomeSuggestion] = []
 
     init(
@@ -34,12 +41,14 @@ final class HomeViewController: UIViewController {
         memberRepository: MemberRepository,
         entryRepository: EntryRepository,
         replyRepository: ReplyRepository,
+        travelActivityRepository: TravelActivityRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
         self.memberRepository = memberRepository
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
+        self.travelActivityRepository = travelActivityRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -81,6 +90,8 @@ final class HomeViewController: UIViewController {
         setupBackground()
         setupProfileHeader()
         setupAICard()
+        setupBuddiesHeader()
+        setupBuddiesCollectionView()
         setupSuggestionHeader()
         setupCollectionView()
         setupEmptyView()
@@ -104,12 +115,12 @@ final class HomeViewController: UIViewController {
 
         nameLabel.text = displayName()
         nameLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.numberOfLines = 1
 
         welcomeLabel.text = "Welcome! Let's explore the world\ntogether."
         welcomeLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        welcomeLabel.textColor = .white
+        welcomeLabel.textColor = .black
         welcomeLabel.numberOfLines = 2
 
         let textStack = UIStackView(arrangedSubviews: [nameLabel, welcomeLabel])
@@ -122,7 +133,7 @@ final class HomeViewController: UIViewController {
 
         avatarImageView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(22)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(9)
             make.width.height.equalTo(58)
         }
 
@@ -139,6 +150,10 @@ final class HomeViewController: UIViewController {
 
         aiBackgroundImageView.contentMode = .scaleAspectFill
         aiBackgroundImageView.clipsToBounds = true
+        aiBackgroundImageView.isUserInteractionEnabled = true
+        aiBackgroundImageView.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(openInterestAI))
+        )
 
         aiPersonImageView.contentMode = .scaleAspectFit
         aiPersonImageView.clipsToBounds = false
@@ -147,12 +162,12 @@ final class HomeViewController: UIViewController {
         aiTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         aiTitleLabel.textColor = .black
 
-        aiBodyLabel.text = "Hello! I will be here to assist you in\nsolving any problems and ensure you\nhave a perfect journey."
+        aiBodyLabel.text = "Hello! I'm here to assist with your\ntravel plans and make your journey\nperfect."
         aiBodyLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         aiBodyLabel.textColor = .black
         aiBodyLabel.numberOfLines = 3
 
-        beginButton.setTitle("Let's begin.", for: .normal)
+        beginButton.setTitle("Get Started", for: .normal)
         beginButton.setTitleColor(.white, for: .normal)
         beginButton.titleLabel?.font = .monospacedSystemFont(ofSize: 10, weight: .bold)
         beginButton.backgroundColor = .black
@@ -170,7 +185,7 @@ final class HomeViewController: UIViewController {
         aiCardView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(avatarImageView.snp.bottom).offset(28)
+            make.top.equalTo(avatarImageView.snp.bottom).offset(30)
             make.height.equalTo(121)
         }
 
@@ -202,35 +217,98 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func setupSuggestionHeader() {
-        sectionTitleLabel.text = "You might like"
-        sectionTitleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
-        sectionTitleLabel.textColor = .white
+    private func setupBuddiesHeader() {
+        buddiesTitleLabel.text = "Find Buddies"
+        buddiesTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        buddiesTitleLabel.textColor = .black
 
-        let plusImage = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .heavy))
-        addButton.setImage(plusImage, for: .normal)
-        addButton.tintColor = .white
-        addButton.backgroundColor = UIColor.white.withAlphaComponent(0.18)
-        addButton.layer.cornerRadius = 14
-        addButton.layer.borderWidth = 2
-        addButton.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
-        addButton.addTarget(self, action: #selector(openReleaseImage), for: .touchUpInside)
+        configureAddButton(buddiesAddButton, action: #selector(openReleaseActivity))
+
+        view.addSubview(buddiesTitleLabel)
+        view.addSubview(buddiesAddButton)
+
+        buddiesTitleLabel.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.top.equalTo(aiCardView.snp.bottom).offset(18)
+            make.trailing.lessThanOrEqualTo(buddiesAddButton.snp.leading).offset(-12)
+        }
+
+        buddiesAddButton.snp.makeConstraints { make in
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.centerY.equalTo(buddiesTitleLabel)
+            make.width.equalTo(67)
+            make.height.equalTo(29)
+        }
+    }
+
+    private func setupBuddiesCollectionView() {
+        buddiesCollectionView.backgroundColor = .clear
+        buddiesCollectionView.showsHorizontalScrollIndicator = false
+        buddiesCollectionView.showsVerticalScrollIndicator = false
+        buddiesCollectionView.alwaysBounceHorizontal = true
+        buddiesCollectionView.alwaysBounceVertical = false
+        buddiesCollectionView.isDirectionalLockEnabled = true
+        buddiesCollectionView.contentInsetAdjustmentBehavior = .never
+        buddiesCollectionView.delegate = self
+        buddiesCollectionView.register(HomeBuddyCell.self, forCellWithReuseIdentifier: HomeBuddyCell.reuseIdentifier)
+
+        buddiesDataSource = UICollectionViewDiffableDataSource<Int, HomeBuddy>(
+            collectionView: buddiesCollectionView
+        ) { [weak self] collectionView, indexPath, buddy in
+            guard let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: HomeBuddyCell.reuseIdentifier,
+                for: indexPath
+            ) as? HomeBuddyCell else {
+                return UICollectionViewCell()
+            }
+            cell.configure(
+                with: buddy,
+                onMessage: { [weak self] in
+                    self?.openActivityEditor(activityID: buddy.id)
+                },
+                onApply: { [weak self] in
+                    self?.joinActivity(buddy)
+                }
+            )
+            return cell
+        }
+
+        view.addSubview(buddiesCollectionView)
+        buddiesCollectionView.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview()
+            make.top.equalTo(buddiesTitleLabel.snp.bottom).offset(10)
+            make.height.equalTo(169)
+        }
+    }
+
+    private func setupSuggestionHeader() {
+        sectionTitleLabel.text = "You Might Like"
+        sectionTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+        sectionTitleLabel.textColor = .black
+
+        configureAddButton(addButton, action: #selector(openReleaseImage))
 
         view.addSubview(sectionTitleLabel)
         view.addSubview(addButton)
 
         sectionTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(aiCardView.snp.bottom).offset(24)
+            make.top.equalTo(buddiesCollectionView.snp.bottom).offset(18)
             make.trailing.lessThanOrEqualTo(addButton.snp.leading).offset(-12)
         }
 
         addButton.snp.makeConstraints { make in
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
             make.centerY.equalTo(sectionTitleLabel)
-            make.width.equalTo(66)
-            make.height.equalTo(28)
+            make.width.equalTo(67)
+            make.height.equalTo(29)
         }
+    }
+
+    private func configureAddButton(_ button: UIButton, action: Selector) {
+        button.setImage(UIImage(named: "home_add")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        button.imageView?.contentMode = .scaleAspectFit
+        button.addTarget(self, action: action, for: .touchUpInside)
     }
 
     private func setupCollectionView() {
@@ -244,21 +322,26 @@ final class HomeViewController: UIViewController {
 
         dataSource = UICollectionViewDiffableDataSource<Int, HomeSuggestion>(
             collectionView: collectionView
-        ) { collectionView, indexPath, suggestion in
+        ) { [weak self] collectionView, indexPath, suggestion in
             guard let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: HomeSuggestionCell.reuseIdentifier,
                 for: indexPath
             ) as? HomeSuggestionCell else {
                 return UICollectionViewCell()
             }
-            cell.configure(with: suggestion)
+            let isCurrentMember = suggestion.authorID == self?.session.currentMember?.id
+            cell.configure(
+                with: suggestion,
+                showsMoreButton: !isCurrentMember,
+                onMore: { [weak self] in self?.presentReportActions(for: suggestion.authorID) }
+            )
             return cell
         }
 
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(sectionTitleLabel.snp.bottom).offset(17)
+            make.top.equalTo(sectionTitleLabel.snp.bottom).offset(20)
             make.bottom.equalToSuperview()
         }
     }
@@ -272,6 +355,11 @@ final class HomeViewController: UIViewController {
     }
 
     private func applySuggestions(animatingDifferences: Bool) {
+        var buddiesSnapshot = NSDiffableDataSourceSnapshot<Int, HomeBuddy>()
+        buddiesSnapshot.appendSections([0])
+        buddiesSnapshot.appendItems(buddies)
+        buddiesDataSource?.apply(buddiesSnapshot, animatingDifferences: animatingDifferences)
+
         var snapshot = NSDiffableDataSourceSnapshot<Int, HomeSuggestion>()
         snapshot.appendSections([0])
         snapshot.appendItems(suggestions)
@@ -287,11 +375,15 @@ final class HomeViewController: UIViewController {
 
     private func reloadSuggestions() {
         guard let currentMemberID = session.currentMember?.id else {
+            buddies = []
+            travelActivities = []
             suggestions = []
             return
         }
 
         let entries = (try? entryRepository.fetchHomeEntries(currentMemberID: currentMemberID)) ?? []
+        let members = (try? memberRepository.allMembers()) ?? []
+        let membersByID = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0) })
         suggestions = entries.map {
             HomeSuggestion(
                 id: $0.id,
@@ -301,7 +393,59 @@ final class HomeViewController: UIViewController {
                 caption: $0.content
             )
         }
+
+        let activities = (try? travelActivityRepository.fetchActivities(currentMemberID: currentMemberID)) ?? []
+        travelActivities = activities
+        let joinedActivityIDs = (try? travelActivityRepository.joinedActivityIDs(memberID: currentMemberID)) ?? []
+        buddies = activities.compactMap { activity in
+            guard let member = membersByID[activity.hostMemberID] else {
+                return nil
+            }
+            return HomeBuddy(
+                id: activity.id,
+                memberID: member.id,
+                imageName: activity.imageName,
+                avatarName: member.avatarName,
+                displayName: member.displayName,
+                tripTitle: activity.title,
+                dateRange: Self.activityDateRange(start: activity.startDate, end: activity.endDate),
+                participantCount: activity.participantCount,
+                capacity: activity.capacity,
+                isJoined: joinedActivityIDs.contains(activity.id),
+                isOwned: activity.hostMemberID == currentMemberID
+            )
+        }
     }
+
+    private func joinActivity(_ buddy: HomeBuddy) {
+        guard !buddy.isJoined, let memberID = session.currentMember?.id else { return }
+
+        showLoading(note: "Joining...")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self else { return }
+            defer { hideLoading() }
+
+            do {
+                try travelActivityRepository.join(activityID: buddy.id, memberID: memberID)
+                refreshSuggestions(animatingDifferences: true)
+            } catch TravelActivityRepository.RepositoryError.activityIsFull {
+                showToast(title: "Find Buddies", note: "This activity is already full.")
+            } catch {
+                showToast(title: "Find Buddies", note: "Unable to join this activity right now.")
+            }
+        }
+    }
+
+    private static func activityDateRange(start: Date, end: Date) -> String {
+        "\(activityDateFormatter.string(from: start)) - \(activityDateFormatter.string(from: end))"
+    }
+
+    private static let activityDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "MMM d"
+        return formatter
+    }()
 
     private func refreshAfterEntryCreated() {
         refreshSuggestions(animatingDifferences: true)
@@ -388,6 +532,22 @@ final class HomeViewController: UIViewController {
         }
     }
 
+    private func makeBuddiesLayout() -> UICollectionViewLayout {
+        let itemSize = NSCollectionLayoutSize(
+            widthDimension: .absolute(183),
+            heightDimension: .absolute(169)
+        )
+        let item = NSCollectionLayoutItem(layoutSize: itemSize)
+        let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize, subitems: [item])
+        let section = NSCollectionLayoutSection(group: group)
+        section.interGroupSpacing = 19
+        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
+
+        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        configuration.scrollDirection = .horizontal
+        return UICollectionViewCompositionalLayout(section: section, configuration: configuration)
+    }
+
     private func displayName() -> String {
         guard let name = session.currentMember?.displayName.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
             return "Zach Estes"
@@ -404,6 +564,36 @@ final class HomeViewController: UIViewController {
             ?? UIImage(named: "home_avatar")
     }
 
+    private func openBuddyProfile(_ buddy: HomeBuddy) {
+        let controller = OtherProfileViewController(
+            name: buddy.displayName,
+            avatarImageName: buddy.avatarName,
+            memberID: buddy.memberID,
+            session: session,
+            memberRepository: memberRepository,
+            entryRepository: entryRepository,
+            replyRepository: replyRepository,
+            onLogOut: onLogOut
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func presentReportActions(for authorID: UUID) {
+        guard let currentMemberID = session.currentMember?.id, currentMemberID != authorID else { return }
+        let controller = ReportActionViewController(
+            currentMemberID: currentMemberID,
+            targetMemberID: authorID,
+            memberRepository: memberRepository,
+            onShielded: { [weak self] in
+                self?.refreshSuggestions(animatingDifferences: true)
+            }
+        )
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
+    }
+
     @objc private func openReleaseImage() {
         let controller = ReleaseImageViewController(
             session: session,
@@ -415,10 +605,59 @@ final class HomeViewController: UIViewController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
+    @objc private func openReleaseActivity() {
+        let controller = ReleaseActivityViewController(
+            session: session,
+            travelActivityRepository: travelActivityRepository,
+            onLogIn: onLogOut,
+            onPublished: { [weak self] in
+                self?.refreshSuggestions(animatingDifferences: true)
+            }
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func openActivityEditor(activityID: UUID) {
+        guard let memberID = session.currentMember?.id,
+              let activity = travelActivities.first(where: { $0.id == activityID }),
+              activity.hostMemberID == memberID else {
+            return
+        }
+
+        let controller = ReleaseActivityViewController(
+            session: session,
+            travelActivityRepository: travelActivityRepository,
+            activity: activity,
+            onLogIn: onLogOut,
+            onPublished: { [weak self] in
+                self?.refreshSuggestions(animatingDifferences: true)
+            }
+        )
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
     @objc private func openInterestAI() {
+        guard session.currentMember?.isGuest != true else {
+            presentLogInPrompt()
+            return
+        }
+
         let controller = InterestAIViewController(session: session, onLogOut: onLogOut)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func presentLogInPrompt() {
+        guard presentedViewController == nil else { return }
+        let controller = LogInPromptViewController()
+        controller.onLogIn = { [weak self] in
+            self?.onLogOut()
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
     }
 
     private func openDynamicDetail(at indexPath: IndexPath, suggestion: HomeSuggestion) {
@@ -443,10 +682,31 @@ final class HomeViewController: UIViewController {
 
 extension HomeViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        if collectionView === buddiesCollectionView {
+            guard let buddy = buddiesDataSource?.itemIdentifier(for: indexPath) else { return }
+            collectionView.deselectItem(at: indexPath, animated: true)
+            openBuddyProfile(buddy)
+            return
+        }
+
         guard let suggestion = dataSource?.itemIdentifier(for: indexPath) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
         openDynamicDetail(at: indexPath, suggestion: suggestion)
     }
+}
+
+nonisolated private struct HomeBuddy: Hashable, Sendable {
+    let id: UUID
+    let memberID: UUID
+    let imageName: String
+    let avatarName: String
+    let displayName: String
+    let tripTitle: String
+    let dateRange: String
+    let participantCount: Int64
+    let capacity: Int64
+    let isJoined: Bool
+    let isOwned: Bool
 }
 
 nonisolated private struct HomeSuggestion: Hashable, Sendable {
@@ -457,13 +717,208 @@ nonisolated private struct HomeSuggestion: Hashable, Sendable {
     let caption: String
 }
 
+private final class HomeBuddyCell: UICollectionViewCell {
+    static let reuseIdentifier = "HomeBuddyCell"
+
+    private let coverImageView = UIImageView()
+    private let imageShadeView = UIView()
+    private let statusLabel = UILabel()
+    private let tripTitleLabel = UILabel()
+    private let tripInfoLabel = UILabel()
+    private let avatarImageView = UIImageView()
+    private let nameLabel = UILabel()
+    private let messageButton = UIButton(type: .custom)
+    private let applyButton = UIButton(type: .custom)
+    private var onMessage: (() -> Void)?
+    private var onApply: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupView()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        coverImageView.image = nil
+        avatarImageView.image = nil
+        onMessage = nil
+        onApply = nil
+    }
+
+    func configure(
+        with buddy: HomeBuddy,
+        onMessage: @escaping () -> Void,
+        onApply: @escaping () -> Void
+    ) {
+        coverImageView.image = resolvedImage(named: buddy.imageName, fallback: "home_reaction_park")
+        avatarImageView.image = resolvedImage(named: buddy.avatarName, fallback: "home_avatar")
+        tripTitleLabel.text = buddy.tripTitle
+        tripInfoLabel.text = buddy.dateRange
+        statusLabel.text = "Open \(buddy.participantCount)/\(buddy.capacity)"
+        nameLabel.text = buddy.displayName
+        self.onMessage = buddy.isOwned ? onMessage : nil
+        self.onApply = buddy.isOwned ? nil : onApply
+        messageButton.isHidden = !buddy.isOwned
+        messageButton.isEnabled = buddy.isOwned
+        applyButton.isHidden = buddy.isOwned
+        applyButton.setTitle(buddy.isJoined ? "Joined" : "Apply to Join", for: .normal)
+        applyButton.isEnabled = !buddy.isJoined
+        applyButton.alpha = buddy.isJoined ? 0.72 : 1
+    }
+
+    private func setupView() {
+        contentView.backgroundColor = UIColor(
+            red: 240.0 / 255.0,
+            green: 246.0 / 255.0,
+            blue: 247.0 / 255.0,
+            alpha: 1
+        )
+        contentView.layer.cornerRadius = 18
+        contentView.layer.masksToBounds = true
+
+        coverImageView.contentMode = .scaleAspectFill
+        coverImageView.clipsToBounds = true
+
+        imageShadeView.backgroundColor = UIColor.black.withAlphaComponent(0.24)
+
+        statusLabel.text = "Open 1/4"
+        statusLabel.font = .monospacedSystemFont(ofSize: 9, weight: .bold)
+        statusLabel.textColor = .white
+        statusLabel.textAlignment = .center
+        statusLabel.backgroundColor = UIColor(red: 0.48, green: 0.87, blue: 0.10, alpha: 1)
+        statusLabel.layer.cornerRadius = 10
+        statusLabel.layer.masksToBounds = true
+
+        tripTitleLabel.font = .monospacedSystemFont(ofSize: 13, weight: .bold)
+        tripTitleLabel.textColor = .white
+        tripTitleLabel.numberOfLines = 1
+        tripTitleLabel.adjustsFontSizeToFitWidth = true
+        tripTitleLabel.minimumScaleFactor = 0.72
+
+        tripInfoLabel.font = .monospacedSystemFont(ofSize: 7, weight: .regular)
+        tripInfoLabel.textColor = .white
+        tripInfoLabel.numberOfLines = 1
+        tripInfoLabel.adjustsFontSizeToFitWidth = true
+        tripInfoLabel.minimumScaleFactor = 0.7
+
+        avatarImageView.contentMode = .scaleAspectFill
+        avatarImageView.clipsToBounds = true
+        avatarImageView.layer.cornerRadius = 10
+
+        nameLabel.font = .monospacedSystemFont(ofSize: 14, weight: .bold)
+        nameLabel.textColor = .black
+        nameLabel.numberOfLines = 1
+
+        configureActionButton(
+            messageButton,
+            title: "Message Host",
+            backgroundColor: UIColor(red: 0.91, green: 0.96, blue: 0.39, alpha: 1)
+        )
+        configureActionButton(
+            applyButton,
+            title: "Apply to Join",
+            backgroundColor: UIColor(red: 0.68, green: 0.56, blue: 1.0, alpha: 1)
+        )
+        messageButton.addTarget(self, action: #selector(handleMessage), for: .touchUpInside)
+        applyButton.addTarget(self, action: #selector(handleApply), for: .touchUpInside)
+
+        contentView.addSubview(coverImageView)
+        coverImageView.addSubview(imageShadeView)
+        coverImageView.addSubview(statusLabel)
+        coverImageView.addSubview(tripTitleLabel)
+        coverImageView.addSubview(tripInfoLabel)
+        contentView.addSubview(avatarImageView)
+        contentView.addSubview(nameLabel)
+        contentView.addSubview(messageButton)
+        contentView.addSubview(applyButton)
+
+        coverImageView.snp.makeConstraints { make in
+            make.leading.trailing.top.equalToSuperview()
+            make.height.equalTo(101)
+        }
+
+        imageShadeView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+
+        statusLabel.snp.makeConstraints { make in
+            make.leading.top.equalToSuperview().offset(8)
+            make.width.equalTo(58)
+            make.height.equalTo(20)
+        }
+
+        tripTitleLabel.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(10)
+            make.bottom.equalTo(tripInfoLabel.snp.top).offset(-5)
+        }
+
+        tripInfoLabel.snp.makeConstraints { make in
+            make.leading.trailing.equalToSuperview().inset(10)
+            make.bottom.equalToSuperview().offset(-8)
+        }
+
+        avatarImageView.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(10)
+            make.top.equalTo(coverImageView.snp.bottom).offset(8)
+            make.width.height.equalTo(20)
+        }
+
+        nameLabel.snp.makeConstraints { make in
+            make.leading.equalTo(avatarImageView.snp.trailing).offset(7)
+            make.centerY.equalTo(avatarImageView)
+            make.trailing.lessThanOrEqualTo(applyButton.snp.leading).offset(-6)
+        }
+
+        applyButton.snp.makeConstraints { make in
+            make.trailing.equalToSuperview().offset(-8)
+            make.bottom.equalToSuperview().offset(-7)
+            make.width.equalTo(84)
+            make.height.equalTo(22)
+        }
+
+        messageButton.snp.makeConstraints { make in
+            make.edges.equalTo(applyButton)
+        }
+    }
+
+    private func configureActionButton(_ button: UIButton, title: String, backgroundColor: UIColor) {
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(.black, for: .normal)
+        button.titleLabel?.font = .monospacedSystemFont(ofSize: 8, weight: .bold)
+        button.backgroundColor = backgroundColor
+        button.layer.cornerRadius = 11
+        button.layer.masksToBounds = true
+    }
+
+    private func resolvedImage(named name: String, fallback: String) -> UIImage? {
+        if let localImage = LocalImageStore.image(from: name) {
+            return localImage
+        }
+        return UIImage(named: name) ?? UIImage(named: fallback)
+    }
+
+    @objc private func handleMessage() {
+        onMessage?()
+    }
+
+    @objc private func handleApply() {
+        onApply?()
+    }
+}
+
 private final class HomeSuggestionCell: UICollectionViewCell {
     static let reuseIdentifier = "HomeSuggestionCell"
 
     private let imageView = UIImageView()
     private let themeContainerView = UIView()
     private let themeLabel = UILabel()
+    private let moreButton = UIButton(type: .custom)
     private let captionLabel = UILabel()
+    private var onMore: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -479,9 +934,15 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         imageView.image = nil
         themeLabel.text = nil
         captionLabel.text = nil
+        moreButton.isHidden = true
+        onMore = nil
     }
 
-    func configure(with suggestion: HomeSuggestion) {
+    func configure(
+        with suggestion: HomeSuggestion,
+        showsMoreButton: Bool,
+        onMore: @escaping () -> Void
+    ) {
         if let videoURL = LocalVideoStore.localVideoURL(from: suggestion.imageName) {
             imageView.image = VideoThumbnailGenerator.thumbnail(from: videoURL)
         } else if let localImage = LocalImageStore.image(from: suggestion.imageName) {
@@ -491,21 +952,31 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         }
         themeLabel.text = "# \(suggestion.theme)"
         captionLabel.text = suggestion.caption
+        moreButton.isHidden = !showsMoreButton
+        self.onMore = showsMoreButton ? onMore : nil
     }
 
     private func setupView() {
-        contentView.backgroundColor = UIColor.white.withAlphaComponent(0.12)
-        contentView.layer.cornerRadius = 16
+        contentView.backgroundColor = UIColor(
+            red: 240.0 / 255.0,
+            green: 246.0 / 255.0,
+            blue: 247.0 / 255.0,
+            alpha: 1
+        )
+        contentView.layer.cornerRadius = 20
         contentView.layer.masksToBounds = true
-        contentView.layer.borderWidth = 1
-        contentView.layer.borderColor = UIColor.white.withAlphaComponent(0.10).cgColor
 
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.layer.cornerRadius = 12
+        imageView.layer.cornerRadius = 16
 
-        themeContainerView.backgroundColor = .white
-        themeContainerView.layer.cornerRadius = 11
+        themeContainerView.backgroundColor = UIColor(
+            red: 231.0 / 255.0,
+            green: 244.0 / 255.0,
+            blue: 128.0 / 255.0,
+            alpha: 1
+        )
+        themeContainerView.layer.cornerRadius = 13
         themeContainerView.layer.masksToBounds = true
 
         themeLabel.text = "# Theme"
@@ -515,8 +986,16 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         themeLabel.numberOfLines = 1
         themeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        let moreImage = UIImage(
+            systemName: "ellipsis",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)
+        )
+        moreButton.setImage(moreImage, for: .normal)
+        moreButton.tintColor = .black
+        moreButton.addTarget(self, action: #selector(handleMore), for: .touchUpInside)
+
         captionLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
-        captionLabel.textColor = .white
+        captionLabel.textColor = .black
         captionLabel.numberOfLines = 2
         captionLabel.lineBreakMode = .byTruncatingTail
         captionLabel.setContentCompressionResistancePriority(.required, for: .vertical)
@@ -525,6 +1004,7 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         contentView.addSubview(imageView)
         contentView.addSubview(themeContainerView)
         themeContainerView.addSubview(themeLabel)
+        contentView.addSubview(moreButton)
         contentView.addSubview(captionLabel)
 
         imageView.snp.makeConstraints { make in
@@ -533,8 +1013,8 @@ private final class HomeSuggestionCell: UICollectionViewCell {
         }
 
         themeContainerView.snp.makeConstraints { make in
-            make.leading.top.equalToSuperview().offset(16)
-            make.height.equalTo(22)
+            make.leading.top.equalToSuperview().offset(12)
+            make.height.equalTo(26)
         }
 
         themeLabel.snp.makeConstraints { make in
@@ -542,10 +1022,21 @@ private final class HomeSuggestionCell: UICollectionViewCell {
             make.centerY.equalToSuperview()
         }
 
+        moreButton.snp.makeConstraints { make in
+            make.trailing.equalTo(imageView).offset(-8)
+            make.centerY.equalTo(themeContainerView)
+            make.width.equalTo(32)
+            make.height.equalTo(26)
+        }
+
         captionLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(8)
             make.top.equalTo(imageView.snp.bottom).offset(9)
             make.bottom.equalToSuperview().offset(-8)
         }
+    }
+
+    @objc private func handleMore() {
+        onMore?()
     }
 }

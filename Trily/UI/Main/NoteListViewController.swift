@@ -17,7 +17,7 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
     private let replyRepository: ReplyRepository
     private let noteRepository: NoteRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let titleLabel = UILabel()
     private lazy var collectionView = UICollectionView(
         frame: .zero,
@@ -48,6 +48,10 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
         fatalError("init(coder:) has not been implemented")
     }
 
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        .darkContent
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         loadItems()
@@ -62,7 +66,7 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupTitle()
         setupCollectionView()
@@ -88,14 +92,14 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
     }
 
     private func setupTitle() {
-        titleLabel.text = "Conversation"
+        titleLabel.text = "Chat"
         titleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
-        titleLabel.textColor = .white
+        titleLabel.textColor = .black
 
         view.addSubview(titleLabel)
         titleLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(24)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(16)
         }
     }
 
@@ -178,7 +182,7 @@ final class NoteListViewController: UIViewController, UICollectionViewDataSource
 
         let groupSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(218)
+            heightDimension: .absolute(220)
         )
         let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitem: item, count: 2)
         group.interItemSpacing = .fixed(22)
@@ -308,14 +312,10 @@ private final class NoteCardCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
+        cardView.backgroundColor = UIColor.white.withAlphaComponent(0.34)
         cardView.layer.cornerRadius = 18
         cardView.layer.borderWidth = 1
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
-        cardView.layer.shadowColor = UIColor.white.cgColor
-        cardView.layer.shadowOpacity = 0.16
-        cardView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        cardView.layer.shadowRadius = 8
+        cardView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
 
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.layer.cornerRadius = 23
@@ -326,10 +326,10 @@ private final class NoteCardCell: UICollectionViewCell {
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 15, weight: .regular)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.textAlignment = .center
 
-        bubbleView.backgroundColor = .white
+        bubbleView.backgroundColor = UIColor(red: 0.89, green: 0.89, blue: 0.83, alpha: 1)
         bubbleView.layer.cornerRadius = 9
         bubbleView.layer.masksToBounds = true
 

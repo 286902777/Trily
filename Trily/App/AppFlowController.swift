@@ -9,11 +9,13 @@ final class AppFlowController {
     private lazy var entryRepository = EntryRepository(context: coreDataStack.viewContext)
     private lazy var replyRepository = ReplyRepository(context: coreDataStack.viewContext)
     private lazy var noteRepository = NoteRepository(context: coreDataStack.viewContext)
+    private lazy var travelActivityRepository = TravelActivityRepository(context: coreDataStack.viewContext)
     private lazy var seedDataService = SeedDataService(
         memberRepository: memberRepository,
         entryRepository: entryRepository,
         replyRepository: replyRepository,
-        noteRepository: noteRepository
+        noteRepository: noteRepository,
+        travelActivityRepository: travelActivityRepository
     )
     private lazy var authService = AuthService(memberRepository: memberRepository)
 
@@ -77,6 +79,7 @@ final class AppFlowController {
             entryRepository: entryRepository,
             replyRepository: replyRepository,
             noteRepository: noteRepository,
+            travelActivityRepository: travelActivityRepository,
             onLogOut: { [weak self] in
                 self?.session.clear()
                 self?.showAuth()

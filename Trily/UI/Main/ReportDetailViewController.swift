@@ -3,7 +3,7 @@ import UIKit
 
 @MainActor
 final class ReportDetailViewController: UIViewController {
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()
@@ -27,7 +27,7 @@ final class ReportDetailViewController: UIViewController {
     ]
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -37,7 +37,7 @@ final class ReportDetailViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupNavigation()
         setupSubmitButton()
@@ -62,7 +62,7 @@ final class ReportDetailViewController: UIViewController {
         navigationBar.configure(
             title: "",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.close()
             }
@@ -87,7 +87,7 @@ final class ReportDetailViewController: UIViewController {
 
         scrollView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(navigationBar.snp.bottom).offset(34)
+            make.top.equalTo(navigationBar.snp.bottom).offset(16)
             make.bottom.equalTo(submitButton.snp.top).offset(-24)
         }
 
@@ -109,7 +109,7 @@ final class ReportDetailViewController: UIViewController {
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(20)
             make.top.equalToSuperview()
-            make.height.equalTo(465)
+            make.height.equalTo(375)
         }
     }
 
@@ -130,12 +130,14 @@ final class ReportDetailViewController: UIViewController {
     private func setupDescription() {
         descriptionTitleLabel.text = "Supplementary description"
         descriptionTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        descriptionTitleLabel.textColor = .white
+        descriptionTitleLabel.textColor = .black
         descriptionTitleLabel.adjustsFontSizeToFitWidth = true
         descriptionTitleLabel.minimumScaleFactor = 0.72
 
-        descriptionContainerView.backgroundColor = .white
+        descriptionContainerView.backgroundColor = UIColor.white.withAlphaComponent(0.34)
         descriptionContainerView.layer.cornerRadius = 20
+        descriptionContainerView.layer.borderWidth = 1
+        descriptionContainerView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         descriptionContainerView.layer.masksToBounds = true
 
         descriptionTextView.backgroundColor = .clear
@@ -172,8 +174,8 @@ final class ReportDetailViewController: UIViewController {
 
         descriptionContainerView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(20)
-            make.top.equalTo(descriptionTitleLabel.snp.bottom).offset(24)
-            make.height.equalTo(130)
+            make.top.equalTo(descriptionTitleLabel.snp.bottom).offset(8)
+            make.height.equalTo(104)
             make.bottom.equalToSuperview().offset(-24)
         }
 
@@ -201,6 +203,10 @@ final class ReportDetailViewController: UIViewController {
         submitButton.layer.cornerRadius = 31
         submitButton.layer.borderWidth = 1
         submitButton.layer.borderColor = UIColor.white.withAlphaComponent(0.45).cgColor
+        submitButton.layer.shadowColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
+        submitButton.layer.shadowOpacity = 0.30
+        submitButton.layer.shadowOffset = .zero
+        submitButton.layer.shadowRadius = 10
         submitButton.addTarget(self, action: #selector(submitReport), for: .touchUpInside)
 
         view.addSubview(submitButton)
@@ -208,8 +214,8 @@ final class ReportDetailViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(48)
             make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-48)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-28)
-            make.width.equalTo(288).priority(.high)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-18)
+            make.width.equalTo(230).priority(.high)
             make.height.equalTo(62)
         }
     }
@@ -338,8 +344,10 @@ private final class ReportReasonCell: UICollectionViewCell {
     }
 
     private func setupView() {
-        contentView.backgroundColor = .white
+        contentView.backgroundColor = UIColor.white.withAlphaComponent(0.34)
         contentView.layer.cornerRadius = 22
+        contentView.layer.borderWidth = 1
+        contentView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         contentView.layer.masksToBounds = true
 
         titleLabel.font = .monospacedSystemFont(ofSize: 17, weight: .regular)

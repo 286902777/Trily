@@ -65,4 +65,24 @@
         <attribute name="targetMemberID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="type" optional="NO" attributeType="String"/>
     </entity>
+    <entity name="TravelActivityEntity" representedClassName="TravelActivityEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="capacity" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="destination" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="endDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="hostMemberID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="imageName" optional="NO" attributeType="String"/>
+        <attribute name="maximumBudget" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="minimumBudget" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="participantCount" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="startDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="title" optional="NO" attributeType="String"/>
+    </entity>
+    <entity name="TravelActivityJoinEntity" representedClassName="TravelActivityJoinEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="activityID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="memberID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+    </entity>
 </model>

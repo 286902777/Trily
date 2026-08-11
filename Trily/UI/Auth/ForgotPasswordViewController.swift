@@ -5,7 +5,7 @@ import UIKit
 final class ForgotPasswordViewController: UIViewController {
     private let authService: AuthService
     private let onBack: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let titleImageView = UIImageView(image: UIImage(named: "forget_ps"))
     private let emailField = UITextField()
@@ -158,12 +158,17 @@ final class ForgotPasswordViewController: UIViewController {
     }
 
     private func configureField(_ field: UITextField, placeholder: String, isSecure: Bool) {
-        field.backgroundColor = UIColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 0.98)
+        field.backgroundColor = UIColor(
+            red: 240.0 / 255.0,
+            green: 246.0 / 255.0,
+            blue: 247.0 / 255.0,
+            alpha: 1
+        )
         field.layer.cornerRadius = 18
         field.layer.masksToBounds = true
         field.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-        field.textColor = .white
-        field.tintColor = UIColor(red: 0.91, green: 1.0, blue: 0.43, alpha: 1)
+        field.textColor = .black
+        field.tintColor = .black
         field.isSecureTextEntry = isSecure
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
@@ -173,7 +178,7 @@ final class ForgotPasswordViewController: UIViewController {
         field.attributedPlaceholder = NSAttributedString(
             string: placeholder,
             attributes: [
-                .foregroundColor: UIColor.white.withAlphaComponent(0.42),
+                .foregroundColor: UIColor.black.withAlphaComponent(0.5),
                 .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
             ]
         )

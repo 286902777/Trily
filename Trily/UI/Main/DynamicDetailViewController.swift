@@ -19,7 +19,7 @@ final class DynamicDetailViewController: UIViewController {
     private var isOwnEntry: Bool
     private var entry: EntryRecord?
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let moreButton = UIButton(type: .custom)
     private let inputBarView = UIView()
@@ -139,7 +139,7 @@ final class DynamicDetailViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupCollectionView()
         setupNavigation()
@@ -195,7 +195,7 @@ final class DynamicDetailViewController: UIViewController {
             }
         )
 
-        moreButton.setImage(UIImage(named: "icon_more_nav")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "artboard_04")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.isHidden = isOwnEntry
         moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
 
@@ -216,14 +216,19 @@ final class DynamicDetailViewController: UIViewController {
     }
 
     private func setupInputBar() {
-        inputBarView.backgroundColor = UIColor(red: 0.93, green: 0.67, blue: 0.99, alpha: 1)
+        inputBarView.backgroundColor = UIColor(
+            red: 242.0 / 255.0,
+            green: 199.0 / 255.0,
+            blue: 1,
+            alpha: 1
+        )
         inputBarView.layer.cornerRadius = 27
         inputBarView.layer.masksToBounds = true
 
         noteTextField.attributedPlaceholder = NSAttributedString(
             string: "Say something",
             attributes: [
-                .foregroundColor: UIColor.black.withAlphaComponent(0.55),
+                .foregroundColor: UIColor.black.withAlphaComponent(0.5),
                 .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
             ]
         )
@@ -712,12 +717,12 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         avatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleAvatarTapped)))
 
-        authorLabel.textColor = .white
+        authorLabel.textColor = .black
         authorLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
         authorLabel.adjustsFontSizeToFitWidth = true
         authorLabel.minimumScaleFactor = 0.72
 
-        captionLabel.textColor = .white
+        captionLabel.textColor = .black
         captionLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         captionLabel.numberOfLines = 2
         captionLabel.lineBreakMode = .byTruncatingTail
@@ -727,7 +732,7 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         reactionButton.contentHorizontalAlignment = .fill
         reactionButton.contentVerticalAlignment = .fill
         reactionButton.addTarget(self, action: #selector(handleReactionTapped), for: .touchUpInside)
-        reactionCountLabel.textColor = .white
+        reactionCountLabel.textColor = .black
         reactionCountLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
         reactionCountLabel.textAlignment = .center
 
@@ -737,11 +742,11 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
         tagStackView.spacing = 7
 
         repliesTitleLabel.text = "Comments"
-        repliesTitleLabel.textColor = .white
+        repliesTitleLabel.textColor = .black
         repliesTitleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
 
-        leadingLineView.backgroundColor = .white.withAlphaComponent(0.9)
-        trailingLineView.backgroundColor = .white.withAlphaComponent(0.9)
+        leadingLineView.backgroundColor = .black.withAlphaComponent(0.85)
+        trailingLineView.backgroundColor = .black.withAlphaComponent(0.85)
 
         contentView.addSubview(coverScrollView)
         coverScrollView.addSubview(coverStackView)
@@ -833,10 +838,17 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
 
     private static func makeTagLabel() -> UILabel {
         let label = UILabel()
-        label.textColor = UIColor(red: 0.25, green: 0.12, blue: 0.13, alpha: 1)
+        label.textColor = .black
         label.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         label.textAlignment = .center
-        label.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.72
+        label.backgroundColor = UIColor(
+            red: 231.0 / 255.0,
+            green: 244.0 / 255.0,
+            blue: 128.0 / 255.0,
+            alpha: 1
+        )
         label.layer.cornerRadius = 16
         label.layer.masksToBounds = true
         label.snp.makeConstraints { make in
@@ -853,11 +865,13 @@ private final class DynamicDetailHeaderCell: UICollectionViewCell {
 
         let trimmedTheme = theme.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = "# \(trimmedTheme.isEmpty ? "Theme" : trimmedTheme)"
-        let label = Self.makeTagLabel()
-        label.text = title
-        tagStackView.addArrangedSubview(label)
-        label.snp.makeConstraints { make in
-            make.width.greaterThanOrEqualTo(88)
+        (0..<3).forEach { _ in
+            let label = Self.makeTagLabel()
+            label.text = title
+            tagStackView.addArrangedSubview(label)
+            label.snp.makeConstraints { make in
+                make.width.equalTo(76)
+            }
         }
     }
 
@@ -1000,14 +1014,20 @@ private final class DynamicReplyCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        containerView.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.10, alpha: 0.95)
-        containerView.layer.cornerRadius = 16
+        containerView.backgroundColor = UIColor(
+            red: 253.0 / 255.0,
+            green: 254.0 / 255.0,
+            blue: 240.0 / 255.0,
+            alpha: 1
+        )
+        containerView.layer.cornerRadius = 20
         containerView.layer.borderWidth = 1
-        containerView.layer.borderColor = UIColor.white.withAlphaComponent(0.10).cgColor
-        containerView.layer.shadowColor = UIColor.white.cgColor
-        containerView.layer.shadowOpacity = 0.16
-        containerView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        containerView.layer.shadowRadius = 8
+        containerView.layer.borderColor = UIColor(
+            red: 231.0 / 255.0,
+            green: 244.0 / 255.0,
+            blue: 128.0 / 255.0,
+            alpha: 1
+        ).cgColor
 
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
@@ -1017,10 +1037,10 @@ private final class DynamicReplyCell: UICollectionViewCell {
         avatarImageView.isUserInteractionEnabled = true
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleAvatarTapped)))
 
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
 
-        noteLabel.textColor = .white
+        noteLabel.textColor = .black
         noteLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
 
         moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)

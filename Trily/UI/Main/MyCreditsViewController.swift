@@ -11,7 +11,7 @@ nonisolated private struct CreditPackage: Hashable, Sendable {
 final class MyCreditsViewController: UIViewController {
     private let session: AppSession
     private let balanceStore = CreditBalanceStore()
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let balanceShadowView = UIView()
     private let balanceCardView = GradientView()
@@ -50,15 +50,6 @@ final class MyCreditsViewController: UIViewController {
         CreditPackage(amount: 10800, price: "$19.99", productID: "eziochqsthxmbfpp"),
         CreditPackage(amount: 29400, price: "$49.99", productID: "xejblrswioeozxbs"),
         CreditPackage(amount: 63700, price: "$99.99", productID: "vifblyofxxilsmtj")
-//        金额(USD)   钻石数    批次号(苹果商品id)
-//          99.99       63700     vifblyofxxilsmtj
-//          49.99       29400     xejblrswioeozxbs
-//          19.99       10800     eziochqsthxmbfpp
-//          9.99        5150      vkqcgzfdsjivzclq
-//          4.99        2450      whuxmembihobuvpq
-//          1.99        800       eomdmgvbnqwjejhl
-//          0.99        400       hfpxrvkxhgjxvqjg
-        //["13.99  5700  xhwffwvgrmrwjcxx","8.99  3950  usizlrknqgbjiata","3.99  1780  tgkowviivffwerbd"]
     ]
 
     private var selectedPackage: CreditPackage?
@@ -74,7 +65,7 @@ final class MyCreditsViewController: UIViewController {
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -86,7 +77,7 @@ final class MyCreditsViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupHeader()
         setupBalanceCard()
@@ -107,9 +98,9 @@ final class MyCreditsViewController: UIViewController {
 
     private func setupHeader() {
         navigationBar.configure(
-            title: "My credits",
+            title: "My diamonds",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.handleBack()
             }
@@ -124,11 +115,11 @@ final class MyCreditsViewController: UIViewController {
     }
 
     private func setupBalanceCard() {
-        balanceShadowView.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+        balanceShadowView.backgroundColor = .clear
         balanceShadowView.clipsToBounds = false
         balanceShadowView.layer.cornerRadius = 24
-        balanceShadowView.layer.shadowColor = UIColor.white.cgColor
-        balanceShadowView.layer.shadowOpacity = 0.20
+        balanceShadowView.layer.shadowColor = UIColor.black.cgColor
+        balanceShadowView.layer.shadowOpacity = 0.05
         balanceShadowView.layer.shadowOffset = CGSize(width: 0, height: 0)
         balanceShadowView.layer.shadowRadius = 10
 
@@ -137,7 +128,7 @@ final class MyCreditsViewController: UIViewController {
         balanceCardView.startColor = UIColor(red: 0.94, green: 1.0, blue: 0.58, alpha: 1)
         balanceCardView.endColor = UIColor(red: 1.0, green: 0.90, blue: 1.0, alpha: 1)
 
-        balanceTitleLabel.text = "My credits"
+        balanceTitleLabel.text = "My diamonds"
         balanceTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         balanceTitleLabel.textColor = .black
         balanceTitleLabel.adjustsFontSizeToFitWidth = true
@@ -370,7 +361,10 @@ private final class CreditPackageCell: UICollectionViewCell {
         priceLabel.text = package.price
         contentView.backgroundColor = isSelected
             ? UIColor(red: 0.69, green: 0.58, blue: 1.0, alpha: 1)
-            : .white
+            : UIColor.white.withAlphaComponent(0.34)
+        contentView.layer.borderColor = isSelected
+            ? UIColor.clear.cgColor
+            : UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         amountLabel.textColor = isSelected ? .white : .black
         priceLabel.textColor = isSelected ? .white : .black
         radioView.image = UIImage(named: isSelected ? "select_dia" : "select_dia_un")
@@ -378,6 +372,7 @@ private final class CreditPackageCell: UICollectionViewCell {
 
     private func setupView() {
         contentView.layer.cornerRadius = 20
+        contentView.layer.borderWidth = 1
         contentView.layer.masksToBounds = true
 
         iconImageView.contentMode = .scaleAspectFit

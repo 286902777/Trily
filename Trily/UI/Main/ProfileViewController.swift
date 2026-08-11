@@ -18,10 +18,13 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
+    private let balanceStore = CreditBalanceStore()
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
     private let headerGradientLayer = CAGradientLayer()
     private let walletButton = UIButton(type: .custom)
+    private let walletBalanceLabel = UILabel()
     private let settingsButton = UIButton(type: .custom)
     private let avatarImageView = UIImageView()
     private let nameLabel = UILabel()
@@ -90,7 +93,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
+        setupBackground()
         setupHeader()
         setupProfileInfo()
         setupWorksHeader()
@@ -99,25 +103,45 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         updateEmptyState()
     }
 
+    private func setupBackground() {
+        backgroundImageView.contentMode = .scaleAspectFill
+        backgroundImageView.clipsToBounds = true
+
+        view.addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+    }
+
     private func setupHeader() {
-        headerImageView.backgroundColor = UIColor(red: 0.18, green: 0.22, blue: 0.12, alpha: 1)
+        headerImageView.backgroundColor = .clear
         headerImageView.contentMode = .scaleAspectFill
         headerImageView.clipsToBounds = true
 
         headerOverlayView.backgroundColor = .clear
         headerGradientLayer.colors = [
-            UIColor.black.withAlphaComponent(0).cgColor,
-            UIColor.black.withAlphaComponent(0.7).cgColor
+            UIColor.white.withAlphaComponent(0).cgColor,
+            UIColor.white.cgColor
         ]
-        headerGradientLayer.locations = [0, 1]
+        headerGradientLayer.locations = [0.45, 1]
         headerGradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
         headerGradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
         headerOverlayView.layer.addSublayer(headerGradientLayer)
 
-        walletButton.setImage(UIImage(named: "group_10"), for: .normal)
+        walletButton.setBackgroundImage(UIImage(named: "profile_recharge_banner"), for: .normal)
+        walletButton.clipsToBounds = true
         walletButton.accessibilityLabel = "Wallet"
         walletButton.addTarget(self, action: #selector(openWallet), for: .touchUpInside)
-        settingsButton.setImage(UIImage(named: "group_03"), for: .normal)
+        settingsButton.setImage(
+            UIImage(
+                systemName: "gearshape",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+            ),
+            for: .normal
+        )
+        settingsButton.tintColor = .black
+        settingsButton.backgroundColor = UIColor(white: 0.92, alpha: 1)
+        settingsButton.layer.cornerRadius = 25
         settingsButton.accessibilityLabel = "Setting"
         settingsButton.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
 
@@ -128,7 +152,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
 
         headerImageView.snp.makeConstraints { make in
             make.top.leading.trailing.equalToSuperview()
-            make.height.equalTo(262)
+            make.height.equalTo(164)
         }
 
         headerOverlayView.snp.makeConstraints { make in
@@ -136,14 +160,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         }
 
         settingsButton.snp.makeConstraints { make in
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(24)
-            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.width.height.equalTo(50)
-        }
-
-        walletButton.snp.makeConstraints { make in
-            make.centerY.equalTo(settingsButton)
-            make.trailing.equalTo(settingsButton.snp.leading).offset(-18)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(7)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-17)
             make.width.height.equalTo(50)
         }
     }
@@ -156,19 +174,19 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         avatarImageView.clipsToBounds = true
 
         nameLabel.font = .monospacedSystemFont(ofSize: 19, weight: .bold)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
 
         bioLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        bioLabel.textColor = .white
+        bioLabel.textColor = .black
         bioLabel.numberOfLines = 3
 
         fansLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        fansLabel.textColor = .white.withAlphaComponent(0.86)
+        fansLabel.textColor = .black
         fansLabel.isUserInteractionEnabled = true
         fansLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openFans)))
 
         connectLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        connectLabel.textColor = .white.withAlphaComponent(0.86)
+        connectLabel.textColor = .black
         connectLabel.isUserInteractionEnabled = true
         connectLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openConnect)))
 
@@ -177,10 +195,17 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         view.addSubview(bioLabel)
         view.addSubview(fansLabel)
         view.addSubview(connectLabel)
+        view.addSubview(walletButton)
+        walletButton.addSubview(walletBalanceLabel)
+
+        walletBalanceLabel.font = .monospacedSystemFont(ofSize: 9, weight: .medium)
+        walletBalanceLabel.textColor = .white
+        walletBalanceLabel.textAlignment = .center
+        walletBalanceLabel.isUserInteractionEnabled = false
 
         avatarImageView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(124)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(77)
             make.width.height.equalTo(72)
         }
 
@@ -205,6 +230,18 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
             make.leading.equalTo(fansLabel.snp.trailing).offset(17)
             make.centerY.equalTo(fansLabel)
         }
+
+        walletButton.snp.makeConstraints { make in
+            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
+            make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.top.equalTo(fansLabel.snp.bottom).offset(16)
+            make.height.equalTo(walletButton.snp.width).multipliedBy(100.0 / 330.0)
+        }
+
+        walletBalanceLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().offset(-5)
+            make.centerY.equalToSuperview().offset(32)
+        }
     }
 
     private func setupWorksHeader() {
@@ -218,7 +255,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         let rightLine = dottedLine()
         titleLabel.text = "Works"
         titleLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
-        titleLabel.textColor = .white
+        titleLabel.textColor = .black
         titleLabel.textAlignment = .center
         
         worksHeaderView.addArrangedSubview(leftLine)
@@ -229,7 +266,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         worksHeaderView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(28)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-28)
-            make.top.equalTo(connectLabel.snp.bottom).offset(32)
+            make.top.equalTo(walletButton.snp.bottom).offset(14)
             make.height.equalTo(28)
         }
     }
@@ -238,8 +275,8 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         collectionView.backgroundColor = .clear
         collectionView.showsVerticalScrollIndicator = false
         collectionView.alwaysBounceVertical = true
-        collectionView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 108, right: 0)
-        collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 4, left: 0, bottom: 108, right: 0)
+        collectionView.contentInset = UIEdgeInsets(top: 14, left: 0, bottom: 108, right: 0)
+        collectionView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 14, left: 0, bottom: 108, right: 0)
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.dataSource = self
         collectionView.delegate = self
@@ -360,6 +397,16 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         bioLabel.text = bio
         fansLabel.attributedText = statText(title: "Fans", value: stats.fans)
         connectLabel.attributedText = statText(title: "Follow", value: stats.connect)
+        refreshWalletBalance()
+    }
+
+    private func refreshWalletBalance() {
+        guard let memberID = session.currentMember?.id ?? session.persistedMemberID else {
+            walletBalanceLabel.text = "My Balance: 0"
+            return
+        }
+        let balance = (try? balanceStore.balance(for: memberID)) ?? 0
+        walletBalanceLabel.text = "My Balance: \(balance)"
     }
 
     private func profileAvatarImage() -> UIImage? {
@@ -382,7 +429,7 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
         let label = UILabel()
         label.text = "................"
         label.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
-        label.textColor = .white
+        label.textColor = .black
         label.textAlignment = .center
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return label
@@ -394,14 +441,14 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
             string: text,
             attributes: [
                 .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular),
-                .foregroundColor: UIColor.white.withAlphaComponent(0.86)
+                .foregroundColor: UIColor.black
             ]
         )
         let valueRange = (text as NSString).range(of: "\(value)")
         attributed.addAttributes(
             [
                 .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .bold),
-                .foregroundColor: UIColor.white
+                .foregroundColor: UIColor.black
             ],
             range: valueRange
         )
@@ -466,12 +513,12 @@ final class ProfileViewController: UIViewController, UICollectionViewDataSource 
     private static func makeWorksLayout() -> UICollectionViewLayout {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(236)
+            heightDimension: .absolute(239)
         )
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
         let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 13
+        section.interGroupSpacing = 12
         section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
         return UICollectionViewCompositionalLayout(section: section)
     }
@@ -541,7 +588,7 @@ private final class ProfileWorkCell: UICollectionViewCell {
             imageView.image = UIImage(named: item.imageName)
         }
         themeLabel.text = "# \(item.theme)"
-        themeContainerView.isHidden = false
+        themeContainerView.isHidden = item.theme.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         playButton.isHidden = item.type != .video
         playButton.tintColor = UIColor(red: 0.91, green: 0.94, blue: 0.42, alpha: 1)
         reactionCountLabel.text = "\(item.reactionCount)"
@@ -552,14 +599,10 @@ private final class ProfileWorkCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor(red: 0.09, green: 0.09, blue: 0.09, alpha: 1)
+        cardView.backgroundColor = UIColor(red: 0.99, green: 1.00, blue: 0.94, alpha: 1)
         cardView.layer.cornerRadius = 18
-        cardView.layer.borderWidth = 2
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
-        cardView.layer.shadowColor = UIColor.black.cgColor
-        cardView.layer.shadowOpacity = 0.36
-        cardView.layer.shadowOffset = CGSize(width: 0, height: 5)
-        cardView.layer.shadowRadius = 10
+        cardView.layer.borderWidth = 1
+        cardView.layer.borderColor = UIColor(red: 0.90, green: 0.96, blue: 0.35, alpha: 1).cgColor
 
         imageView.layer.cornerRadius = 15
         imageView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
@@ -600,7 +643,7 @@ private final class ProfileWorkCell: UICollectionViewCell {
         reactionCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         descriptionLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        descriptionLabel.textColor = .white
+        descriptionLabel.textColor = .black
         descriptionLabel.numberOfLines = 2
 
         contentView.addSubview(cardView)

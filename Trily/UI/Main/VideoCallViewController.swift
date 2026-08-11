@@ -61,7 +61,7 @@ final class VideoCallViewController: UIViewController {
         )
         navigationBar.alpha = 0.72
 
-        moreButton.setImage(UIImage(named: "icon_more_nav")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "artboard_04")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.backgroundColor = UIColor.white.withAlphaComponent(0.18)
         moreButton.layer.cornerRadius = 20
         moreButton.layer.borderWidth = 1

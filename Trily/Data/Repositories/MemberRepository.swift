@@ -200,6 +200,23 @@ final class MemberRepository {
                 memberID as CVarArg
             )
         )
+        let hostedActivityIDs = try activityIDs(hostedBy: memberID)
+        let joinedActivityIDs = try activityIDs(joinedBy: memberID)
+        try decrementParticipantCounts(
+            for: joinedActivityIDs.filter { !hostedActivityIDs.contains($0) }
+        )
+        var joinPredicates = [NSPredicate(format: "memberID == %@", memberID as CVarArg)]
+        if !hostedActivityIDs.isEmpty {
+            joinPredicates.append(NSPredicate(format: "activityID IN %@", hostedActivityIDs))
+        }
+        try deleteObjects(
+            entityName: "TravelActivityJoinEntity",
+            predicate: NSCompoundPredicate(orPredicateWithSubpredicates: joinPredicates)
+        )
+        try deleteObjects(
+            entityName: "TravelActivityEntity",
+            predicate: NSPredicate(format: "hostMemberID == %@", memberID as CVarArg)
+        )
         try deleteObjects(
             entityName: "EntryEntity",
             predicate: NSPredicate(format: "authorID == %@", memberID as CVarArg)
@@ -407,6 +424,28 @@ final class MemberRepository {
         request.predicate = predicate
         let objects = try context.fetch(request)
         objects.forEach(context.delete)
+    }
+
+    private func activityIDs(hostedBy memberID: UUID) throws -> [UUID] {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "TravelActivityEntity")
+        request.predicate = NSPredicate(format: "hostMemberID == %@", memberID as CVarArg)
+        return try context.fetch(request).compactMap { $0.value(forKey: "id") as? UUID }
+    }
+
+    private func activityIDs(joinedBy memberID: UUID) throws -> [UUID] {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "TravelActivityJoinEntity")
+        request.predicate = NSPredicate(format: "memberID == %@", memberID as CVarArg)
+        return try context.fetch(request).compactMap { $0.value(forKey: "activityID") as? UUID }
+    }
+
+    private func decrementParticipantCounts(for activityIDs: [UUID]) throws {
+        guard !activityIDs.isEmpty else { return }
+        let request = NSFetchRequest<NSManagedObject>(entityName: "TravelActivityEntity")
+        request.predicate = NSPredicate(format: "id IN %@", activityIDs)
+        for activity in try context.fetch(request) {
+            let count = activity.value(forKey: "participantCount") as? Int64 ?? 0
+            activity.setValue(max(0, count - 1), forKey: "participantCount")
+        }
     }
 
     enum RepositoryError: Error, Equatable {

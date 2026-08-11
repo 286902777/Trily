@@ -8,7 +8,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let addButton = UIButton(type: .custom)
@@ -69,7 +69,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupHeader()
         setupCollectionView()
@@ -89,11 +89,11 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
     private func setupHeader() {
         titleLabel.text = "Video"
         titleLabel.font = .monospacedSystemFont(ofSize: 19, weight: .bold)
-        titleLabel.textColor = .white
+        titleLabel.textColor = .black
 
         subtitleLabel.text = "Discover more wonderful\nvideos"
         subtitleLabel.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        subtitleLabel.textColor = .white
+        subtitleLabel.textColor = .black
         subtitleLabel.numberOfLines = 2
 
         let headerStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
@@ -103,15 +103,14 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
 
         let plusImage = UIImage(systemName: "plus", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold))
         addButton.setImage(plusImage, for: .normal)
-        addButton.tintColor = .white
-        addButton.backgroundColor = UIColor.white.withAlphaComponent(0.16)
+        addButton.tintColor = .black
+        addButton.backgroundColor = UIColor(
+            red: 239.0 / 255.0,
+            green: 239.0 / 255.0,
+            blue: 239.0 / 255.0,
+            alpha: 1
+        )
         addButton.layer.cornerRadius = 26
-        addButton.layer.borderWidth = 1
-        addButton.layer.borderColor = UIColor.white.withAlphaComponent(0.14).cgColor
-        addButton.layer.shadowColor = UIColor.white.cgColor
-        addButton.layer.shadowOpacity = 0.18
-        addButton.layer.shadowOffset = CGSize(width: 0, height: 0)
-        addButton.layer.shadowRadius = 8
         addButton.addTarget(self, action: #selector(openReleaseVideo), for: .touchUpInside)
 
         view.addSubview(headerStack)
@@ -219,7 +218,7 @@ final class FeedViewController: UIViewController, UICollectionViewDataSource {
 
         let groupSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(238)
+            heightDimension: .absolute(240)
         )
         let group = NSCollectionLayoutGroup.vertical(layoutSize: groupSize, subitems: [item])
 
@@ -409,14 +408,20 @@ private final class VideoFeedCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
+        cardView.backgroundColor = UIColor(
+            red: 253.0 / 255.0,
+            green: 254.0 / 255.0,
+            blue: 240.0 / 255.0,
+            alpha: 1
+        )
         cardView.layer.cornerRadius = 18
         cardView.layer.borderWidth = 1
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.13).cgColor
-        cardView.layer.shadowColor = UIColor.white.cgColor
-        cardView.layer.shadowOpacity = 0.16
-        cardView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        cardView.layer.shadowRadius = 8
+        cardView.layer.borderColor = UIColor(
+            red: 231.0 / 255.0,
+            green: 244.0 / 255.0,
+            blue: 128.0 / 255.0,
+            alpha: 1
+        ).cgColor
 
         coverView.backgroundColor = Self.fallbackCoverColor
         coverView.layer.cornerRadius = 14
@@ -443,7 +448,7 @@ private final class VideoFeedCell: UICollectionViewCell {
         playButton.addTarget(self, action: #selector(handlePlayTapped), for: .touchUpInside)
 
         reactionBadgeView.backgroundColor = UIColor.white.withAlphaComponent(0.96)
-        reactionBadgeView.layer.cornerRadius = 16
+        reactionBadgeView.layer.cornerRadius = 14
         reactionBadgeView.layer.masksToBounds = true
 
         reactionButton.setImage(UIImage(named: "reaction_un")?.withRenderingMode(.alwaysOriginal), for: .normal)
@@ -460,7 +465,7 @@ private final class VideoFeedCell: UICollectionViewCell {
         reactionCountLabel.minimumScaleFactor = 0.75
 
         captionLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        captionLabel.textColor = .white
+        captionLabel.textColor = .black
         captionLabel.numberOfLines = 2
 
         contentView.addSubview(cardView)
@@ -481,7 +486,7 @@ private final class VideoFeedCell: UICollectionViewCell {
 
         coverView.snp.makeConstraints { make in
             make.leading.trailing.top.equalToSuperview().inset(7)
-            make.height.equalTo(188)
+            make.height.equalTo(181)
         }
 
         coverImageView.snp.makeConstraints { make in
@@ -489,7 +494,7 @@ private final class VideoFeedCell: UICollectionViewCell {
         }
 
         tagLabel.snp.makeConstraints { make in
-            make.leading.top.equalToSuperview().offset(10)
+            make.leading.top.equalToSuperview().offset(6)
             make.width.equalTo(64)
             make.height.equalTo(24)
         }
@@ -503,14 +508,14 @@ private final class VideoFeedCell: UICollectionViewCell {
 
         playButton.snp.makeConstraints { make in
             make.center.equalToSuperview()
-            make.width.height.equalTo(44)
+            make.width.height.equalTo(46)
         }
 
         reactionBadgeView.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-12)
-            make.bottom.equalToSuperview().offset(-14)
-            make.width.equalTo(64)
-            make.height.equalTo(32)
+            make.trailing.equalToSuperview().offset(-6)
+            make.bottom.equalToSuperview().offset(-7)
+            make.width.equalTo(58)
+            make.height.equalTo(28)
         }
 
         reactionContentStackView.snp.makeConstraints { make in

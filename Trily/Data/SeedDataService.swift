@@ -147,6 +147,7 @@ final class SeedDataService {
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let noteRepository: NoteRepository
+    private let travelActivityRepository: TravelActivityRepository
     private let defaults: UserDefaults
 
     init(
@@ -154,12 +155,14 @@ final class SeedDataService {
         entryRepository: EntryRepository,
         replyRepository: ReplyRepository,
         noteRepository: NoteRepository,
+        travelActivityRepository: TravelActivityRepository,
         defaults: UserDefaults = .standard
     ) {
         self.memberRepository = memberRepository
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
         self.noteRepository = noteRepository
+        self.travelActivityRepository = travelActivityRepository
         self.defaults = defaults
     }
 
@@ -168,6 +171,7 @@ final class SeedDataService {
         if try !entryRepository.hasEntries() {
             try seedEntries(for: seedMembers)
         }
+        try seedTravelActivitiesIfNeeded(for: seedMembers)
         try seedVideoRepliesIfNeeded(for: seedMembers)
         try seedImageRepliesIfNeeded(for: seedMembers)
     }
@@ -217,6 +221,44 @@ final class SeedDataService {
                 sequence += 1
                 try seedImageEntry(from: dynamic, memberID: seedMember.member.id, sequence: sequence)
             }
+        }
+    }
+
+    private func seedTravelActivitiesIfNeeded(for seedMembers: [SeedMember]) throws {
+        let membersByName = Dictionary(
+            uniqueKeysWithValues: seedMembers.map { ($0.member.displayName, $0.member) }
+        )
+        let now = Date()
+
+        if let hazel = membersByName["Hazel"] {
+            try travelActivityRepository.createSeedActivity(
+                hostMemberID: hazel.id,
+                title: "Kyoto Autumn Walk",
+                destination: "Kyoto, Japan",
+                imageName: "e7631c9388dcec11ed3c35f23b6e6f09",
+                startDate: now,
+                endDate: Calendar.current.date(byAdding: .day, value: 3, to: now) ?? now,
+                minimumBudget: 400,
+                maximumBudget: 600,
+                capacity: 4,
+                participantCount: 1
+            )
+        }
+
+        if let ciana = membersByName["Ciana"] {
+            let startDate = Calendar.current.date(byAdding: .day, value: 15, to: now) ?? now
+            try travelActivityRepository.createSeedActivity(
+                hostMemberID: ciana.id,
+                title: "Bali Surf & Chill",
+                destination: "Bali, Indonesia",
+                imageName: "9119baad467e88a5b28659a9cd060e6d",
+                startDate: startDate,
+                endDate: Calendar.current.date(byAdding: .day, value: 4, to: startDate) ?? startDate,
+                minimumBudget: 500,
+                maximumBudget: 800,
+                capacity: 3,
+                participantCount: 1
+            )
         }
     }
 

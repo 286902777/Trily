@@ -28,7 +28,6 @@ final class AuthEntryViewController: UIViewController {
     var onEULA: (() -> Void)?
 
     private let backgroundImageView = UIImageView(image: UIImage(named: "s_bg"))
-    private let logoView = UIImageView(image: UIImage(named: "logo_top"))
     private let eulaButton = UIButton(type: .custom)
     private let loginButton = UIButton(type: .custom)
     private let newMemberButton = UIButton(type: .custom)
@@ -46,7 +45,6 @@ final class AuthEntryViewController: UIViewController {
     private func setupView() {
         view.backgroundColor = .white
         setupBackground()
-        setupLogo()
         setupTopActions()
         let agreementStack = setupAgreement()
         setupPrimaryActions(above: agreementStack)
@@ -62,19 +60,6 @@ final class AuthEntryViewController: UIViewController {
         }
     }
 
-    private func setupLogo() {
-        logoView.contentMode = .scaleAspectFit
-        logoView.clipsToBounds = true
-        logoView.layer.cornerRadius = 18
-
-        view.addSubview(logoView)
-        logoView.snp.makeConstraints { make in
-            make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(16)
-            make.width.height.equalTo(70)
-        }
-    }
-
     private func setupTopActions() {
         eulaButton.setTitle("EULA", for: .normal)
         eulaButton.setTitleColor(UIColor(red: 0.39, green: 0.22, blue: 0.19, alpha: 1), for: .normal)
@@ -86,7 +71,7 @@ final class AuthEntryViewController: UIViewController {
         view.addSubview(eulaButton)
         eulaButton.snp.makeConstraints { make in
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.centerY.equalTo(logoView)
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(24)
             make.width.equalTo(60)
             make.height.equalTo(32)
         }
@@ -169,7 +154,7 @@ final class AuthEntryViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(24)
             make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-24)
-            make.top.greaterThanOrEqualTo(logoView.snp.bottom).offset(120)
+            make.top.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(120)
             make.bottom.lessThanOrEqualTo(agreementStack.snp.top).offset(-44)
             make.bottom.equalTo(agreementStack.snp.top).offset(-64).priority(.high)
         }

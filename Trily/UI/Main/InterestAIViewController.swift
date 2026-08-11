@@ -6,9 +6,10 @@ final class InterestAIViewController: UIViewController {
     private let session: AppSession
     private let balanceStore: CreditBalanceStore
     private let onLogOut: () -> Void
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
-    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "conversation_bg"))
+    private let cardBackgroundImageView = UIImageView(image: UIImage(named: "interest_ai_card_bg"))
     private let personImageView = UIImageView(image: UIImage(named: "pople_bg"))
     private let bubbleView = UIView()
     private let bubbleLabel = UILabel()
@@ -35,7 +36,7 @@ final class InterestAIViewController: UIViewController {
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -49,10 +50,21 @@ final class InterestAIViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
+        setupBackground()
         setupNavigation()
         setupCard()
         setupActionBar()
+    }
+
+    private func setupBackground() {
+        backgroundImageView.contentMode = .scaleAspectFill
+        backgroundImageView.clipsToBounds = true
+
+        view.addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
     }
 
     private func setupNavigation() {
@@ -90,14 +102,19 @@ final class InterestAIViewController: UIViewController {
         bubbleView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
         bubbleView.layer.masksToBounds = true
 
-        bubbleLabel.text = "Hello! I will be here to assist you in solving any problems and ensure you have a perfect journey."
+        bubbleLabel.text = "Hello! I'm here to assist with your travel plans and make your journey perfect."
         bubbleLabel.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
         bubbleLabel.textColor = UIColor(red: 0.19, green: 0.15, blue: 0.17, alpha: 1)
         bubbleLabel.numberOfLines = 3
 
         titleLabel.text = "Trily AI"
         titleLabel.font = .monospacedSystemFont(ofSize: 24, weight: .bold)
-        titleLabel.textColor = UIColor(red: 0.31, green: 0.10, blue: 0.13, alpha: 1)
+        titleLabel.textColor = UIColor(
+            red: 74.0 / 255.0,
+            green: 32.0 / 255.0,
+            blue: 25.0 / 255.0,
+            alpha: 1
+        )
         titleLabel.textAlignment = .center
 
         let bodyText = """
@@ -108,7 +125,7 @@ final class InterestAIViewController: UIViewController {
         planning your next adventure,
         I'm here to share tips, spark
         ideas, and make every trip
-        planning conversation fun and exciting.
+        planning chat fun and exciting.
         Ready to wander the world and
         craft your perfect journey?
         Let's go explore something
@@ -118,7 +135,7 @@ final class InterestAIViewController: UIViewController {
         let bodyColor = UIColor(red: 0.22, green: 0.14, blue: 0.17, alpha: 1)
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .center
-        paragraphStyle.lineSpacing = 6
+        paragraphStyle.lineSpacing = 10
         bodyLabel.attributedText = NSAttributedString(
             string: bodyText,
             attributes: [
@@ -144,8 +161,8 @@ final class InterestAIViewController: UIViewController {
         cardView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(navigationBar.snp.bottom).offset(22)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-130)
+            make.top.equalTo(navigationBar.snp.bottom).offset(13)
+            make.height.equalTo(557)
         }
 
         cardBackgroundImageView.snp.makeConstraints { make in
@@ -160,7 +177,7 @@ final class InterestAIViewController: UIViewController {
         }
 
         bubbleView.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(32)
+            make.leading.equalToSuperview().offset(25)
             make.top.equalToSuperview().offset(28)
             make.trailing.equalToSuperview().offset(-102)
             make.height.equalTo(76)
@@ -186,7 +203,12 @@ final class InterestAIViewController: UIViewController {
     }
 
     private func setupActionBar() {
-        actionBarView.backgroundColor = UIColor(red: 0.69, green: 0.55, blue: 0.98, alpha: 1)
+        actionBarView.backgroundColor = UIColor(
+            red: 182.0 / 255.0,
+            green: 160.0 / 255.0,
+            blue: 1,
+            alpha: 1
+        )
         actionBarView.layer.cornerRadius = 31
         actionBarView.layer.borderWidth = 2
         actionBarView.layer.borderColor = UIColor.white.withAlphaComponent(0.35).cgColor
@@ -216,7 +238,7 @@ final class InterestAIViewController: UIViewController {
         actionBarView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(48)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-48)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-40)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-15)
             make.height.equalTo(62)
         }
 
@@ -273,6 +295,7 @@ final class InterestAIViewController: UIViewController {
     }
 
     private func presentLogInPrompt() {
+        guard presentedViewController == nil else { return }
         let controller = LogInPromptViewController()
         controller.onLogIn = { [weak self] in
             self?.onLogOut()

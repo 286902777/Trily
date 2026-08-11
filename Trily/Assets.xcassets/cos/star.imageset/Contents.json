@@ -1,16 +1,17 @@
 {
   "images" : [
     {
+      "filename" : "jimeng-2026-08-10-8582-未命名项目_去掉人物.png.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "star@2x.png",
+      "filename" : "jimeng-2026-08-10-8582-未命名项目_去掉人物.png@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "star@3x.png",
+      "filename" : "jimeng-2026-08-10-8582-未命名项目_去掉人物.png@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

@@ -7,7 +7,6 @@ final class SettingsViewController: UIViewController {
         case privacyPolicy
         case memberAgreement
         case blacklist
-        case wallet
         case editPersonalInformation
 
         var title: String {
@@ -15,18 +14,16 @@ final class SettingsViewController: UIViewController {
             case .privacyPolicy:
                 return "Privacy Policy"
             case .memberAgreement:
-                return "Member Agreement"
+                return "User Agreement"
             case .blacklist:
                 return "Blacklist"
-            case .wallet:
-                return "Wallet"
             case .editPersonalInformation:
                 return "Edit personal information"
             }
         }
     }
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let session: AppSession
     private let memberRepository: MemberRepository
     private let onLogOut: () -> Void
@@ -53,7 +50,7 @@ final class SettingsViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupHeader()
         setupActionButtons()
@@ -76,7 +73,7 @@ final class SettingsViewController: UIViewController {
         navigationBar.configure(
             title: "Setting",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.handleBack()
             }
@@ -85,7 +82,7 @@ final class SettingsViewController: UIViewController {
         view.addSubview(navigationBar)
         navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.top.equalTo(view.safeAreaLayoutGuide)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
@@ -102,7 +99,7 @@ final class SettingsViewController: UIViewController {
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(navigationBar.snp.bottom).offset(32)
+            make.top.equalTo(navigationBar.snp.bottom).offset(24)
             make.bottom.equalTo(deleteAccountButton.snp.top).offset(-32)
         }
     }
@@ -131,7 +128,7 @@ final class SettingsViewController: UIViewController {
         )
         configureActionButton(
             logOutButton,
-            title: "Log out",
+            title: "Sign out",
             backgroundColor: .black,
             titleColor: .white,
             borderColor: UIColor.white.withAlphaComponent(0.3)
@@ -143,19 +140,19 @@ final class SettingsViewController: UIViewController {
         let actionStack = UIStackView(arrangedSubviews: [deleteAccountButton, logOutButton])
         actionStack.axis = .vertical
         actionStack.alignment = .center
-        actionStack.spacing = 34
+        actionStack.spacing = 28
 
         view.addSubview(actionStack)
         actionStack.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(48)
             make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-48)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-44)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-36)
         }
 
         [deleteAccountButton, logOutButton].forEach { button in
             button.snp.makeConstraints { make in
-                make.width.equalTo(288).priority(.high)
+                make.width.equalTo(230).priority(.high)
                 make.width.lessThanOrEqualToSuperview()
                 make.height.equalTo(62)
             }
@@ -171,7 +168,7 @@ final class SettingsViewController: UIViewController {
             let item = NSCollectionLayoutItem(layoutSize: itemSize)
             let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
             let section = NSCollectionLayoutSection(group: group)
-            section.interGroupSpacing = 20
+            section.interGroupSpacing = 16
             return section
         }
     }
@@ -289,12 +286,6 @@ extension SettingsViewController: UICollectionViewDataSource, UICollectionViewDe
                 title: item.title,
                 urlString: "https://sites.google.com/view/trily/members"
             )
-        case .wallet:
-            guard session.currentMember?.isGuest != true else {
-                showLoginPrompt()
-                return
-            }
-            navigationController?.pushViewController(MyCreditsViewController(session: session), animated: true)
         case .blacklist:
             guard let currentMemberID = session.currentMember?.id else { return }
             navigationController?.pushViewController(
@@ -344,7 +335,12 @@ private final class SettingsOptionCell: UICollectionViewCell {
     static let reuseIdentifier = "SettingsOptionCell"
 
     private let titleLabel = UILabel()
-    private let arrowImageView = UIImageView(image: UIImage(systemName: "arrow.right"))
+    private let arrowImageView = UIImageView(
+        image: UIImage(
+            systemName: "arrow.right",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        )
+    )
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -360,32 +356,34 @@ private final class SettingsOptionCell: UICollectionViewCell {
     }
 
     private func setupView() {
-        contentView.backgroundColor = UIColor.white.withAlphaComponent(0.2)
-        contentView.layer.cornerRadius = 26
+        contentView.backgroundColor = UIColor(red: 0.99, green: 1.00, blue: 0.94, alpha: 1)
+        contentView.layer.cornerRadius = 20
+        contentView.layer.borderWidth = 1
+        contentView.layer.borderColor = UIColor(red: 0.90, green: 0.96, blue: 0.35, alpha: 1).cgColor
         contentView.layer.masksToBounds = true
 
         titleLabel.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-        titleLabel.textColor = .white
+        titleLabel.textColor = .black
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.72
 
-        arrowImageView.tintColor = .white
+        arrowImageView.tintColor = .black
         arrowImageView.contentMode = .scaleAspectFit
 
         contentView.addSubview(titleLabel)
         contentView.addSubview(arrowImageView)
 
         titleLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(26)
+            make.leading.equalToSuperview().offset(10)
             make.centerY.equalToSuperview()
             make.trailing.lessThanOrEqualTo(arrowImageView.snp.leading).offset(-16)
         }
 
         arrowImageView.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-24)
+            make.trailing.equalToSuperview().offset(-14)
             make.centerY.equalToSuperview()
-            make.width.equalTo(24)
-            make.height.equalTo(18)
+            make.width.equalTo(18)
+            make.height.equalTo(14)
         }
     }
 }

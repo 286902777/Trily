@@ -20,11 +20,11 @@ final class EULAViewController: UIViewController {
     var onAgree: (() -> Void)?
     var requiresAcceptance = false
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let cardView = UIView()
     private let cardBackgroundImageView = UIImageView(image: UIImage(named: "eula_bg"))
-    private let titleImageView = UIImageView(image: UIImage(named: "eula"))
+    private let titleImageView = UIImageView(image: UIImage(named: "eula_header"))
     private let bodyScrollView = UIScrollView()
     private let bodyLabel = UILabel()
     private let termsButton = UIButton(type: .custom)
@@ -77,11 +77,6 @@ final class EULAViewController: UIViewController {
     }
 
     private func setupCard() {
-        cardView.clipsToBounds = false
-        cardView.layer.shadowColor = UIColor.black.cgColor
-        cardView.layer.shadowOpacity = 0.34
-        cardView.layer.shadowOffset = CGSize(width: 0, height: 8)
-        cardView.layer.shadowRadius = 14
 
         cardBackgroundImageView.contentMode = .scaleToFill
         cardBackgroundImageView.clipsToBounds = true
@@ -109,9 +104,9 @@ final class EULAViewController: UIViewController {
         cardView.addSubview(titleImageView)
         titleImageView.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(26)
-            make.top.equalToSuperview().offset(24)
-            make.width.equalTo(75)
-            make.height.equalTo(35)
+            make.trailing.equalToSuperview().offset(-22)
+            make.top.equalToSuperview().offset(8)
+            make.height.equalTo(titleImageView.snp.width).multipliedBy(54.0 / 287.0)
         }
     }
 
@@ -131,7 +126,7 @@ final class EULAViewController: UIViewController {
         bodyScrollView.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(32)
             make.trailing.equalToSuperview().offset(-32)
-            make.top.equalTo(titleImageView.snp.bottom).offset(28)
+            make.top.equalTo(titleImageView.snp.bottom).offset(13)
             make.bottom.equalTo(termsButton.snp.top).offset(-22)
         }
 

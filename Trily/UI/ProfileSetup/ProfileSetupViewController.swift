@@ -9,7 +9,7 @@ final class ProfileSetupViewController: UIViewController {
     private let onBack: () -> Void
     private let onCompleted: (MemberRecord) -> Void
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()
@@ -21,8 +21,8 @@ final class ProfileSetupViewController: UIViewController {
     private let locationLabel = UILabel()
     private let genderLabel = UILabel()
     private let nameField = PersonalInfoTextField(placeholder: "Please enter")
-    private let birthdayField = PersonalInfoTextField(placeholder: "2000-01-01")
-    private let locationField = PersonalInfoTextField(placeholder: "Kosovo")
+    private let birthdayField = PersonalInfoTextField(placeholder: "2003-01-01")
+    private let locationField = PersonalInfoTextField(placeholder: "LA")
     private let maleButton = PersonalInfoGenderButton(gender: .male)
     private let femaleButton = PersonalInfoGenderButton(gender: .female)
     private let saveButton = UIButton(type: .custom)
@@ -116,7 +116,7 @@ final class ProfileSetupViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.width.equalTo(230)
             make.height.equalTo(62)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-54)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-20)
         }
     }
 
@@ -130,7 +130,7 @@ final class ProfileSetupViewController: UIViewController {
 
         scrollView.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview()
-            make.top.equalTo(navigationBar.snp.bottom).offset(18)
+            make.top.equalTo(navigationBar.snp.bottom)
             make.bottom.equalTo(saveButton.snp.top).offset(-28)
         }
 
@@ -165,12 +165,12 @@ final class ProfileSetupViewController: UIViewController {
 
         nameLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(avatarContainerView.snp.bottom).offset(12)
+            make.top.equalTo(avatarContainerView.snp.bottom).offset(11)
         }
 
         nameField.snp.makeConstraints { make in
             make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(20)
-            make.top.equalTo(nameLabel.snp.bottom).offset(10)
+            make.top.equalTo(nameLabel.snp.bottom).offset(7)
             make.height.equalTo(54)
         }
 
@@ -181,7 +181,7 @@ final class ProfileSetupViewController: UIViewController {
 
         birthdayField.snp.makeConstraints { make in
             make.leading.trailing.height.equalTo(nameField)
-            make.top.equalTo(birthdayLabel.snp.bottom).offset(10)
+            make.top.equalTo(birthdayLabel.snp.bottom).offset(9)
         }
 
         locationLabel.snp.makeConstraints { make in
@@ -191,12 +191,12 @@ final class ProfileSetupViewController: UIViewController {
 
         locationField.snp.makeConstraints { make in
             make.leading.trailing.height.equalTo(nameField)
-            make.top.equalTo(locationLabel.snp.bottom).offset(10)
+            make.top.equalTo(locationLabel.snp.bottom).offset(9)
         }
 
         genderLabel.snp.makeConstraints { make in
             make.leading.equalTo(nameLabel)
-            make.top.equalTo(locationField.snp.bottom).offset(20)
+            make.top.equalTo(locationField.snp.bottom).offset(22)
         }
 
         maleButton.snp.makeConstraints { make in
@@ -234,9 +234,9 @@ final class ProfileSetupViewController: UIViewController {
         avatarContainerView.addSubview(cameraButton)
 
         avatarContainerView.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(24)
+            make.top.equalToSuperview().offset(13)
             make.centerX.equalToSuperview()
-            make.width.height.equalTo(92)
+            make.width.height.equalTo(80)
         }
 
         avatarImageView.snp.makeConstraints { make in
@@ -245,7 +245,7 @@ final class ProfileSetupViewController: UIViewController {
         }
 
         cameraButton.snp.makeConstraints { make in
-            make.trailing.bottom.equalToSuperview().offset(-8)
+            make.trailing.bottom.equalToSuperview()
             make.width.height.equalTo(28)
         }
     }
@@ -254,7 +254,7 @@ final class ProfileSetupViewController: UIViewController {
         datePicker.datePickerMode = .date
         datePicker.preferredDatePickerStyle = .wheels
         datePicker.maximumDate = Date()
-        datePicker.date = birthdayDateFormatter.date(from: "2000-01-01") ?? Date()
+        datePicker.date = birthdayDateFormatter.date(from: "2003-01-01") ?? Date()
         birthdayField.inputView = datePicker
         birthdayField.inputAccessoryView = pickerToolbar(action: #selector(confirmBirthday))
         birthdayField.addTarget(self, action: #selector(openBirthdayPicker), for: .touchDown)
@@ -273,7 +273,7 @@ final class ProfileSetupViewController: UIViewController {
         nameField.text = member.displayName == "New Member" ? "" : member.displayName
 
         let birthday = member.birthday.trimmingCharacters(in: .whitespacesAndNewlines)
-        birthdayField.text = birthday.isEmpty ? "2000-01-01" : birthday
+        birthdayField.text = birthday.isEmpty ? "2003-01-01" : birthday
         if let date = birthdayDateFormatter.date(from: birthdayField.text ?? "") {
             datePicker.date = date
         }
@@ -393,7 +393,7 @@ final class ProfileSetupViewController: UIViewController {
 
     private var selectedBirthday: String {
         let birthday = (birthdayField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return birthday.isEmpty ? "2000-01-01" : birthday
+        return birthday.isEmpty ? "2003-01-01" : birthday
     }
 
     private var selectedLocation: String {
@@ -402,7 +402,7 @@ final class ProfileSetupViewController: UIViewController {
     }
 
     private var defaultLocationName: String {
-        locations.first { $0 == "Kosovo" } ?? locations.first ?? "Kosovo"
+        locations.first { $0 == "LA" } ?? locations.first ?? "LA"
     }
 
     private func selectLocation(named name: String) {
@@ -413,6 +413,7 @@ final class ProfileSetupViewController: UIViewController {
     private static func makeLocationNames() -> [String] {
         let locale = Locale(identifier: "en_US")
         var names = Locale.isoRegionCodes.compactMap { locale.localizedString(forRegionCode: $0) }
+        names.append("LA")
         if !names.contains("Kosovo") {
             names.append("Kosovo")
         }
@@ -536,8 +537,8 @@ private final class PersonalInfoTextField: UITextField {
             attributedPlaceholder = NSAttributedString(
                 string: placeholder,
                 attributes: [
-                    .foregroundColor: UIColor.white.withAlphaComponent(0.45),
-                    .font: UIFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+                    .foregroundColor: UIColor(red: 0.47, green: 0.49, blue: 0.50, alpha: 1),
+                    .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
                 ]
             )
         }
@@ -554,13 +555,13 @@ private final class PersonalInfoTextField: UITextField {
     }
 
     private func configure() {
-        backgroundColor = UIColor.white.withAlphaComponent(0.11)
-        layer.cornerRadius = 24
+        backgroundColor = UIColor(red: 240.0 / 255.0, green: 246.0 / 255.0, blue: 247.0 / 255.0, alpha: 1)
+        layer.cornerRadius = 20
         clipsToBounds = true
         borderStyle = .none
-        textColor = .white
-        tintColor = .white
-        font = .monospacedSystemFont(ofSize: 12, weight: .medium)
+        textColor = UIColor(red: 0.47, green: 0.49, blue: 0.50, alpha: 1)
+        tintColor = UIColor(red: 0.47, green: 0.49, blue: 0.50, alpha: 1)
+        font = .monospacedSystemFont(ofSize: 16, weight: .regular)
         clearButtonMode = .whileEditing
         autocorrectionType = .no
         autocapitalizationType = .words
@@ -573,9 +574,8 @@ private final class PersonalInfoTextField: UITextField {
             return
         }
 
-        let imageView = UIImageView(image: rightIconImage.withRenderingMode(.alwaysTemplate))
+        let imageView = UIImageView(image: rightIconImage.withRenderingMode(.alwaysOriginal))
         imageView.contentMode = .scaleAspectFit
-        imageView.tintColor = UIColor(red: 0.82, green: 0.94, blue: 0.24, alpha: 1)
 
         let container = UIView(frame: CGRect(x: 0, y: 0, width: 38, height: 24))
         container.isUserInteractionEnabled = true
@@ -635,7 +635,11 @@ private final class PersonalInfoGenderButton: UIButton {
     }
 
     private func updateAppearance() {
-        backgroundColor = UIColor.white.withAlphaComponent(isSelected ? 0.11 : 0.10)
-        layer.borderColor = isSelected ? UIColor.white.cgColor : UIColor.clear.cgColor
+        backgroundColor = isSelected
+            ? UIColor(red: 231.0 / 255.0, green: 244.0 / 255.0, blue: 128.0 / 255.0, alpha: 1)
+            : UIColor(red: 240.0 / 255.0, green: 246.0 / 255.0, blue: 247.0 / 255.0, alpha: 1)
+        layer.borderColor = isSelected
+            ? UIColor(red: 0.84, green: 0.91, blue: 0.25, alpha: 1).cgColor
+            : UIColor.clear.cgColor
     }
 }

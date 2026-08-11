@@ -1,16 +1,17 @@
 {
   "images" : [
     {
+      "filename" : "icon_back_nav.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "artboard_04@2x.png",
+      "filename" : "icon_back_nav@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "artboard_04@3x.png",
+      "filename" : "icon_back_nav@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

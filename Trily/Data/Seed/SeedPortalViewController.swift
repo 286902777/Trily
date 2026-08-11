@@ -29,7 +29,7 @@ final class SeedPortalViewController: UIViewController {
     private var purchaseInProgress = false
     private var pendingOrderReference = ""
 
-    private let fallbackImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let fallbackImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private lazy var webView = makeWebView()
     private lazy var backGesture = makeBackGesture()
 

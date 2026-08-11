@@ -31,7 +31,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     private var resolvedNoteRepository: NoteRepository?
     private var profileMember: MemberRecord?
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let headerImageView = UIImageView()
     private let headerOverlayView = UIView()
     private let headerGradientLayer = CAGradientLayer()
@@ -138,8 +138,8 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
         headerOverlayView.backgroundColor = .clear
         headerGradientLayer.colors = [
-            UIColor.black.withAlphaComponent(0).cgColor,
-            UIColor.black.withAlphaComponent(0.7).cgColor
+            UIColor.white.withAlphaComponent(0).cgColor,
+            UIColor.white.withAlphaComponent(0.96).cgColor
         ]
         headerGradientLayer.locations = [0, 1]
         headerGradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
@@ -151,7 +151,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
         headerImageView.snp.makeConstraints { make in
             make.top.leading.trailing.equalToSuperview()
-            make.height.equalTo(244)
+            make.height.equalTo(336)
         }
 
         headerOverlayView.snp.makeConstraints { make in
@@ -163,14 +163,16 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         navigationBar.configure(
             title: "",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.navigationController?.popViewController(animated: true)
             }
         )
 
-        moreButton.setImage(UIImage(named: "icon_more_nav")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "black_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
+        moreButton.backgroundColor = UIColor(white: 0.86, alpha: 0.72)
+        moreButton.layer.cornerRadius = 20
         moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
 
         view.addSubview(navigationBar)
@@ -207,7 +209,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
         nameLabel.text = profileDisplayName
         nameLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.textAlignment = .center
 
         view.addSubview(avatarImageView)
@@ -215,7 +217,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
         view.addSubview(nameLabel)
 
         avatarImageView.snp.makeConstraints { make in
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(58)
+            make.top.equalTo(view.safeAreaLayoutGuide).offset(26)
             make.centerX.equalToSuperview()
             make.width.height.equalTo(66)
         }
@@ -235,22 +237,18 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
     private func setupStatsAndBio() {
         bioLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        bioLabel.textColor = .white
+        bioLabel.textColor = .black
         bioLabel.numberOfLines = 2
 
         conversationButton.setTitle("Chat", for: .normal)
-        conversationButton.setTitleColor(UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1), for: .normal)
+        conversationButton.setTitleColor(.black, for: .normal)
         conversationButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
         conversationButton.setImage(UIImage(named: "other_conversation"), for: .normal)
         conversationButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: -6, bottom: 0, right: 6)
-        conversationButton.backgroundColor = UIColor.white.withAlphaComponent(0.16)
+        conversationButton.backgroundColor = UIColor.white.withAlphaComponent(0.78)
         conversationButton.layer.cornerRadius = 25
         conversationButton.layer.borderWidth = 1
-        conversationButton.layer.borderColor = UIColor.white.withAlphaComponent(0.16).cgColor
-        conversationButton.layer.shadowColor = UIColor.white.cgColor
-        conversationButton.layer.shadowOpacity = 0.18
-        conversationButton.layer.shadowOffset = .zero
-        conversationButton.layer.shadowRadius = 8
+        conversationButton.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
         conversationButton.addTarget(self, action: #selector(openConversation), for: .touchUpInside)
 
         [worksLabel, fansLabel, connectLabel].forEach {
@@ -281,7 +279,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(fansLabel.snp.bottom).offset(34)
+            make.top.equalTo(fansLabel.snp.bottom).offset(48)
             make.trailing.lessThanOrEqualTo(conversationButton.snp.leading).offset(-18)
         }
 
@@ -298,7 +296,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
     private func setupEntryList() {
         entryTitleLabel.text = "Post"
         entryTitleLabel.font = .boldSystemFont(ofSize: 26)
-        entryTitleLabel.textColor = .white
+        entryTitleLabel.textColor = .black
 
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
@@ -317,7 +315,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
 
         collectionView.snp.makeConstraints { make in
             make.leading.trailing.bottom.equalToSuperview()
-            make.top.equalTo(entryTitleLabel.snp.bottom).offset(14)
+            make.top.equalTo(entryTitleLabel.snp.bottom).offset(8)
         }
     }
 
@@ -560,7 +558,7 @@ final class OtherProfileViewController: UIViewController, UICollectionViewDataSo
             string: text,
             attributes: [
                 .font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular),
-                .foregroundColor: UIColor.white
+                .foregroundColor: UIColor.black
             ]
         )
         attributed.addAttributes(
@@ -732,14 +730,10 @@ private final class OtherProfileEntryCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+        cardView.backgroundColor = UIColor(red: 253 / 255, green: 254 / 255, blue: 240 / 255, alpha: 1)
         cardView.layer.cornerRadius = 18
         cardView.layer.borderWidth = 1
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
-        cardView.layer.shadowColor = UIColor.white.cgColor
-        cardView.layer.shadowOpacity = 0.18
-        cardView.layer.shadowOffset = .zero
-        cardView.layer.shadowRadius = 8
+        cardView.layer.borderColor = UIColor(red: 241 / 255, green: 248 / 255, blue: 180 / 255, alpha: 1).cgColor
 
         headerAvatarImageView.contentMode = .scaleAspectFill
         headerAvatarImageView.clipsToBounds = true
@@ -748,9 +742,9 @@ private final class OtherProfileEntryCell: UICollectionViewCell {
         headerAvatarImageView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
 
         authorLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        authorLabel.textColor = .white
+        authorLabel.textColor = .black
 
-        moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "black_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
         moreButton.addTarget(self, action: #selector(handleMoreTapped), for: .touchUpInside)
 
@@ -760,7 +754,7 @@ private final class OtherProfileEntryCell: UICollectionViewCell {
         imageView.layer.cornerRadius = 12
 
         themeLabel.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        themeLabel.textColor = .white
+        themeLabel.textColor = .black
 
         contentView.addSubview(cardView)
         cardView.addSubview(headerAvatarImageView)

@@ -1,16 +1,17 @@
 {
   "images" : [
     {
+      "filename" : "矩形 5.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "rectangle_04@2x.png",
+      "filename" : "矩形 5@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "rectangle_04@3x.png",
+      "filename" : "矩形 5@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

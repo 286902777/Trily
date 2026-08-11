@@ -8,6 +8,7 @@ final class MainContainerViewController: UIViewController {
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let noteRepository: NoteRepository
+    private let travelActivityRepository: TravelActivityRepository
     private let onLogOut: () -> Void
     private let contentView = UIView()
     private let tabBarView = MainTabBarView()
@@ -23,6 +24,7 @@ final class MainContainerViewController: UIViewController {
         entryRepository: EntryRepository,
         replyRepository: ReplyRepository,
         noteRepository: NoteRepository,
+        travelActivityRepository: TravelActivityRepository,
         onLogOut: @escaping () -> Void
     ) {
         self.session = session
@@ -30,6 +32,7 @@ final class MainContainerViewController: UIViewController {
         self.entryRepository = entryRepository
         self.replyRepository = replyRepository
         self.noteRepository = noteRepository
+        self.travelActivityRepository = travelActivityRepository
         self.onLogOut = onLogOut
         super.init(nibName: nil, bundle: nil)
     }
@@ -111,6 +114,7 @@ final class MainContainerViewController: UIViewController {
                 memberRepository: memberRepository,
                 entryRepository: entryRepository,
                 replyRepository: replyRepository,
+                travelActivityRepository: travelActivityRepository,
                 onLogOut: onLogOut
             )
         case .feed:

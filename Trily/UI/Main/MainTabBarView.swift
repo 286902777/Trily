@@ -102,8 +102,7 @@ final class MainTabBarView: UIView {
     private func setupView() {
         backgroundColor = .clear
 
-        backgroundImageView.image = UIImage(named: "rectangle_04")?.withRenderingMode(.alwaysTemplate)
-        backgroundImageView.tintColor = UIColor(red: 0.60, green: 0.62, blue: 0.56, alpha: 0.82)
+        backgroundImageView.image = UIImage(named: "rectangle_04")
         backgroundImageView.contentMode = .scaleToFill
         backgroundImageView.isUserInteractionEnabled = false
 

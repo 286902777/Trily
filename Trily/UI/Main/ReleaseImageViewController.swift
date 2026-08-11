@@ -24,7 +24,7 @@ final class ReleaseImageViewController: UIViewController {
     private let session: AppSession
     private let entryRepository: EntryRepository
     private let onEntryCreated: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()
@@ -47,6 +47,7 @@ final class ReleaseImageViewController: UIViewController {
     private var pendingImageProviders: [NSItemProvider] = []
     private let textLimit = 150
     private let imageLimit = 3
+    private let accentColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
 
     init(
         session: AppSession,
@@ -72,7 +73,7 @@ final class ReleaseImageViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupBackButton()
         setupScrollView()
@@ -80,6 +81,7 @@ final class ReleaseImageViewController: UIViewController {
         setupTheme()
         setupUpload()
         setupReleaseButton()
+        setupKeyboardDismissal()
     }
 
     private func setupBackground() {
@@ -133,30 +135,26 @@ final class ReleaseImageViewController: UIViewController {
     }
 
     private func setupTextBox() {
-        textContainerView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.93)
-        textContainerView.layer.cornerRadius = 28
+        textContainerView.backgroundColor = UIColor.white.withAlphaComponent(0.34)
+        textContainerView.layer.cornerRadius = 20
         textContainerView.layer.borderWidth = 1
-        textContainerView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
-        textContainerView.layer.shadowColor = UIColor.white.cgColor
-        textContainerView.layer.shadowOpacity = 0.16
-        textContainerView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        textContainerView.layer.shadowRadius = 8
+        textContainerView.layer.borderColor = accentColor.cgColor
 
         textView.backgroundColor = .clear
         textView.delegate = self
         textView.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        textView.textColor = .white
-        textView.tintColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-        textView.textContainerInset = UIEdgeInsets(top: 28, left: 24, bottom: 38, right: 24)
+        textView.textColor = .black
+        textView.tintColor = .black
+        textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 30, right: 12)
         textView.textContainer.lineFragmentPadding = 0
         textView.addKeyboardDoneButton()
 
         placeholderLabel.text = "Please enter"
         placeholderLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        placeholderLabel.textColor = .white
+        placeholderLabel.textColor = .black
 
         countLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        countLabel.textColor = .white
+        countLabel.textColor = .black
         countLabel.textAlignment = .right
 
         contentView.addSubview(textContainerView)
@@ -167,8 +165,8 @@ final class ReleaseImageViewController: UIViewController {
         textContainerView.snp.makeConstraints { make in
             make.leading.equalTo(contentView.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(contentView.safeAreaLayoutGuide).offset(-20)
-            make.top.equalToSuperview().offset(50)
-            make.height.equalTo(220)
+            make.top.equalToSuperview().offset(16)
+            make.height.equalTo(174)
         }
 
         textView.snp.makeConstraints { make in
@@ -176,37 +174,33 @@ final class ReleaseImageViewController: UIViewController {
         }
 
         placeholderLabel.snp.makeConstraints { make in
-            make.leading.equalToSuperview().offset(24)
-            make.top.equalToSuperview().offset(29)
+            make.leading.equalToSuperview().offset(12)
+            make.top.equalToSuperview().offset(16)
         }
 
         countLabel.snp.makeConstraints { make in
-            make.trailing.equalToSuperview().offset(-22)
-            make.bottom.equalToSuperview().offset(-26)
+            make.trailing.equalToSuperview().offset(-10)
+            make.bottom.equalToSuperview().offset(-16)
         }
     }
 
     private func setupTheme() {
         themeTitleLabel.text = "Theme"
         themeTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        themeTitleLabel.textColor = .white
+        themeTitleLabel.textColor = .black
 
         themeStackView.axis = .horizontal
         themeStackView.distribution = .fillEqually
-        themeStackView.spacing = 14
+        themeStackView.spacing = 10
 
         themeButtons = Theme.allCases.map { theme in
             let button = UIButton(type: .custom)
             button.tag = theme.rawValue
             button.setTitle(theme.title, for: .normal)
             button.titleLabel?.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
-            button.layer.cornerRadius = 28
+            button.layer.cornerRadius = 22
             button.layer.borderWidth = 1
-            button.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
-            button.layer.shadowColor = UIColor.white.cgColor
-            button.layer.shadowOpacity = 0.14
-            button.layer.shadowOffset = CGSize(width: 0, height: 0)
-            button.layer.shadowRadius = 8
+            button.layer.borderColor = accentColor.cgColor
             button.addTarget(self, action: #selector(selectTheme(_:)), for: .touchUpInside)
             themeStackView.addArrangedSubview(button)
             return button
@@ -217,20 +211,20 @@ final class ReleaseImageViewController: UIViewController {
 
         themeTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(textContainerView)
-            make.top.equalTo(textContainerView.snp.bottom).offset(32)
+            make.top.equalTo(textContainerView.snp.bottom).offset(28)
         }
 
         themeStackView.snp.makeConstraints { make in
             make.leading.equalTo(textContainerView)
-            make.trailing.equalTo(textContainerView).offset(-38)
-            make.top.equalTo(themeTitleLabel.snp.bottom).offset(26)
-            make.height.equalTo(56)
+            make.trailing.equalTo(textContainerView).offset(-30)
+            make.top.equalTo(themeTitleLabel.snp.bottom).offset(17)
+            make.height.equalTo(44)
         }
     }
 
     private func setupUpload() {
         uploadTitleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        uploadTitleLabel.textColor = .white
+        uploadTitleLabel.textColor = .black
 
         imageCollectionView.backgroundColor = .clear
         imageCollectionView.showsHorizontalScrollIndicator = false
@@ -247,13 +241,13 @@ final class ReleaseImageViewController: UIViewController {
 
         uploadTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(textContainerView)
-            make.top.equalTo(themeStackView.snp.bottom).offset(32)
+            make.top.equalTo(themeStackView.snp.bottom).offset(28)
         }
 
         imageCollectionView.snp.makeConstraints { make in
             make.leading.trailing.equalTo(textContainerView)
-            make.top.equalTo(uploadTitleLabel.snp.bottom).offset(30)
-            make.height.equalTo(104)
+            make.top.equalTo(uploadTitleLabel.snp.bottom).offset(16)
+            make.height.equalTo(110)
             make.bottom.equalToSuperview().offset(-32)
         }
     }
@@ -262,10 +256,14 @@ final class ReleaseImageViewController: UIViewController {
         releaseButton.setTitle("Release", for: .normal)
         releaseButton.setTitleColor(.black, for: .normal)
         releaseButton.titleLabel?.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-        releaseButton.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+        releaseButton.backgroundColor = accentColor
         releaseButton.layer.cornerRadius = 31
         releaseButton.layer.borderWidth = 1
         releaseButton.layer.borderColor = UIColor.white.withAlphaComponent(0.45).cgColor
+        releaseButton.layer.shadowColor = accentColor.cgColor
+        releaseButton.layer.shadowOpacity = 0.42
+        releaseButton.layer.shadowOffset = .zero
+        releaseButton.layer.shadowRadius = 9
         releaseButton.addTarget(self, action: #selector(releaseImage), for: .touchUpInside)
 
         view.addSubview(releaseButton)
@@ -273,10 +271,17 @@ final class ReleaseImageViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(48)
             make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-48)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-32)
-            make.width.equalTo(288).priority(.high)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-20)
+            make.width.equalTo(228).priority(.high)
             make.height.equalTo(62)
         }
+    }
+
+    private func setupKeyboardDismissal() {
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+        tapGesture.cancelsTouchesInView = false
+        tapGesture.delegate = self
+        view.addGestureRecognizer(tapGesture)
     }
 
     private func updateTextState() {
@@ -288,24 +293,20 @@ final class ReleaseImageViewController: UIViewController {
     private func updateThemeButtons() {
         for button in themeButtons {
             let isSelected = button.tag == selectedTheme.rawValue
-            button.setTitleColor(isSelected ? .black : .white, for: .normal)
-            if isSelected {
-                button.backgroundColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
-            } else {
-                button.backgroundColor = UIColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 0.96)
-            }
+            button.setTitleColor(.black, for: .normal)
+            button.backgroundColor = isSelected ? accentColor : UIColor.white.withAlphaComponent(0.24)
         }
     }
 
     private func updateImagePicker() {
-        uploadTitleLabel.text = "Upload (Pic)  \(selectedImages.count)/\(imageLimit)"
+        uploadTitleLabel.text = "Upload (Pic)"
         imageCollectionView.reloadData()
     }
 
     private func makeImagePickerLayout() -> UICollectionViewLayout {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 104, height: 104)
+        layout.itemSize = CGSize(width: 110, height: 110)
         layout.minimumLineSpacing = 10
         layout.minimumInteritemSpacing = 10
         return layout
@@ -313,6 +314,10 @@ final class ReleaseImageViewController: UIViewController {
 
     @objc private func handleBack() {
         navigationController?.popViewController(animated: true)
+    }
+
+    @objc private func dismissKeyboard() {
+        view.endEditing(true)
     }
 
     @objc private func selectTheme(_ sender: UIButton) {
@@ -406,12 +411,17 @@ final class ReleaseImageViewController: UIViewController {
     }
 }
 
-extension ReleaseImageViewController: UITextViewDelegate {
+extension ReleaseImageViewController: UITextViewDelegate, UIGestureRecognizerDelegate {
     func textViewDidChange(_ textView: UITextView) {
         if textView.text.count > textLimit {
             textView.text = String(textView.text.prefix(textLimit))
         }
         updateTextState()
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let touchedView = touch.view else { return true }
+        return touchedView !== textView && !touchedView.isDescendant(of: textView)
     }
 }
 
@@ -507,17 +517,18 @@ private final class ReleaseImagePickerCell: UICollectionViewCell {
     }
 
     private func setupView() {
-        contentView.backgroundColor = UIColor(red: 0.10, green: 0.11, blue: 0.10, alpha: 0.94)
+        let accentColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+        contentView.backgroundColor = UIColor.white.withAlphaComponent(0.30)
         contentView.layer.cornerRadius = 22
         contentView.layer.borderWidth = 1
-        contentView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
+        contentView.layer.borderColor = accentColor.cgColor
         contentView.clipsToBounds = true
 
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
 
         addIconImageView.image = UIImage(systemName: "camera")
-        addIconImageView.tintColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+        addIconImageView.tintColor = .black
         addIconImageView.contentMode = .scaleAspectFit
 
         let deleteIconImage = UIImage(
@@ -540,7 +551,7 @@ private final class ReleaseImagePickerCell: UICollectionViewCell {
 
         addIconImageView.snp.makeConstraints { make in
             make.center.equalToSuperview()
-            make.width.height.equalTo(36)
+            make.width.height.equalTo(28)
         }
 
         deleteButton.snp.makeConstraints { make in

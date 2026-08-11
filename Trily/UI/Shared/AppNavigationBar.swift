@@ -6,6 +6,7 @@ final class AppNavigationBar: UIView {
         case light
         case darkTransparent
         case darkTitle
+        case lightTitle
     }
 
     private let titleLabel = UILabel()
@@ -84,6 +85,20 @@ final class AppNavigationBar: UIView {
             backgroundColor = .clear
             titleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
             titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+            titleLabel.textAlignment = .left
+            backButton.setImage(backButtonImage(), for: .normal)
+            backButton.tintColor = nil
+            backButton.backgroundColor = .clear
+            backButton.layer.cornerRadius = 0
+            backButton.layer.borderWidth = 0
+            backButton.layer.borderColor = UIColor.clear.cgColor
+            backButton.layer.shadowOpacity = 0
+
+        case .lightTitle:
+            updateLayout(buttonSize: 40, height: 44, titleLeading: 12, backLeading: 0)
+            backgroundColor = .clear
+            titleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
+            titleLabel.textColor = .black
             titleLabel.textAlignment = .left
             backButton.setImage(backButtonImage(), for: .normal)
             backButton.tintColor = nil

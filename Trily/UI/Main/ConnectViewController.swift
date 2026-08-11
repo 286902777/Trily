@@ -23,7 +23,7 @@ final class ConnectViewController: UIViewController {
     private let entryRepository: EntryRepository
     private let replyRepository: ReplyRepository
     private let onLogOut: () -> Void
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
     private let emptyView = TEmptyView()
@@ -51,7 +51,7 @@ final class ConnectViewController: UIViewController {
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -68,7 +68,7 @@ final class ConnectViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupHeader()
         setupCollectionView()
@@ -89,7 +89,7 @@ final class ConnectViewController: UIViewController {
         navigationBar.configure(
             title: "Follow",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.handleBack()
             }
@@ -152,7 +152,7 @@ final class ConnectViewController: UIViewController {
         let item = NSCollectionLayoutItem(layoutSize: itemSize)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
         let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 20
+        section.interGroupSpacing = 16
         section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 24, trailing: 20)
         return UICollectionViewCompositionalLayout(section: section)
     }
@@ -259,14 +259,10 @@ private final class ConnectMemberCell: UICollectionViewCell {
     private func setupView() {
         contentView.backgroundColor = .clear
 
-        cardView.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.11, alpha: 0.92)
+        cardView.backgroundColor = UIColor.white.withAlphaComponent(0.34)
         cardView.layer.cornerRadius = 20
         cardView.layer.borderWidth = 1
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
-        cardView.layer.shadowColor = UIColor.white.cgColor
-        cardView.layer.shadowOpacity = 0.16
-        cardView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        cardView.layer.shadowRadius = 8
+        cardView.layer.borderColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1).cgColor
 
         avatarImageView.backgroundColor = UIColor(red: 0.38, green: 0.68, blue: 0.72, alpha: 1)
         avatarImageView.contentMode = .scaleAspectFill
@@ -278,12 +274,12 @@ private final class ConnectMemberCell: UICollectionViewCell {
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
-        nameLabel.textColor = .white
+        nameLabel.textColor = .black
         nameLabel.adjustsFontSizeToFitWidth = true
         nameLabel.minimumScaleFactor = 0.78
 
         bioLabel.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        bioLabel.textColor = .white
+        bioLabel.textColor = .black
         bioLabel.adjustsFontSizeToFitWidth = true
         bioLabel.minimumScaleFactor = 0.72
 
@@ -292,7 +288,7 @@ private final class ConnectMemberCell: UICollectionViewCell {
         cancelButton.titleLabel?.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         cancelButton.titleLabel?.adjustsFontSizeToFitWidth = true
         cancelButton.titleLabel?.minimumScaleFactor = 0.72
-        cancelButton.backgroundColor = .white
+        cancelButton.backgroundColor = UIColor(red: 0.93, green: 0.70, blue: 0.98, alpha: 1)
         cancelButton.layer.cornerRadius = 14
         cancelButton.layer.masksToBounds = true
         cancelButton.addTarget(self, action: #selector(handleCancel), for: .touchUpInside)

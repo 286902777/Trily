@@ -8,7 +8,7 @@ final class EditProfileViewController: UIViewController {
     private let memberRepository: MemberRepository
     private let onSaved: (MemberRecord) -> Void
 
-    private let backgroundImageView = UIImageView(image: UIImage(named: "c_bg"))
+    private let backgroundImageView = UIImageView(image: UIImage(named: "conversation_v_b"))
     private let navigationBar = AppNavigationBar()
     private let scrollView = UIScrollView()
     private let contentView = UIView()
@@ -40,7 +40,7 @@ final class EditProfileViewController: UIViewController {
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -50,7 +50,7 @@ final class EditProfileViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = .white
         setupBackground()
         setupNavigation()
         setupSaveButton()
@@ -72,7 +72,7 @@ final class EditProfileViewController: UIViewController {
         navigationBar.configure(
             title: "Edit",
             showsBackButton: true,
-            style: .darkTitle,
+            style: .lightTitle,
             onBack: { [weak self] in
                 self?.navigationController?.popViewController(animated: true)
             }
@@ -81,7 +81,7 @@ final class EditProfileViewController: UIViewController {
         navigationBar.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-20)
-            make.top.equalTo(view.safeAreaLayoutGuide).offset(12)
+            make.top.equalTo(view.safeAreaLayoutGuide)
         }
     }
 
@@ -100,7 +100,7 @@ final class EditProfileViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.width.equalTo(230)
             make.height.equalTo(62)
-            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-54)
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-62)
         }
     }
 
@@ -127,11 +127,12 @@ final class EditProfileViewController: UIViewController {
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
         avatarImageView.layer.cornerRadius = 40
-        avatarImageView.layer.borderWidth = 1
-        avatarImageView.layer.borderColor = UIColor.white.cgColor
+        avatarImageView.layer.borderWidth = 0
 
         cameraButton.backgroundColor = .white
         cameraButton.layer.cornerRadius = 14
+        cameraButton.layer.borderWidth = 1
+        cameraButton.layer.borderColor = UIColor(red: 0.90, green: 0.96, blue: 0.35, alpha: 1).cgColor
         cameraButton.setImage(UIImage(systemName: "camera"), for: .normal)
         cameraButton.tintColor = .black
         cameraButton.addTarget(self, action: #selector(selectAvatar), for: .touchUpInside)
@@ -160,22 +161,26 @@ final class EditProfileViewController: UIViewController {
         configureTitleLabel(nameLabel, text: "Name")
         configureTitleLabel(bioLabel, text: "About me")
 
-        nameField.backgroundColor = .white
+        nameField.backgroundColor = UIColor(red: 0.99, green: 1.00, blue: 0.94, alpha: 1)
         nameField.textColor = .black
         nameField.tintColor = .black
         nameField.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
         nameField.attributedPlaceholder = placeholder("Please enter")
-        nameField.layer.cornerRadius = 16
+        nameField.layer.cornerRadius = 27
+        nameField.layer.borderWidth = 1
+        nameField.layer.borderColor = UIColor(red: 0.90, green: 0.96, blue: 0.35, alpha: 1).cgColor
         nameField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 1))
         nameField.leftViewMode = .always
         nameField.enableKeyboardDismissal()
 
-        bioTextView.backgroundColor = .white
+        bioTextView.backgroundColor = UIColor(red: 0.99, green: 1.00, blue: 0.94, alpha: 1)
         bioTextView.textColor = .black
         bioTextView.tintColor = .black
         bioTextView.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
         bioTextView.textContainerInset = UIEdgeInsets(top: 18, left: 16, bottom: 18, right: 16)
-        bioTextView.layer.cornerRadius = 16
+        bioTextView.layer.cornerRadius = 20
+        bioTextView.layer.borderWidth = 1
+        bioTextView.layer.borderColor = UIColor(red: 0.90, green: 0.96, blue: 0.35, alpha: 1).cgColor
         bioTextView.delegate = self
         bioTextView.addKeyboardDoneButton()
 
@@ -187,20 +192,20 @@ final class EditProfileViewController: UIViewController {
 
         nameLabel.snp.makeConstraints { make in
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(20)
-            make.top.equalTo(avatarContainerView.snp.bottom).offset(48)
+            make.top.equalTo(avatarContainerView.snp.bottom).offset(36)
         }
         nameField.snp.makeConstraints { make in
             make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(20)
-            make.top.equalTo(nameLabel.snp.bottom).offset(12)
+            make.top.equalTo(nameLabel.snp.bottom).offset(7)
             make.height.equalTo(54)
         }
         bioLabel.snp.makeConstraints { make in
             make.leading.equalTo(nameLabel)
-            make.top.equalTo(nameField.snp.bottom).offset(34)
+            make.top.equalTo(nameField.snp.bottom).offset(35)
         }
         bioTextView.snp.makeConstraints { make in
             make.leading.trailing.equalTo(nameField)
-            make.top.equalTo(bioLabel.snp.bottom).offset(12)
+            make.top.equalTo(bioLabel.snp.bottom).offset(8)
             make.height.equalTo(112)
             make.bottom.equalToSuperview().offset(-24)
         }
@@ -213,14 +218,14 @@ final class EditProfileViewController: UIViewController {
     private func configureTitleLabel(_ label: UILabel, text: String) {
         label.text = text
         label.font = .monospacedSystemFont(ofSize: 19, weight: .bold)
-        label.textColor = .white
+        label.textColor = .black
     }
 
     private func placeholder(_ text: String) -> NSAttributedString {
         NSAttributedString(
             string: text,
             attributes: [
-                .foregroundColor: UIColor.gray.withAlphaComponent(0.68),
+                .foregroundColor: UIColor.black,
                 .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
             ]
         )

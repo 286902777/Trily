@@ -47,7 +47,9 @@ final class CoreDataStack {
             makeEntryReactionEntity(),
             makeReplyEntity(),
             makeNoteThreadEntity(),
-            makeNoteEntity()
+            makeNoteEntity(),
+            makeTravelActivityEntity(),
+            makeTravelActivityJoinEntity()
         ]
         return model
     }
@@ -161,6 +163,38 @@ final class CoreDataStack {
                 attribute("text", .stringAttributeType, optional: false),
                 attribute("imageName", .stringAttributeType),
                 attribute("isRead", .booleanAttributeType, optional: false, defaultValue: false),
+                attribute("createdAt", .dateAttributeType)
+            ]
+        )
+    }
+
+    private static func makeTravelActivityEntity() -> NSEntityDescription {
+        entity(
+            name: "TravelActivityEntity",
+            attributes: [
+                attribute("id", .UUIDAttributeType, optional: false),
+                attribute("hostMemberID", .UUIDAttributeType, optional: false),
+                attribute("title", .stringAttributeType, optional: false),
+                attribute("destination", .stringAttributeType, optional: false, defaultValue: ""),
+                attribute("imageName", .stringAttributeType, optional: false),
+                attribute("startDate", .dateAttributeType, optional: false),
+                attribute("endDate", .dateAttributeType, optional: false),
+                attribute("minimumBudget", .integer64AttributeType, optional: false, defaultValue: 0),
+                attribute("maximumBudget", .integer64AttributeType, optional: false, defaultValue: 0),
+                attribute("capacity", .integer64AttributeType, optional: false, defaultValue: 0),
+                attribute("participantCount", .integer64AttributeType, optional: false, defaultValue: 0),
+                attribute("createdAt", .dateAttributeType)
+            ]
+        )
+    }
+
+    private static func makeTravelActivityJoinEntity() -> NSEntityDescription {
+        entity(
+            name: "TravelActivityJoinEntity",
+            attributes: [
+                attribute("id", .UUIDAttributeType, optional: false),
+                attribute("activityID", .UUIDAttributeType, optional: false),
+                attribute("memberID", .UUIDAttributeType, optional: false),
                 attribute("createdAt", .dateAttributeType)
             ]
         )
