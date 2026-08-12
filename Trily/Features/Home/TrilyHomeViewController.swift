@@ -263,6 +263,9 @@ final class TrilyHomeViewController: UIViewController {
             }
             cell.configure(
                 with: buddy,
+                onAvatar: { [weak self] in
+                    self?.openBuddyProfile(buddy)
+                },
                 onMessage: { [weak self] in
                     self?.openActivityEditor(activityID: buddy.id)
                 },
@@ -409,6 +412,10 @@ final class TrilyHomeViewController: UIViewController {
                 displayName: member.displayName,
                 tripTitle: activity.title,
                 dateRange: Self.activityDateRange(start: activity.startDate, end: activity.endDate),
+                budgetRange: Self.activityBudgetRange(
+                    minimum: activity.minimumBudget,
+                    maximum: activity.maximumBudget
+                ),
                 participantCount: activity.participantCount,
                 capacity: activity.capacity,
                 isJoined: joinedActivityIDs.contains(activity.id),
@@ -444,6 +451,10 @@ final class TrilyHomeViewController: UIViewController {
 
     private static func activityDateRange(start: Date, end: Date) -> String {
         "\(activityDateFormatter.string(from: start)) - \(activityDateFormatter.string(from: end))"
+    }
+
+    private static func activityBudgetRange(minimum: Int64, maximum: Int64) -> String {
+        "$\(minimum) - $\(maximum)"
     }
 
     private static let activityDateFormatter: DateFormatter = {
@@ -694,14 +705,11 @@ final class TrilyHomeViewController: UIViewController {
 }
 
 extension TrilyHomeViewController: UICollectionViewDelegate {
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if collectionView === buddiesCollectionView {
-            guard let buddy = buddiesDataSource?.itemIdentifier(for: indexPath) else { return }
-            collectionView.deselectItem(at: indexPath, animated: true)
-            openBuddyProfile(buddy)
-            return
-        }
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        collectionView !== buddiesCollectionView
+    }
 
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let suggestion = dataSource?.itemIdentifier(for: indexPath) else { return }
         collectionView.deselectItem(at: indexPath, animated: true)
         openDynamicDetail(at: indexPath, suggestion: suggestion)
@@ -716,6 +724,7 @@ nonisolated private struct HomeBuddy: Hashable, Sendable {
     let displayName: String
     let tripTitle: String
     let dateRange: String
+    let budgetRange: String
     let participantCount: Int64
     let capacity: Int64
     let isJoined: Bool
@@ -742,6 +751,7 @@ private final class HomeBuddyCell: UICollectionViewCell {
     private let nameLabel = UILabel()
     private let messageButton = UIButton(type: .custom)
     private let applyButton = UIButton(type: .custom)
+    private var onAvatar: (() -> Void)?
     private var onMessage: (() -> Void)?
     private var onApply: (() -> Void)?
 
@@ -758,21 +768,26 @@ private final class HomeBuddyCell: UICollectionViewCell {
         super.prepareForReuse()
         coverImageView.image = nil
         avatarImageView.image = nil
+        avatarImageView.isUserInteractionEnabled = false
+        onAvatar = nil
         onMessage = nil
         onApply = nil
     }
 
     func configure(
         with buddy: HomeBuddy,
+        onAvatar: @escaping () -> Void,
         onMessage: @escaping () -> Void,
         onApply: @escaping () -> Void
     ) {
         coverImageView.image = resolvedImage(named: buddy.imageName, fallback: "home_reaction_park")
         avatarImageView.image = resolvedImage(named: buddy.avatarName, fallback: "home_avatar")
         tripTitleLabel.text = buddy.tripTitle
-        tripInfoLabel.text = buddy.dateRange
+        tripInfoLabel.text = "\(buddy.dateRange)   \(buddy.budgetRange)"
         statusLabel.text = "Open \(buddy.participantCount)/\(buddy.capacity)"
         nameLabel.text = buddy.displayName
+        avatarImageView.isUserInteractionEnabled = !buddy.isOwned
+        self.onAvatar = buddy.isOwned ? nil : onAvatar
         self.onMessage = buddy.isOwned ? onMessage : nil
         self.onApply = buddy.isOwned ? nil : onApply
         messageButton.isHidden = !buddy.isOwned
@@ -821,6 +836,7 @@ private final class HomeBuddyCell: UICollectionViewCell {
         avatarImageView.contentMode = .scaleAspectFill
         avatarImageView.clipsToBounds = true
         avatarImageView.layer.cornerRadius = 10
+        avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleAvatar)))
 
         nameLabel.font = .monospacedSystemFont(ofSize: 14, weight: .bold)
         nameLabel.textColor = .black
@@ -916,6 +932,10 @@ private final class HomeBuddyCell: UICollectionViewCell {
 
     @objc private func handleMessage() {
         onMessage?()
+    }
+
+    @objc private func handleAvatar() {
+        onAvatar?()
     }
 
     @objc private func handleApply() {
