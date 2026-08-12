@@ -17,6 +17,7 @@ final class TrilyAIChatViewController: UIViewController {
         return formatter
     }()
 
+    private let backgroundImageView = UIImageView(image: UIImage(named: "trily_page_background"))
     private let navigationBar = AppNavigationBar()
     private let suggestionCardView = UIView()
     private let suggestionBackgroundImageView = UIImageView(image: UIImage(named: "conversation_bg"))
@@ -42,7 +43,7 @@ final class TrilyAIChatViewController: UIViewController {
     ]
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .lightContent
+        .darkContent
     }
 
     override func viewDidLoad() {
@@ -51,11 +52,22 @@ final class TrilyAIChatViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = .black
+        view.backgroundColor = UIColor(red: 0.97, green: 0.98, blue: 0.78, alpha: 1)
+        setupBackground()
         setupNavigation()
         setupSuggestionCard()
         setupNotesPanel()
         setupInputBar()
+    }
+
+    private func setupBackground() {
+        backgroundImageView.contentMode = .scaleAspectFill
+        backgroundImageView.clipsToBounds = true
+
+        view.addSubview(backgroundImageView)
+        backgroundImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
     }
 
     private func setupNavigation() {

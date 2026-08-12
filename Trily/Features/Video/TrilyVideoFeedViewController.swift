@@ -451,7 +451,7 @@ private final class VideoFeedCell: UICollectionViewCell {
         tagLabel.layer.cornerRadius = 12
         tagLabel.layer.masksToBounds = true
 
-        moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "black_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
         moreButton.addTarget(self, action: #selector(handleMoreTapped), for: .touchUpInside)
 

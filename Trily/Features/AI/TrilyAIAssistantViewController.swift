@@ -219,7 +219,7 @@ final class TrilyAIAssistantViewController: UIViewController {
 
         starImageView.contentMode = .scaleAspectFit
 
-        pointsLabel.text = "100"
+        pointsLabel.text = "\(TrilyCreditCost.standard)"
         pointsLabel.font = .monospacedSystemFont(ofSize: 18, weight: .regular)
         pointsLabel.textColor = .white
 
@@ -278,17 +278,50 @@ final class TrilyAIAssistantViewController: UIViewController {
         }
 
         do {
-            guard try balanceStore.spend(100, for: memberID) else {
+            guard try balanceStore.balance(for: memberID) >= TrilyCreditCost.standard else {
                 conversationButton.isEnabled = true
                 presentInsufficientBalance()
                 return
             }
         } catch {
             conversationButton.isEnabled = true
-            ToastManager.shared.show(note: "Unable to update the reaction right now.", in: self.view)
+            ToastManager.shared.show(note: "Unable to check your balance right now.", in: self.view)
             return
         }
 
+        presentSpendConfirmation(memberID: memberID)
+    }
+
+    private func presentSpendConfirmation(memberID: UUID) {
+        let controller = TrilySpendConfirmationViewController()
+        controller.onCancel = { [weak self] in
+            self?.conversationButton.isEnabled = true
+        }
+        controller.onConfirm = { [weak self] in
+            self?.completeConversationPurchase(memberID: memberID)
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
+    }
+
+    private func completeConversationPurchase(memberID: UUID) {
+        showLoading(note: "Processing...")
+        do {
+            guard try balanceStore.spend(TrilyCreditCost.standard, for: memberID) else {
+                hideLoading()
+                conversationButton.isEnabled = true
+                presentInsufficientBalance()
+                return
+            }
+        } catch {
+            hideLoading()
+            conversationButton.isEnabled = true
+            ToastManager.shared.show(note: "Unable to update your balance right now.", in: self.view)
+            return
+        }
+
+        hideLoading()
         let controller = TrilyAIChatViewController()
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)

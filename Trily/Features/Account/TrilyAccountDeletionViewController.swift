@@ -144,8 +144,8 @@ final class TrilyAccountDeletionViewController: UIViewController {
     }
 
     private func setupButtons() {
-        configureButton(cancelButton, title: "Cancel", backgroundColor: UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1))
-        configureButton(sureButton, title: "Sure", backgroundColor: UIColor(red: 0.94, green: 0.94, blue: 0.94, alpha: 1))
+        configureButton(cancelButton, title: "Cancel", backgroundColor: UIColor(red: 0.94, green: 0.94, blue: 0.94, alpha: 1))
+        configureButton(sureButton, title: "Sure", backgroundColor: UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1))
 
         cancelButton.addTarget(self, action: #selector(dismissSelf), for: .touchUpInside)
         sureButton.addTarget(self, action: #selector(confirmDelete), for: .touchUpInside)

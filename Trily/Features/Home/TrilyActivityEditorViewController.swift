@@ -148,7 +148,7 @@ final class TrilyActivityEditorViewController: UIViewController {
         let uploadLabel = makeTitleLabel("Upload (Pic)")
         let budgetSeparator = makeSeparatorLabel()
 
-        configureField(descriptionField, placeholder: "tittle")
+        configureField(descriptionField, placeholder: "title")
         configureField(destinationField, placeholder: "address")
         configureField(startDateField, placeholder: nil, compact: true)
         configureField(endDateField, placeholder: nil, compact: true)
@@ -292,7 +292,7 @@ final class TrilyActivityEditorViewController: UIViewController {
         costBadgeView.isUserInteractionEnabled = false
         costBadgeView.isHidden = activity != nil
         costIconView.contentMode = .scaleAspectFit
-        costLabel.text = "100"
+        costLabel.text = "\(TrilyCreditCost.standard)"
         costLabel.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         costLabel.textColor = .white
 
@@ -555,7 +555,7 @@ final class TrilyActivityEditorViewController: UIViewController {
 
         if activity == nil {
             do {
-                guard try balanceStore.balance(for: memberID) >= 100 else {
+                guard try balanceStore.balance(for: memberID) >= TrilyCreditCost.standard else {
                     presentInsufficientBalance()
                     return
                 }
@@ -576,6 +576,29 @@ final class TrilyActivityEditorViewController: UIViewController {
             image: selectedImage
         )
 
+        guard activity == nil else {
+            startPublishing(draft: draft, memberID: memberID)
+            return
+        }
+
+        presentSpendConfirmation(draft: draft, memberID: memberID)
+    }
+
+    private func presentSpendConfirmation(draft: TrilyActivityDraft, memberID: UUID) {
+        publishButton.isEnabled = false
+        let controller = TrilySpendConfirmationViewController()
+        controller.onCancel = { [weak self] in
+            self?.publishButton.isEnabled = true
+        }
+        controller.onConfirm = { [weak self] in
+            self?.startPublishing(draft: draft, memberID: memberID)
+        }
+        controller.modalPresentationStyle = .overFullScreen
+        controller.modalTransitionStyle = .crossDissolve
+        present(controller, animated: true)
+    }
+
+    private func startPublishing(draft: TrilyActivityDraft, memberID: UUID) {
         publishButton.isEnabled = false
         showLoading(note: activity == nil ? "Publishing..." : "Saving...")
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
@@ -584,7 +607,7 @@ final class TrilyActivityEditorViewController: UIViewController {
             var didDeductBalance = false
             do {
                 if activity == nil {
-                    guard try balanceStore.spend(100, for: memberID) else {
+                    guard try balanceStore.spend(TrilyCreditCost.standard, for: memberID) else {
                         hideLoading()
                         publishButton.isEnabled = true
                         presentInsufficientBalance()
@@ -629,7 +652,7 @@ final class TrilyActivityEditorViewController: UIViewController {
                 }
             } catch {
                 if didDeductBalance {
-                    _ = try? balanceStore.add(100, for: memberID)
+                    _ = try? balanceStore.add(TrilyCreditCost.standard, for: memberID)
                 }
                 hideLoading()
                 publishButton.isEnabled = true

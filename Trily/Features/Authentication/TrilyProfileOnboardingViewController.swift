@@ -21,8 +21,8 @@ final class TrilyProfileOnboardingViewController: UIViewController {
     private let locationLabel = UILabel()
     private let genderLabel = UILabel()
     private let nameField = PersonalInfoTextField(placeholder: "Please enter")
-    private let birthdayField = PersonalInfoTextField(placeholder: "2003-01-01")
-    private let locationField = PersonalInfoTextField(placeholder: "LA")
+    private let birthdayField = PersonalInfoTextField(placeholder: "1999-12-01")
+    private let locationField = PersonalInfoTextField(placeholder: "Mali")
     private let maleButton = PersonalInfoGenderButton(gender: .male)
     private let femaleButton = PersonalInfoGenderButton(gender: .female)
     private let saveButton = UIButton(type: .custom)
@@ -254,7 +254,7 @@ final class TrilyProfileOnboardingViewController: UIViewController {
         datePicker.datePickerMode = .date
         datePicker.preferredDatePickerStyle = .wheels
         datePicker.maximumDate = Date()
-        datePicker.date = birthdayDateFormatter.date(from: "2003-01-01") ?? Date()
+        datePicker.date = birthdayDateFormatter.date(from: "1999-12-01") ?? Date()
         birthdayField.inputView = datePicker
         birthdayField.inputAccessoryView = pickerToolbar(action: #selector(confirmBirthday))
         birthdayField.addTarget(self, action: #selector(openBirthdayPicker), for: .touchDown)
@@ -273,7 +273,7 @@ final class TrilyProfileOnboardingViewController: UIViewController {
         nameField.text = member.displayName == "New Member" ? "" : member.displayName
 
         let birthday = member.birthday.trimmingCharacters(in: .whitespacesAndNewlines)
-        birthdayField.text = birthday.isEmpty ? "2003-01-01" : birthday
+        birthdayField.text = birthday.isEmpty ? "1999-12-01" : birthday
         if let date = birthdayDateFormatter.date(from: birthdayField.text ?? "") {
             datePicker.date = date
         }
@@ -393,7 +393,7 @@ final class TrilyProfileOnboardingViewController: UIViewController {
 
     private var selectedBirthday: String {
         let birthday = (birthdayField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return birthday.isEmpty ? "2003-01-01" : birthday
+        return birthday.isEmpty ? "1999-12-01" : birthday
     }
 
     private var selectedLocation: String {
@@ -402,7 +402,7 @@ final class TrilyProfileOnboardingViewController: UIViewController {
     }
 
     private var defaultLocationName: String {
-        locations.first { $0 == "LA" } ?? locations.first ?? "LA"
+        locations.first { $0 == "Mali" } ?? locations.first ?? "Mali"
     }
 
     private func selectLocation(named name: String) {
@@ -413,7 +413,7 @@ final class TrilyProfileOnboardingViewController: UIViewController {
     private static func makeLocationNames() -> [String] {
         let locale = Locale(identifier: "en_US")
         var names = Locale.isoRegionCodes.compactMap { locale.localizedString(forRegionCode: $0) }
-        names.append("LA")
+        names.append("Mali")
         if !names.contains("Kosovo") {
             names.append("Kosovo")
         }

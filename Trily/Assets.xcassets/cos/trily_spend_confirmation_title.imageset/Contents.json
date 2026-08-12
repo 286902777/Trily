@@ -1,16 +1,16 @@
 {
   "images" : [
     {
-      "filename" : "artboard_06@1x.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "artboard_06@2x.png",
+      "filename" : "trily_spend_confirmation_title@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
+      "filename" : "trily_spend_confirmation_title@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

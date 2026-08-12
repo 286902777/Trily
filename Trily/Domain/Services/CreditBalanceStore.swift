@@ -1,6 +1,10 @@
 import Foundation
 import Security
 
+enum TrilyCreditCost {
+    static let standard = 300
+}
+
 struct CreditBalanceStore {
     private let service = "com.kobeOwns.Trily.creditBalance"
     private let initialBalance = 0

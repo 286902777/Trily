@@ -284,7 +284,7 @@ extension TrilySettingsViewController: UICollectionViewDataSource, UICollectionV
         case .memberAgreement:
             openWebPage(
                 title: item.title,
-                urlString: "https://sites.google.com/view/trily/members"
+                urlString: "https://sites.google.com/view/trily/users"
             )
         case .blacklist:
             guard let currentMemberID = session.currentMember?.id else { return }

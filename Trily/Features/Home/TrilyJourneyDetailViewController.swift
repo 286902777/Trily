@@ -1077,7 +1077,7 @@ private final class DynamicReplyCell: UICollectionViewCell {
         noteLabel.textColor = .black
         noteLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
 
-        moreButton.setImage(UIImage(named: "com_cell_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        moreButton.setImage(UIImage(named: "black_more")?.withRenderingMode(.alwaysOriginal), for: .normal)
         moreButton.imageView?.contentMode = .scaleAspectFit
         moreButton.addTarget(self, action: #selector(handleMoreTapped), for: .touchUpInside)
 

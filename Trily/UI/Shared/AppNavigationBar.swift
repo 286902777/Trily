@@ -58,7 +58,7 @@ final class AppNavigationBar: UIView {
             updateLayout(buttonSize: 40, height: 44, titleLeading: nil, backLeading: 20)
             backgroundColor = .systemBackground
             titleLabel.font = .systemFont(ofSize: 18, weight: .semibold)
-            titleLabel.textColor = .label
+            titleLabel.textColor = .black
             titleLabel.textAlignment = .center
             backButton.setImage(backButtonImage(), for: .normal)
             backButton.tintColor = nil
@@ -84,7 +84,7 @@ final class AppNavigationBar: UIView {
             updateLayout(buttonSize: 40, height: 44, titleLeading: 12, backLeading: 0)
             backgroundColor = .clear
             titleLabel.font = .monospacedSystemFont(ofSize: 20, weight: .bold)
-            titleLabel.textColor = UIColor(red: 0.91, green: 0.98, blue: 0.36, alpha: 1)
+            titleLabel.textColor = .black
             titleLabel.textAlignment = .left
             backButton.setImage(backButtonImage(), for: .normal)
             backButton.tintColor = nil

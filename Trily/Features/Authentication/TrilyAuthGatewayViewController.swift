@@ -16,7 +16,7 @@ final class TrilyAuthGatewayViewController: UIViewController {
 
         var url: URL {
             switch self {
-            case .memberAgreement: URL(string: "https://sites.google.com/view/trily/members")!
+            case .memberAgreement: URL(string: "https://sites.google.com/view/trily/users")!
             case .privacyPolicy: URL(string: "https://sites.google.com/view/trily/private")!
             }
         }
